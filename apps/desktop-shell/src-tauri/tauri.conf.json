@@ -13,9 +13,9 @@
     "windows": [
       {
         "label": "l1-bar",
-        "title": "IME Status",
+        "title": "一亩农田",
         "url": "index.html#/l1",
-        "width": 260,
+        "width": 300,
         "height": 28,
         "decorations": false,
         "transparent": true,
@@ -26,10 +26,10 @@
       },
       {
         "label": "l2-drawer",
-        "title": "IME Candidates",
+        "title": "快捷操作",
         "url": "index.html#/l2",
         "width": 320,
-        "height": 240,
+        "height": 248,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,

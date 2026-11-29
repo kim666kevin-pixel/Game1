@@ -13,6 +13,7 @@ use thiserror::Error;
 use crate::bignum::BigNumber;
 use crate::farming::PlotState;
 use crate::fishing::FishingState;
+use crate::inventory::InventoryState;
 use crate::progression::{ActiveTaskState, MasteryState};
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
@@ -53,6 +54,9 @@ pub struct SaveSnapshot {
     pub active_tasks: Vec<ActiveTaskState>,
     pub task_seq: u64,
     pub resources: HashMap<String, BigNumber>,
+    pub inventory: InventoryState,
+    pub total_harvests: u64,
+    pub completed_tasks: u64,
 }
 
 impl Default for SaveSnapshot {
@@ -79,6 +83,9 @@ impl Default for SaveSnapshot {
             active_tasks: Vec::new(),
             task_seq: 1,
             resources,
+            inventory: InventoryState::default(),
+            total_harvests: 0,
+            completed_tasks: 0,
         }
     }
 }

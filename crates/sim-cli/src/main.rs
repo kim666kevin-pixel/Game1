@@ -24,6 +24,7 @@ fn main() {
             engine.apply_command(GameCommand::HarvestAll {
                 node_group: "farming".into(),
             });
+            engine.apply_command(GameCommand::SellAll { category: None });
             engine.apply_command(GameCommand::IrrigateAll);
             engine.apply_command(GameCommand::OpenBottle);
 

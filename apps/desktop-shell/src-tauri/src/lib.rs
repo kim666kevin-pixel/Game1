@@ -12,7 +12,8 @@ use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
-use game_core::progression::ProgressionPanelDto;
+use game_core::inventory::InventoryPanelDto;
+use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
 use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
 use game_core::GameEngine;
 use local_server::LocalServerHandle;
@@ -164,6 +165,29 @@ fn get_progression_panel(
 }
 
 #[tauri::command]
+fn get_inventory_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<InventoryPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.inventory_panel())
+}
+
+#[tauri::command]
+fn get_tasks_panel(state: tauri::State<'_, EngineState>) -> Result<TasksPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.tasks_panel())
+}
+
+#[tauri::command]
+fn get_tech_panel(state: tauri::State<'_, EngineState>) -> Result<TechPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.tech_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -286,6 +310,9 @@ pub fn run() {
             get_farming_panel,
             get_fishing_panel,
             get_progression_panel,
+            get_inventory_panel,
+            get_tasks_panel,
+            get_tech_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,
@@ -388,17 +415,17 @@ pub fn run() {
             let toggle_item =
                 MenuItemBuilder::with_id("toggle_boss", "显示/隐藏浮条 (Ctrl+Shift+H)").build(app)?;
             let drawer_item =
-                MenuItemBuilder::with_id("toggle_l2", "快捷抽屉 (L2)").build(app)?;
+                MenuItemBuilder::with_id("toggle_l2", "快捷操作栏").build(app)?;
             let l3_item =
-                MenuItemBuilder::with_id("open_l3", "打开 L3 控制台").build(app)?;
-            let quit_item = MenuItemBuilder::with_id("quit_app", "退出 Game1").build(app)?;
+                MenuItemBuilder::with_id("open_l3", "打开游戏控制台").build(app)?;
+            let quit_item = MenuItemBuilder::with_id("quit_app", "退出游戏").build(app)?;
             let menu = MenuBuilder::new(app)
                 .items(&[&toggle_item, &drawer_item, &l3_item, &quit_item])
                 .build()?;
 
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("IME Service Host")
+                .tooltip("一亩农田 (Game1)")
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "toggle_boss" => {
                         toggle_boss_visibility(app);

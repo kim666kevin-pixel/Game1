@@ -12,6 +12,12 @@ pub enum GameCommand {
     OpenBottle,
     UnlockTech { tech_id: String },
     ClaimTask { task_id: String },
+    ClaimAllTasks,
+    SellItem { item_id: String, amount: u64 },
+    SellAll { category: Option<String> },
+    ToggleItemLock { item_id: String },
+    UpgradeWarehouse,
+    ToggleAutoSell,
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,
@@ -53,6 +59,23 @@ pub struct HudSummaryDto {
     pub focus_pct: u8,
     pub pending_count: u32,
     pub coin_display: String,
+    pub solar_remaining_secs: u32,
+    pub warehouse_used: u64,
+    pub warehouse_capacity: u64,
+    pub warehouse_value_display: String,
+    pub fishing_spot_name: String,
+    pub fishing_progress_pct: u8,
+    pub bottle_count: u32,
+    pub claimable_tasks: u32,
+    pub plots_count: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuickActionItemDto {
+    pub id: String,
+    pub label: String,
+    pub badge: Option<String>,
+    pub enabled: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -63,6 +86,8 @@ pub struct DrawerQuickDto {
     pub boss_hidden: bool,
     pub offline_flux_secs: u64,
     pub last_offline_report: Option<OfflineReportDto>,
+    pub quick_actions: Vec<QuickActionItemDto>,
+    pub next_unlock_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

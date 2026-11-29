@@ -8,6 +8,22 @@ export interface HudSummary {
   focus_pct: number;
   pending_count: number;
   coin_display: string;
+  solar_remaining_secs: number;
+  warehouse_used: number;
+  warehouse_capacity: number;
+  warehouse_value_display: string;
+  fishing_spot_name: string;
+  fishing_progress_pct: number;
+  bottle_count: number;
+  claimable_tasks: number;
+  plots_count: number;
+}
+
+export interface QuickActionItemDto {
+  id: string;
+  label: string;
+  badge?: string | null;
+  enabled: boolean;
 }
 
 export interface EventLogItem {
@@ -31,6 +47,8 @@ export interface DrawerQuickDto {
   boss_hidden: boolean;
   offline_flux_secs: number;
   last_offline_report?: OfflineReportDto | null;
+  quick_actions: QuickActionItemDto[];
+  next_unlock_hint?: string | null;
 }
 
 export interface CropCatalogItemDto {
@@ -111,6 +129,45 @@ export interface ProgressionPanelDto {
   techs: TechViewDto[];
 }
 
+export type ItemCategory = "crop" | "fish" | "curio";
+
+export interface InventoryItemViewDto {
+  item_id: string;
+  name: string;
+  category: ItemCategory;
+  category_label: string;
+  quantity: number;
+  unit_price: number;
+  total_value: number;
+  locked: boolean;
+}
+
+export interface InventoryPanelDto {
+  used_count: number;
+  capacity: number;
+  upgrade_level: number;
+  upgrade_cost: number;
+  auto_sell: boolean;
+  total_value_display: string;
+  items: InventoryItemViewDto[];
+}
+
+export interface TasksPanelDto {
+  tasks: TaskViewDto[];
+  completed_count: number;
+  claimable_count: number;
+  mastery_global_level: number;
+  mastery_global_mult_pct: number;
+}
+
+export interface TechPanelDto {
+  unlocked_tech_count: number;
+  total_tech_count: number;
+  mastery_global_level: number;
+  mastery_global_mult_pct: number;
+  techs: TechViewDto[];
+}
+
 export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
 
 export type GameCommand =
@@ -122,6 +179,12 @@ export type GameCommand =
   | { cmd: "open_bottle" }
   | { cmd: "unlock_tech"; tech_id: string }
   | { cmd: "claim_task"; task_id: string }
+  | { cmd: "claim_all_tasks" }
+  | { cmd: "sell_item"; item_id: string; amount: number }
+  | { cmd: "sell_all"; category: string | null }
+  | { cmd: "toggle_item_lock"; item_id: string }
+  | { cmd: "upgrade_warehouse" }
+  | { cmd: "toggle_auto_sell" }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -197,6 +260,21 @@ export async function fetchFishingPanel(): Promise<FishingPanelDto | null> {
 export async function fetchProgressionPanel(): Promise<ProgressionPanelDto | null> {
   if (isTauriRuntime()) return invoke<ProgressionPanelDto>("get_progression_panel");
   return httpJson<ProgressionPanelDto>("/api/panel/progression");
+}
+
+export async function fetchInventoryPanel(): Promise<InventoryPanelDto | null> {
+  if (isTauriRuntime()) return invoke<InventoryPanelDto>("get_inventory_panel");
+  return httpJson<InventoryPanelDto>("/api/panel/inventory");
+}
+
+export async function fetchTasksPanel(): Promise<TasksPanelDto | null> {
+  if (isTauriRuntime()) return invoke<TasksPanelDto>("get_tasks_panel");
+  return httpJson<TasksPanelDto>("/api/panel/tasks");
+}
+
+export async function fetchTechPanel(): Promise<TechPanelDto | null> {
+  if (isTauriRuntime()) return invoke<TechPanelDto>("get_tech_panel");
+  return httpJson<TechPanelDto>("/api/panel/tech");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

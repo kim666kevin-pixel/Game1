@@ -2,6 +2,7 @@ pub mod bignum;
 pub mod command;
 pub mod farming;
 pub mod fishing;
+pub mod inventory;
 pub mod modifier;
 pub mod progression;
 pub mod snapshot;
@@ -14,20 +15,25 @@ use rand_core::{RngCore, SeedableRng};
 use crate::bignum::{softcap, BigNumber};
 use crate::command::{
     CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
+    QuickActionItemDto,
 };
 use crate::farming::{
     advance_plot, current_solar_term, default_crops, default_solar_terms, find_crop,
     next_plot_unlock_cost, starter_plots, switch_plot_crop, CropCatalogItemDto, CropCategory,
     CropDef, FarmingPanelDto, PlotState, PlotViewDto, SolarTermDef, MAX_PLOTS,
+    SOLAR_TERM_DURATION_SECS,
 };
 use crate::fishing::{
     advance_fishing, default_fish, default_spots, FishDef, FishingPanelDto, FishingSpotDef,
     FishingSpotViewDto, FishingState,
 };
+use crate::inventory::{
+    InventoryItemViewDto, InventoryPanelDto, InventoryState, ItemCategory, WAREHOUSE_UPGRADE_STEP,
+};
 use crate::modifier::StatCache;
 use crate::progression::{
     default_techs, roll_task, tech_to_modifier, ActiveTaskState, MasteryState, MiniTaskKind,
-    ProgressionPanelDto, TaskViewDto, TechDef, TechViewDto,
+    ProgressionPanelDto, TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
 };
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 
@@ -60,6 +66,9 @@ pub struct GameEngine {
     active_tasks: Vec<ActiveTaskState>,
     task_seq: u64,
     stats: StatCache,
+    inventory: InventoryState,
+    total_harvests: u64,
+    completed_tasks: u64,
     auto_replant: bool,
     boss_hidden: bool,
     last_offline_report: Option<OfflineReportDto>,
@@ -127,6 +136,9 @@ impl GameEngine {
             active_tasks,
             task_seq,
             stats,
+            inventory: snap.inventory,
+            total_harvests: snap.total_harvests,
+            completed_tasks: snap.completed_tasks,
             auto_replant: snap.auto_replant,
             boss_hidden: false,
             last_offline_report: None,
@@ -154,6 +166,9 @@ impl GameEngine {
             active_tasks: self.active_tasks.clone(),
             task_seq: self.task_seq,
             resources: self.resources.clone(),
+            inventory: self.inventory.clone(),
+            total_harvests: self.total_harvests,
+            completed_tasks: self.completed_tasks,
         }
     }
 
@@ -288,24 +303,77 @@ impl GameEngine {
             &mut self.rng,
         );
         if !catches.is_empty() {
-            let mut total_fish_coins = 0.0;
+            let mastery_mult = self.mastery.global_multiplier();
+            let mut overflow_coins = 0.0;
             for c in &catches {
-                total_fish_coins += c.value;
                 self.mastery.add_xp(&c.fish_id, 15.0);
+                if !c.is_bottle {
+                    let (_stored, overflow) = self.inventory.add_item(&c.fish_id, 1);
+                    if overflow > 0 {
+                        overflow_coins += (overflow as f64) * c.value * mastery_mult;
+                    }
+                } else {
+                    overflow_coins += c.value * mastery_mult;
+                }
                 if c.newly_discovered {
                     self.push_event(format!("垂钓解锁新图鉴: {}", c.fish_name), Some("fx_fish"));
                 }
             }
-            let coin = self
-                .resources
-                .entry("coin".to_string())
-                .or_insert_with(BigNumber::zero);
-            *coin = coin.add(BigNumber::from_f64(total_fish_coins));
+            if overflow_coins > 0.0 {
+                let coin = self
+                    .resources
+                    .entry("coin".to_string())
+                    .or_insert_with(BigNumber::zero);
+                *coin = coin.add(BigNumber::from_f64(overflow_coins));
+            }
             self.advance_task_progress(MiniTaskKind::FishCount, catches.len() as u32);
         }
 
         self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
         self.revision += 1;
+    }
+
+    fn resolve_item_meta(&self, item_id: &str) -> Option<(String, ItemCategory, f64)> {
+        if let Some(crop) = find_crop(&self.crops, item_id) {
+            let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+            let price_mult = if term.name == "霜降" && crop.category == CropCategory::Root {
+                2.0
+            } else {
+                1.0
+            };
+            return Some((
+                crop.name.clone(),
+                ItemCategory::Crop,
+                crop.base_price * price_mult,
+            ));
+        }
+        if let Some(fish) = self.fish.iter().find(|f| f.id == item_id) {
+            let cat = if fish.asset_key.contains("curio_") {
+                ItemCategory::Curio
+            } else {
+                ItemCategory::Fish
+            };
+            return Some((fish.name.clone(), cat, fish.value));
+        }
+        None
+    }
+
+    fn warehouse_total_value(&self) -> (u64, f64) {
+        let mastery_mult = self.mastery.global_multiplier();
+        let mut sellable_count = 0u64;
+        let mut total_val = 0.0f64;
+        for (item_id, entry) in &self.inventory.items {
+            if entry.quantity == 0 {
+                continue;
+            }
+            if let Some((_, _, unit_price)) = self.resolve_item_meta(item_id) {
+                total_val += (entry.quantity as f64) * unit_price * mastery_mult;
+                if !entry.locked {
+                    sellable_count += entry.quantity;
+                }
+            }
+        }
+        (sellable_count, total_val)
     }
 
     fn push_event(&mut self, text: String, fx_event: Option<&str>) {
@@ -324,8 +392,10 @@ impl GameEngine {
         let message = match cmd {
             GameCommand::HarvestAll { node_group } => {
                 let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
-                let mut total_coins = 0.0f64;
+                let mastery_mult = self.mastery.global_multiplier();
+                let mut overflow_coins = 0.0f64;
                 let mut total_units = 0u32;
+                let mut stored_qty = 0u64;
 
                 for plot in &mut self.plots {
                     if plot.ready_count > 0 {
@@ -339,33 +409,50 @@ impl GameEngine {
                                     1.0
                                 };
                             let yield_val = (units as f64) * crop.base_yield;
+                            let qty = yield_val.round().max(1.0) as u64;
                             let res = self
                                 .resources
                                 .entry(crop.id.clone())
                                 .or_insert_with(BigNumber::zero);
                             *res = res.add(BigNumber::from_f64(yield_val));
                             self.mastery.add_xp(&crop.id, (units as f64) * 12.0);
-                            total_coins += yield_val * crop.base_price * price_mult;
+                            let (stored, overflow) = self.inventory.add_item(&crop.id, qty);
+                            stored_qty += stored;
+                            if overflow > 0 {
+                                overflow_coins +=
+                                    (overflow as f64) * crop.base_price * price_mult * mastery_mult;
+                            }
                         }
                         plot.ready_count = 0;
                     }
                 }
 
-                if total_coins <= 0.0 {
-                    total_coins = 8.0 + (self.rng.next_u32() % 5) as f64;
+                if total_units == 0 {
+                    overflow_coins = (8.0 + (self.rng.next_u32() % 5) as f64) * mastery_mult;
                 }
-                let mastery_mult = self.mastery.global_multiplier();
-                let bonus = BigNumber::from_f64(total_coins * mastery_mult);
-                let coin = self
-                    .resources
-                    .entry("coin".to_string())
-                    .or_insert_with(BigNumber::zero);
-                *coin = coin.add(bonus);
+                if overflow_coins > 0.0 {
+                    let bonus = BigNumber::from_f64(overflow_coins);
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(bonus);
+                }
+                self.total_harvests += 1;
                 self.advance_task_progress(MiniTaskKind::HarvestCount, 1);
-                let msg = format!(
-                    "已收获 {node_group} ({total_units}轮)，获得 {} 铜钱",
-                    bonus.format_short()
-                );
+                let msg = if overflow_coins > 0.0 && stored_qty > 0 {
+                    format!(
+                        "收获 {node_group} ({total_units}轮): 入库 {stored_qty}，溢出直卖 +{} 铜钱",
+                        BigNumber::from_f64(overflow_coins).format_short()
+                    )
+                } else if stored_qty > 0 {
+                    format!("收获 {node_group} ({total_units}轮): 已入库 {stored_qty} 件作物")
+                } else {
+                    format!(
+                        "手勤采收 {node_group} ({total_units}轮): +{} 铜钱",
+                        BigNumber::from_f64(overflow_coins).format_short()
+                    )
+                };
                 self.push_event(msg.clone(), Some("fx_harvest"));
                 msg
             }
@@ -527,6 +614,7 @@ impl GameEngine {
                         .or_insert_with(BigNumber::zero);
                     *coin = coin.add(BigNumber::from_f64(claimed.reward_coins as f64));
                     self.mastery.add_xp("tasks", claimed.reward_xp);
+                    self.completed_tasks += 1;
                     let next = roll_task(self.task_seq, &mut self.rng);
                     self.task_seq += 1;
                     self.active_tasks.push(next);
@@ -540,6 +628,184 @@ impl GameEngine {
                     ok = false;
                     "任务未达成或不存在".to_string()
                 }
+            }
+            GameCommand::ClaimAllTasks => {
+                let mut claimed_count = 0u32;
+                let mut total_coins = 0u64;
+                let mut idx = 0;
+                while idx < self.active_tasks.len() {
+                    if self.active_tasks[idx].progress >= self.active_tasks[idx].target {
+                        let claimed = self.active_tasks.remove(idx);
+                        total_coins += claimed.reward_coins;
+                        self.mastery.add_xp("tasks", claimed.reward_xp);
+                        claimed_count += 1;
+                        self.completed_tasks += 1;
+                    } else {
+                        idx += 1;
+                    }
+                }
+                while self.active_tasks.len() < 3 {
+                    let next = roll_task(self.task_seq, &mut self.rng);
+                    self.task_seq += 1;
+                    self.active_tasks.push(next);
+                }
+                if claimed_count == 0 {
+                    ok = false;
+                    "暂无可领取的任务".to_string()
+                } else {
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(total_coins as f64));
+                    let msg = format!("一键领取 {claimed_count} 个任务: +{total_coins} 铜钱");
+                    self.push_event(msg.clone(), Some("fx_task"));
+                    msg
+                }
+            }
+            GameCommand::SellItem { item_id, amount } => {
+                let Some((name, _, unit_price)) = self.resolve_item_meta(&item_id) else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知物品 {item_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let mastery_mult = self.mastery.global_multiplier();
+                let (sold_qty, locked) = match self.inventory.items.get_mut(&item_id) {
+                    Some(entry) if entry.locked => (0, true),
+                    Some(entry) if entry.quantity > 0 => {
+                        let q = if amount == 0 {
+                            entry.quantity
+                        } else {
+                            amount.min(entry.quantity)
+                        };
+                        entry.quantity -= q;
+                        (q, false)
+                    }
+                    _ => (0, false),
+                };
+                if locked {
+                    ok = false;
+                    format!("{name} 已锁定，请先解锁后再出售")
+                } else if sold_qty == 0 {
+                    ok = false;
+                    format!("仓库中暂无可出售的 {name}")
+                } else {
+                    if self
+                        .inventory
+                        .items
+                        .get(&item_id)
+                        .is_some_and(|e| e.quantity == 0 && !e.locked)
+                    {
+                        self.inventory.items.remove(&item_id);
+                    }
+                    self.inventory.total_sold_count += sold_qty;
+                    let gain = (sold_qty as f64) * unit_price * mastery_mult;
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(gain));
+                    let msg = format!(
+                        "出售 {name} x{sold_qty}: +{} 铜钱",
+                        BigNumber::from_f64(gain).format_short()
+                    );
+                    self.push_event(msg.clone(), Some("fx_sell"));
+                    msg
+                }
+            }
+            GameCommand::SellAll { category } => {
+                let filter = category.as_deref().unwrap_or("all");
+                let mastery_mult = self.mastery.global_multiplier();
+                let mut total_gain = 0.0f64;
+                let mut total_qty = 0u64;
+                let keys: Vec<String> = self.inventory.items.keys().cloned().collect();
+                for k in keys {
+                    let Some((_, cat, unit_price)) = self.resolve_item_meta(&k) else {
+                        continue;
+                    };
+                    if !cat.matches_filter(filter) {
+                        continue;
+                    }
+                    if let Some(entry) = self.inventory.items.get_mut(&k) {
+                        if !entry.locked && entry.quantity > 0 {
+                            let q = entry.quantity;
+                            entry.quantity = 0;
+                            total_qty += q;
+                            total_gain += (q as f64) * unit_price * mastery_mult;
+                        }
+                    }
+                    if self
+                        .inventory
+                        .items
+                        .get(&k)
+                        .is_some_and(|e| e.quantity == 0 && !e.locked)
+                    {
+                        self.inventory.items.remove(&k);
+                    }
+                }
+                if total_qty == 0 {
+                    ok = false;
+                    "仓库暂无可出售的非锁定物品".to_string()
+                } else {
+                    self.inventory.total_sold_count += total_qty;
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(total_gain));
+                    let msg = format!(
+                        "仓库出售 {total_qty} 件物品: +{} 铜钱",
+                        BigNumber::from_f64(total_gain).format_short()
+                    );
+                    self.push_event(msg.clone(), Some("fx_sell"));
+                    msg
+                }
+            }
+            GameCommand::ToggleItemLock { item_id } => {
+                if let Some(entry) = self.inventory.items.get_mut(&item_id) {
+                    entry.locked = !entry.locked;
+                    let label = if entry.locked { "已锁定" } else { "已解锁" };
+                    format!("{item_id} {label}")
+                } else {
+                    ok = false;
+                    "仓库中未找到该物品".to_string()
+                }
+            }
+            GameCommand::UpgradeWarehouse => {
+                let cost_u64 = self.inventory.upgrade_cost();
+                let cost = BigNumber::from_f64(cost_u64 as f64);
+                let coin = self
+                    .resources
+                    .get("coin")
+                    .copied()
+                    .unwrap_or_else(BigNumber::zero);
+                if coin.gte(cost) {
+                    self.resources
+                        .insert("coin".to_string(), coin.sub_clamped(cost));
+                    self.inventory.upgrade_level += 1;
+                    self.inventory.capacity += WAREHOUSE_UPGRADE_STEP;
+                    let msg = format!(
+                        "仓库扩容成功 (Lv.{}): 容量提升至 {}",
+                        self.inventory.upgrade_level, self.inventory.capacity
+                    );
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    msg
+                } else {
+                    ok = false;
+                    format!("仓库扩容需要 {} 铜钱", cost.format_short())
+                }
+            }
+            GameCommand::ToggleAutoSell => {
+                self.inventory.auto_sell = !self.inventory.auto_sell;
+                let msg = format!(
+                    "入库自动直卖: {}",
+                    if self.inventory.auto_sell { "开启" } else { "关闭" }
+                );
+                self.push_event(msg.clone(), None);
+                msg
             }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
@@ -611,6 +877,25 @@ impl GameEngine {
             .unwrap_or_else(BigNumber::zero);
         let pending_count: u32 = self.plots.iter().map(|p| p.ready_count).sum();
         let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+        let term_elapsed = self.world_time_secs % SOLAR_TERM_DURATION_SECS;
+        let solar_remaining_secs = (SOLAR_TERM_DURATION_SECS - term_elapsed).max(0.0).ceil() as u32;
+        let (_, wh_val) = self.warehouse_total_value();
+        let active_spot = self
+            .spots
+            .iter()
+            .find(|s| s.id == self.fishing.active_spot_id);
+        let fishing_spot_name = active_spot
+            .map(|s| s.name.clone())
+            .unwrap_or_else(|| "浅滩小溪".to_string());
+        let active_cast_secs = active_spot.map(|s| s.cast_secs).unwrap_or(45.0);
+        let fishing_progress_pct =
+            ((self.fishing.cast_progress_secs / active_cast_secs) * 100.0).clamp(0.0, 100.0) as u8;
+        let claimable_tasks = self
+            .active_tasks
+            .iter()
+            .filter(|t| t.progress >= t.target)
+            .count() as u32;
+
         HudSummaryDto {
             skin_id: self.skin_id.clone(),
             season_label: term.name.clone(),
@@ -618,17 +903,103 @@ impl GameEngine {
             focus_pct: self.focus_energy.round() as u8,
             pending_count,
             coin_display: coin.format_short(),
+            solar_remaining_secs,
+            warehouse_used: self.inventory.used_count(),
+            warehouse_capacity: self.inventory.capacity,
+            warehouse_value_display: BigNumber::from_f64(wh_val).format_short(),
+            fishing_spot_name,
+            fishing_progress_pct,
+            bottle_count: self.fishing.bottle_count,
+            claimable_tasks,
+            plots_count: self.plots.len() as u32,
         }
     }
 
     pub fn drawer_quick(&mut self) -> DrawerQuickDto {
+        let hud = self.hud_summary();
+        let (sellable_count, wh_val) = self.warehouse_total_value();
+        let mut quick_actions = vec![
+            QuickActionItemDto {
+                id: "harvest_all".to_string(),
+                label: "一键收获".to_string(),
+                badge: (hud.pending_count > 0).then(|| hud.pending_count.to_string()),
+                enabled: true,
+            },
+            QuickActionItemDto {
+                id: "irrigate_all".to_string(),
+                label: "一键灌溉".to_string(),
+                badge: None,
+                enabled: true,
+            },
+            QuickActionItemDto {
+                id: "sell_warehouse".to_string(),
+                label: "出售仓库".to_string(),
+                badge: (sellable_count > 0)
+                    .then(|| BigNumber::from_f64(wh_val).format_short()),
+                enabled: sellable_count > 0,
+            },
+        ];
+
+        let mut next_unlock_hint: Option<String> = None;
+
+        if self.total_harvests >= 1
+            || self.completed_tasks >= 1
+            || !self.unlocked_techs.is_empty()
+            || hud.claimable_tasks > 0
+        {
+            quick_actions.push(QuickActionItemDto {
+                id: "claim_all_tasks".to_string(),
+                label: "领取任务".to_string(),
+                badge: (hud.claimable_tasks > 0).then(|| hud.claimable_tasks.to_string()),
+                enabled: hud.claimable_tasks > 0,
+            });
+        } else if next_unlock_hint.is_none() {
+            next_unlock_hint = Some("完成首次收获解锁「领取任务」".to_string());
+        }
+
+        if self.fishing.total_catches >= 1 || self.fishing.bottle_count >= 1 {
+            quick_actions.push(QuickActionItemDto {
+                id: "open_bottle".to_string(),
+                label: "拆漂流瓶".to_string(),
+                badge: (self.fishing.bottle_count > 0)
+                    .then(|| self.fishing.bottle_count.to_string()),
+                enabled: self.fishing.bottle_count > 0,
+            });
+        } else if next_unlock_hint.is_none() {
+            next_unlock_hint = Some("钓到首条渔获解锁「拆漂流瓶」".to_string());
+        }
+
+        if self.plots.len() >= 4 || self.unlocked_techs.len() >= 2 || self.focus_energy >= 20.0 {
+            quick_actions.push(QuickActionItemDto {
+                id: "focus_overdrive".to_string(),
+                label: "专注过载".to_string(),
+                badge: Some(format!("{}%", hud.focus_pct)),
+                enabled: self.focus_energy < 99.0,
+            });
+        } else if next_unlock_hint.is_none() {
+            next_unlock_hint = Some("专注达 20% 或开垦第 4 块地解锁「专注过载」".to_string());
+        }
+
+        if self.offline_flux_secs >= 60.0 {
+            quick_actions.push(QuickActionItemDto {
+                id: "consume_flux".to_string(),
+                label: "沙漏加速".to_string(),
+                badge: Some(format!("{}m", (self.offline_flux_secs / 60.0).floor() as u64)),
+                enabled: true,
+            });
+        } else if next_unlock_hint.is_none() {
+            next_unlock_hint = Some("离线积攒满 60s 沙漏解锁「沙漏加速」".to_string());
+        }
+
         DrawerQuickDto {
-            hud: self.hud_summary(),
+            hud,
             recent_events: self.events.iter().take(5).cloned().collect(),
             auto_replant: self.auto_replant,
             boss_hidden: self.boss_hidden,
             offline_flux_secs: self.offline_flux_secs.round() as u64,
             last_offline_report: self.last_offline_report.clone(),
+            quick_actions,
+            next_unlock_hint,
         }
     }
 
@@ -749,6 +1120,92 @@ impl GameEngine {
             techs,
         }
     }
+
+    pub fn inventory_panel(&self) -> InventoryPanelDto {
+        let mastery_mult = self.mastery.global_multiplier();
+        let mut items: Vec<InventoryItemViewDto> = self
+            .inventory
+            .items
+            .iter()
+            .filter_map(|(item_id, entry)| {
+                if entry.quantity == 0 && !entry.locked {
+                    return None;
+                }
+                let (name, category, base_unit_price) = self.resolve_item_meta(item_id)?;
+                let unit_price = (base_unit_price * mastery_mult * 10.0).round() / 10.0;
+                let total_value = ((entry.quantity as f64) * base_unit_price * mastery_mult).round() as u64;
+                Some(InventoryItemViewDto {
+                    item_id: item_id.clone(),
+                    name,
+                    category,
+                    category_label: category.label().to_string(),
+                    quantity: entry.quantity,
+                    unit_price,
+                    total_value,
+                    locked: entry.locked,
+                })
+            })
+            .collect();
+        items.sort_by(|a, b| b.total_value.cmp(&a.total_value).then(a.item_id.cmp(&b.item_id)));
+        let (_, total_val) = self.warehouse_total_value();
+
+        InventoryPanelDto {
+            used_count: self.inventory.used_count(),
+            capacity: self.inventory.capacity,
+            upgrade_level: self.inventory.upgrade_level,
+            upgrade_cost: self.inventory.upgrade_cost(),
+            auto_sell: self.inventory.auto_sell,
+            total_value_display: BigNumber::from_f64(total_val).format_short(),
+            items,
+        }
+    }
+
+    pub fn tasks_panel(&self) -> TasksPanelDto {
+        let tasks: Vec<TaskViewDto> = self
+            .active_tasks
+            .iter()
+            .map(|t| TaskViewDto {
+                task_id: t.task_id.clone(),
+                title: t.title.clone(),
+                progress: t.progress,
+                target: t.target,
+                reward_coins: t.reward_coins,
+                claimable: t.progress >= t.target,
+            })
+            .collect();
+        let claimable_count = tasks.iter().filter(|t| t.claimable).count();
+
+        TasksPanelDto {
+            tasks,
+            completed_count: self.completed_tasks,
+            claimable_count,
+            mastery_global_level: self.mastery.global_level(),
+            mastery_global_mult_pct: (self.mastery.global_multiplier() * 100.0).round() as u32,
+        }
+    }
+
+    pub fn tech_panel(&self) -> TechPanelDto {
+        let techs = self
+            .techs
+            .iter()
+            .map(|t| TechViewDto {
+                id: t.id.clone(),
+                name: t.name.clone(),
+                branch: t.branch.clone(),
+                cost: t.cost,
+                desc: t.desc.clone(),
+                unlocked: self.unlocked_techs.contains(&t.id),
+            })
+            .collect();
+
+        TechPanelDto {
+            unlocked_tech_count: self.unlocked_techs.len(),
+            total_tech_count: self.techs.len(),
+            mastery_global_level: self.mastery.global_level(),
+            mastery_global_mult_pct: (self.mastery.global_multiplier() * 100.0).round() as u32,
+            techs,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -806,6 +1263,9 @@ mod tests {
             node_group: "farming".into(),
         });
         assert!(res.ok);
+        assert!(engine.inventory_panel().used_count > 0);
+        let sell = engine.apply_command(GameCommand::SellAll { category: None });
+        assert!(sell.ok);
         assert!(engine.export_snapshot().resources["coin"].to_f64_clamped() >= 150.0);
         let unlock = engine.apply_command(GameCommand::UnlockPlot);
         assert!(unlock.ok);
@@ -819,12 +1279,62 @@ mod tests {
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
+        engine.apply_command(GameCommand::SellAll { category: None });
         let tech = engine.apply_command(GameCommand::UnlockTech {
             tech_id: "t_farm_1".into(),
         });
         assert!(tech.ok);
-        assert_eq!(engine.progression_panel().unlocked_tech_count, 1);
+        assert_eq!(engine.tech_panel().unlocked_tech_count, 1);
         assert!(engine.fishing_panel().total_catches > 0);
+    }
+
+    #[test]
+    fn inventory_lock_upgrade_and_l2_progressive_unlock_work() {
+        let mut engine = GameEngine::new(0);
+        let initial_actions: Vec<String> = engine
+            .drawer_quick()
+            .quick_actions
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        assert_eq!(
+            initial_actions,
+            vec!["harvest_all", "irrigate_all", "sell_warehouse"]
+        );
+
+        engine.tick(300_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        let inv = engine.inventory_panel();
+        let first_id = inv.items[0].item_id.clone();
+        assert!(engine
+            .apply_command(GameCommand::ToggleItemLock {
+                item_id: first_id.clone()
+            })
+            .ok);
+        let sell_locked = engine.apply_command(GameCommand::SellItem {
+            item_id: first_id.clone(),
+            amount: 0,
+        });
+        assert!(!sell_locked.ok);
+        assert!(engine
+            .apply_command(GameCommand::ToggleItemLock { item_id: first_id })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::SellAll { category: None })
+            .ok);
+        assert!(engine.apply_command(GameCommand::UpgradeWarehouse).ok);
+        assert_eq!(engine.inventory_panel().capacity, 400);
+
+        let progressed_actions: Vec<String> = engine
+            .drawer_quick()
+            .quick_actions
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        assert!(progressed_actions.contains(&"claim_all_tasks".to_string()));
+        assert!(progressed_actions.contains(&"open_bottle".to_string()));
     }
 
     #[test]
@@ -853,6 +1363,7 @@ mod tests {
                 engine.apply_command(GameCommand::HarvestAll {
                     node_group: "farming".into(),
                 });
+                engine.apply_command(GameCommand::SellAll { category: None });
                 engine.apply_command(GameCommand::IrrigateAll);
                 engine.apply_command(GameCommand::OpenBottle);
                 for t in engine.progression_panel().tasks {

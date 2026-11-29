@@ -7,35 +7,46 @@ import {
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchHudSummary,
-  fetchProgressionPanel,
+  fetchInventoryPanel,
   fetchSensorMode,
+  fetchTasksPanel,
+  fetchTechPanel,
   FishingPanelDto,
   FocusSensorMode,
+  GameCommand,
   hideL2Drawer,
   HudSummary,
   importSaveCode,
+  InventoryPanelDto,
   openL3Console,
-  ProgressionPanelDto,
   saveNow,
   sendGameCommand,
   setCaptureExcluded,
   setSensorMode,
   startL1DragAndSnap,
-  toggleBossKey,
+  TasksPanelDto,
+  TechPanelDto,
   toggleL2Drawer,
 } from "./tauriBridge";
 
-const SKINS = ["ime", "monitor", "ide"] as const;
-type SkinId = (typeof SKINS)[number];
 const OPACITIES = [1.0, 0.85, 0.65] as const;
 
 const DEFAULT_HUD: HudSummary = {
-  skin_id: "ime",
+  skin_id: "game",
   season_label: "立春",
   rate_display: "1.2/s",
-  focus_pct: 86,
-  pending_count: 1,
+  focus_pct: 0,
+  pending_count: 0,
   coin_display: "0",
+  solar_remaining_secs: 240,
+  warehouse_used: 0,
+  warehouse_capacity: 200,
+  warehouse_value_display: "0",
+  fishing_spot_name: "浅滩小溪",
+  fishing_progress_pct: 0,
+  bottle_count: 0,
+  claimable_tasks: 0,
+  plots_count: 3,
 };
 
 const DEFAULT_DRAWER: DrawerQuickDto = {
@@ -45,7 +56,24 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
   boss_hidden: false,
   offline_flux_secs: 0,
   last_offline_report: null,
+  quick_actions: [
+    { id: "harvest_all", label: "一键收获", badge: null, enabled: true },
+    { id: "irrigate_all", label: "一键灌溉", badge: null, enabled: true },
+    { id: "sell_warehouse", label: "出售仓库", badge: null, enabled: false },
+  ],
+  next_unlock_hint: "完成首次收获解锁「领取任务」",
 };
+
+function HelpTip({ text }: { text: string }) {
+  return (
+    <span className="help-tip" tabIndex={0} aria-label="功能说明">
+      ?
+      <span className="help-tip-pop" role="tooltip">
+        {text}
+      </span>
+    </span>
+  );
+}
 
 function getRoute(): "l1" | "l2" | "l3" {
   const hash = window.location.hash.split("?")[0].replace(/^#\/?/, "");
@@ -54,31 +82,35 @@ function getRoute(): "l1" | "l2" | "l3" {
   return "l3";
 }
 
-function formatL1Text(hud: HudSummary, skin: SkinId, tickerTick: number): [string, string] {
-  const showPendingHint = hud.pending_count > 0 && tickerTick % 4 === 3;
-  if (skin === "monitor") {
-    return [
-      `CPU ${hud.rate_display} | MEM ${hud.focus_pct}%`,
-      showPendingHint ? `IO(${hud.pending_count})` : `${hud.coin_display}B`,
-    ];
+function formatL1Ticker(hud: HudSummary, frame: number): string {
+  switch (frame % 4) {
+    case 0:
+      return `产速 ${hud.rate_display} · 待收 ${hud.pending_count}`;
+    case 1:
+      return `仓库 ${hud.warehouse_used}/${hud.warehouse_capacity} · 估 ${hud.warehouse_value_display}`;
+    case 2: {
+      const bottle = hud.bottle_count > 0 ? ` 瓶${hud.bottle_count}` : "";
+      return `垂钓 ${hud.fishing_spot_name} ${hud.fishing_progress_pct}%${bottle}`;
+    }
+    default:
+      return hud.claimable_tasks > 0
+        ? `任务可领(${hud.claimable_tasks}) · 专注 ${hud.focus_pct}%`
+        : `专注 ${hud.focus_pct}% · 节气剩 ${hud.solar_remaining_secs}s`;
   }
-  if (skin === "ide") {
-    return [
-      `main* | UTF-8 | ${hud.rate_display}`,
-      showPendingHint ? `Tasks(${hud.pending_count})` : `${hud.focus_pct}%`,
-    ];
-  }
-  return [
-    `拼 | ${hud.season_label} · ${hud.rate_display}`,
-    showPendingHint ? `待收(${hud.pending_count})` : `充能 ${hud.focus_pct}%`,
-  ];
 }
+
+const BRANCH_LABELS: Record<string, string> = {
+  all: "全部分支",
+  farming: "农耕",
+  soil: "土壤",
+  fishing: "垂钓",
+  focus: "专注",
+};
 
 export function App() {
   const [route, setRoute] = useState<"l1" | "l2" | "l3">(getRoute);
   const [hud, setHud] = useState<HudSummary>(DEFAULT_HUD);
   const [drawer, setDrawer] = useState<DrawerQuickDto>(DEFAULT_DRAWER);
-  const [skin, setSkin] = useState<SkinId>("ime");
   const [opacityIdx, setOpacityIdx] = useState<number>(0);
   const [tickerTick, setTickerTick] = useState<number>(0);
   const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
@@ -87,8 +119,14 @@ export function App() {
   const [saveStatus, setSaveStatus] = useState<string>("");
   const [farming, setFarming] = useState<FarmingPanelDto | null>(null);
   const [fishing, setFishing] = useState<FishingPanelDto | null>(null);
-  const [progression, setProgression] = useState<ProgressionPanelDto | null>(null);
-  const [l3Tab, setL3Tab] = useState<"farming" | "fishing" | "progression">("farming");
+  const [inventory, setInventory] = useState<InventoryPanelDto | null>(null);
+  const [tasksPanel, setTasksPanel] = useState<TasksPanelDto | null>(null);
+  const [techPanel, setTechPanel] = useState<TechPanelDto | null>(null);
+  const [l3Tab, setL3Tab] = useState<"farming" | "fishing" | "inventory" | "tasks" | "tech">(
+    "farming",
+  );
+  const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "curio">("all");
+  const [techBranch, setTechBranch] = useState<string>("all");
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef<boolean>(false);
 
@@ -99,14 +137,18 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const [f, fi, pr] = await Promise.all([
+      const [f, fi, inv, ta, te] = await Promise.all([
         fetchFarmingPanel(),
         fetchFishingPanel(),
-        fetchProgressionPanel(),
+        fetchInventoryPanel(),
+        fetchTasksPanel(),
+        fetchTechPanel(),
       ]);
       if (f) setFarming(f);
       if (fi) setFishing(fi);
-      if (pr) setProgression(pr);
+      if (inv) setInventory(inv);
+      if (ta) setTasksPanel(ta);
+      if (te) setTechPanel(te);
     }
   }, [route]);
 
@@ -147,21 +189,30 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [route, refreshDrawer]);
 
-  const cycleSkin = async () => {
-    const next = SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length];
-    setSkin(next);
-    const res = await sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: next });
-    if (res) setHud(res.hud);
-    if (route === "l2" || route === "l3") await refreshDrawer();
+  const runQuickAction = async (actionId: string) => {
+    const cmdMap: Record<string, GameCommand> = {
+      harvest_all: { cmd: "harvest_all", node_group: "farming" },
+      irrigate_all: { cmd: "irrigate_all" },
+      sell_warehouse: { cmd: "sell_all", category: null },
+      claim_all_tasks: { cmd: "claim_all_tasks" },
+      open_bottle: { cmd: "open_bottle" },
+      focus_overdrive: { cmd: "activate_focus_overdrive" },
+      consume_flux: { cmd: "consume_offline_flux", secs: 300 },
+    };
+    const cmd = cmdMap[actionId];
+    if (!cmd) return;
+    await sendGameCommand(cmd);
+    await refreshDrawer();
   };
 
   if (route === "l1") {
-    const [left, right] = formatL1Text(hud, skin, tickerTick);
+    const frame = Math.floor(tickerTick / 3) % 4;
+    const rightText = formatL1Ticker(hud, frame);
     return (
       <div
-        className={`l1-bar l1-skin-${skin}`}
+        className="l1-bar"
         style={{ opacity: OPACITIES[opacityIdx] }}
-        title="单击展开抽屉 | 双击打开 L3 控制台 | 拖拽吸附边缘 | 右键切换皮肤"
+        title="单击展开快捷操作栏 | 双击打开游戏控制台 | 拖拽吸附边缘 | Alt+单击调节透明度"
         onMouseDown={(e) => {
           if (e.button === 0 && !e.altKey) {
             dragStartRef.current = { x: e.clientX, y: e.clientY };
@@ -191,13 +242,18 @@ export function App() {
             setOpacityIdx((i) => (i + 1) % OPACITIES.length);
           }
         }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          void cycleSkin();
-        }}
       >
-        <span className="l1-left">{left}</span>
-        <span className="l1-right">{right}</span>
+        <span className="l1-left">
+          🌾 {hud.season_label} · 铜钱 {hud.coin_display}
+        </span>
+        <span className="l1-right">
+          {rightText}
+          <span className="l1-dots" aria-hidden="true">
+            {[0, 1, 2, 3].map((idx) => (
+              <span key={idx} className={idx === frame ? "l1-dot active" : "l1-dot"} />
+            ))}
+          </span>
+        </span>
       </div>
     );
   }
@@ -206,46 +262,25 @@ export function App() {
     return (
       <div className="l2-drawer">
         <div className="l2-header">
-          <span>快捷面板 · {drawer.hud.season_label}</span>
-          <span>{drawer.hud.rate_display} | 专注 {drawer.hud.focus_pct}%</span>
+          <span>
+            一亩农田 · {drawer.hud.season_label} ({drawer.hud.plots_count}块地)
+          </span>
+          <span>
+            {drawer.hud.rate_display} · 铜钱 {drawer.hud.coin_display}
+          </span>
         </div>
         <div className="l2-actions">
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
-              await refreshDrawer();
-            }}
-          >
-            [一键收种]
-          </button>
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              await sendGameCommand({ cmd: "toggle_auto_replant" });
-              await refreshDrawer();
-            }}
-          >
-            [补种:{drawer.auto_replant ? "开" : "关"}]
-          </button>
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              await sendGameCommand({ cmd: "activate_focus_overdrive" });
-              await refreshDrawer();
-            }}
-          >
-            [专注过载]
-          </button>
-          <button className="btn-plain" onClick={() => void cycleSkin()}>
-            [切换皮肤]
-          </button>
-          <button className="btn-plain" onClick={() => void toggleBossKey()}>
-            [老板键隐身]
-          </button>
-          <button className="btn-plain" onClick={() => void hideL2Drawer()}>
-            [收起 Esc]
-          </button>
+          {drawer.quick_actions.map((act) => (
+            <button
+              key={act.id}
+              className="btn-plain"
+              disabled={!act.enabled}
+              onClick={() => void runQuickAction(act.id)}
+            >
+              {act.label}
+              {act.badge ? ` (${act.badge})` : ""}
+            </button>
+          ))}
         </div>
         <div className="l2-events">
           {drawer.recent_events.slice(0, 5).map((ev, idx) => (
@@ -255,186 +290,166 @@ export function App() {
           ))}
         </div>
         <div className="l2-footer">
-          铜钱: {drawer.hud.coin_display} · 沙漏: {drawer.offline_flux_secs}s · Esc收起
+          <span>
+            仓库 {drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity} · 沙漏{" "}
+            {drawer.offline_flux_secs}s
+          </span>
+          <span className="l2-hint">
+            {drawer.next_unlock_hint ? `下项解锁: ${drawer.next_unlock_hint}` : "双击浮条打开控制台"}
+          </span>
         </div>
       </div>
     );
   }
 
+  const filteredItems =
+    inventory?.items.filter((item) => invFilter === "all" || item.category === invFilter) ?? [];
+  const filteredTechs =
+    techPanel?.techs.filter((t) => techBranch === "all" || t.branch === techBranch) ?? [];
+
   return (
     <div className="l3-shell">
-      <h2>Ops Telemetry Console (L3 · 127.0.0.1 Token Auth)</h2>
-      <p>Local-First BI 伪装控制台（#/l1 浮条 · #/l2 抽屉 · #/l3 控制台）</p>
-      <div className="l3-toolbar">
-        <label>
-          伪装皮肤：
-          <select
-            value={skin}
-            onChange={(e) => {
-              const val = e.target.value as SkinId;
-              setSkin(val);
-              void sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: val });
-            }}
-          >
-            <option value="ime">输入法浮条 (ime)</option>
-            <option value="monitor">硬件监控条 (monitor)</option>
-            <option value="ide">IDE 状态栏 (ide)</option>
-          </select>
-        </label>
-        <label>
-          专注采集模式：
-          <select
-            value={sensor}
-            onChange={async (e) => {
-              const next = e.target.value as FocusSensorMode;
-              setSensor(next);
-              await setSensorMode(next);
-            }}
-          >
-            <option value="activity_poll">GetLastInputInfo 零钩子活跃度</option>
-            <option value="pure_time">纯时间挂机（禁用输入检测）</option>
-            <option value="pomodoro">番茄钟稳态充能</option>
-          </select>
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={captureExcluded}
-            onChange={(e) => {
-              const next = e.target.checked;
-              setCaptureExcludedState(next);
-              void setCaptureExcluded(next);
-            }}
-          />{" "}
-          防截屏/投屏隐身
-        </label>
-        <button
-          className="btn-plain"
-          onClick={async () => {
-            await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
-            await refreshDrawer();
-          }}
-        >
-          [一键收种]
-        </button>
-        <button
-          className="btn-plain"
-          onClick={async () => {
-            await sendGameCommand({ cmd: "activate_focus_overdrive" });
-            await refreshDrawer();
-          }}
-        >
-          [专注过载]
-        </button>
-        <button
-          className="btn-plain"
-          onClick={async () => {
-            await sendGameCommand({ cmd: "consume_offline_flux", secs: 300 });
-            await refreshDrawer();
-          }}
-        >
-          [消耗沙漏加速 5m]
-        </button>
-      </div>
-
-      <div className="l3-toolbar">
-        <button
-          className="btn-plain"
-          onClick={async () => {
-            await saveNow();
-            setSaveStatus("已触发异步原子存档");
-          }}
-        >
-          [立即存档]
-        </button>
-        <button
-          className="btn-plain"
-          onClick={async () => {
-            const code = await exportSaveCode();
-            if (code) {
-              setSaveCodeInput(code);
-              setSaveStatus("已导出 Base64 校验存档码");
-            }
-          }}
-        >
-          [导出存档码]
-        </button>
-        <input
-          type="text"
-          value={saveCodeInput}
-          onChange={(e) => setSaveCodeInput(e.target.value)}
-          placeholder="粘贴 G1S1:... 存档码"
-          style={{ flex: 1, minWidth: 220, padding: "4px 6px", fontSize: 11 }}
-        />
-        <button
-          className="btn-plain"
-          onClick={async () => {
-            const restored = await importSaveCode(saveCodeInput);
-            if (restored) {
-              setHud(restored);
+      <div className="l3-header">
+        <div>
+          <h2>
+            一亩农田 · 游戏控制台{" "}
+            <HelpTip text="游戏主管理界面：可查看农田、垂钓、背包仓库、日常任务与科技研发的完整状态。日常挂机只需关注桌面小浮条（L1）和快捷操作栏（L2）。" />
+          </h2>
+          <p className="l3-subtitle">
+            从一亩农田到人类文明 · 桌面轻量挂机端（快捷键 Ctrl+Shift+H 可随时隐藏/呼出浮条）
+          </p>
+        </div>
+        <div className="l3-quick-bar">
+          <button
+            className="btn-plain btn-primary"
+            onClick={async () => {
+              await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
               await refreshDrawer();
-              setSaveStatus("存档导入成功");
-            } else {
-              setSaveStatus("存档导入失败（校验不通过）");
-            }
-          }}
-        >
-          [导入存档码]
-        </button>
-        {saveStatus && <span>{saveStatus}</span>}
+            }}
+          >
+            一键收获 ({drawer.hud.pending_count})
+          </button>
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              await sendGameCommand({ cmd: "toggle_auto_replant" });
+              await refreshDrawer();
+            }}
+          >
+            自动补种: {drawer.auto_replant ? "开启" : "暂停"}
+          </button>
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              await sendGameCommand({ cmd: "activate_focus_overdrive" });
+              await refreshDrawer();
+            }}
+          >
+            专注过载
+          </button>
+          <button
+            className="btn-plain"
+            disabled={drawer.offline_flux_secs < 60}
+            onClick={async () => {
+              await sendGameCommand({ cmd: "consume_offline_flux", secs: 300 });
+              await refreshDrawer();
+            }}
+          >
+            沙漏加速 5m
+          </button>
+        </div>
       </div>
 
-      <table className="l3-table">
-        <thead>
-          <tr>
-            <th>指标节点</th>
-            <th>状态</th>
-            <th>实时值</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>农田生产管线</td>
-            <td>{drawer.hud.season_label} / 自动补种:{drawer.auto_replant ? "开" : "关"}</td>
-            <td>{drawer.hud.rate_display}</td>
-          </tr>
-          <tr>
-            <td>专注能量槽（{sensor}）</td>
-            <td>活跃充能</td>
-            <td>{drawer.hud.focus_pct}%</td>
-          </tr>
-          <tr>
-            <td>离线时间沙漏（Offline Flux）</td>
-            <td>
-              {drawer.last_offline_report
-                ? `最近结算 ${Math.round(drawer.last_offline_report.elapsed_secs)}s`
-                : "待离线积攒"}
-            </td>
-            <td>{drawer.offline_flux_secs}s</td>
-          </tr>
-          <tr>
-            <td>铜钱储备</td>
-            <td>待收({drawer.hud.pending_count})</td>
-            <td>{drawer.hud.coin_display}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div className="l3-toolbar">
-        <button className="btn-plain" onClick={() => setL3Tab("farming")}>
-          {l3Tab === "farming" ? "▶ 01 农田与节气" : "01 农田与节气"}
+      <div className="l3-stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">
+            铜钱储备{" "}
+            <HelpTip text="游戏内核心通用货币，可通过出售仓库作物/渔获、完成日常任务或拆开漂流瓶获得，用于开垦地块、扩容仓库与研发科技。" />
+          </div>
+          <div className="stat-value">{drawer.hud.coin_display}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">
+            当前节气{" "}
+            <HelpTip text="每 240 秒自动推进一个节气，全年 24 节气循环。不同节气会给特定作物或土壤湿度带来加成或特殊售价（如霜降根茎售价 x2）。" />
+          </div>
+          <div className="stat-value">
+            {drawer.hud.season_label} ({drawer.hud.solar_remaining_secs}s)
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">
+            农田综合产速{" "}
+            <HelpTip text="综合产速 = 地块基础产速 × 专注倍率 × 多年生树龄加成 × 通用精通池加成 × 科技修饰符。" />
+          </div>
+          <div className="stat-value">{drawer.hud.rate_display}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">
+            仓库容量 / 估值{" "}
+            <HelpTip text="收获的作物与非漂流瓶渔获会先存入仓库。若仓库已满，超出部分将自动按当前市价折算为铜钱发放，避免挂机损失。" />
+          </div>
+          <div className="stat-value">
+            {drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity} (估{" "}
+            {drawer.hud.warehouse_value_display})
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">
+            专注能量{" "}
+            <HelpTip text="办公键鼠活跃度（或番茄钟/纯时间模式）会为专注槽充能，最高 100%，大幅提升农田与垂钓效率（含分段软上限）。" />
+          </div>
+          <div className="stat-value">{drawer.hud.focus_pct}%</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">
+            离线时间沙漏{" "}
+            <HelpTip text="离线期间除了补算离线收益，还会按离线时长的 25% 积攒时间沙漏（上限 16 小时）。可在上线后随时消耗沙漏加速推进。" />
+          </div>
+          <div className="stat-value">{drawer.offline_flux_secs}s</div>
+        </div>
+      </div>
+
+      <div className="l3-tabs">
+        <button
+          className={`btn-tab ${l3Tab === "farming" ? "active" : ""}`}
+          onClick={() => setL3Tab("farming")}
+        >
+          01 农田与节气
         </button>
-        <button className="btn-plain" onClick={() => setL3Tab("fishing")}>
-          {l3Tab === "fishing" ? "▶ 02 溪畔垂钓" : "02 溪畔垂钓"}
+        <button
+          className={`btn-tab ${l3Tab === "fishing" ? "active" : ""}`}
+          onClick={() => setL3Tab("fishing")}
+        >
+          02 溪畔垂钓
         </button>
-        <button className="btn-plain" onClick={() => setL3Tab("progression")}>
-          {l3Tab === "progression" ? "▶ 03 任务与科技精通" : "03 任务与科技精通"}
+        <button
+          className={`btn-tab ${l3Tab === "inventory" ? "active" : ""}`}
+          onClick={() => setL3Tab("inventory")}
+        >
+          03 背包仓库 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "tasks" ? "active" : ""}`}
+          onClick={() => setL3Tab("tasks")}
+        >
+          04 日常任务
+          {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "tech" ? "active" : ""}`}
+          onClick={() => setL3Tab("tech")}
+        >
+          05 科技研发
         </button>
       </div>
+
       {l3Tab === "farming" && farming && (
-        <>
+        <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
-              01 农田网格 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）
+              农田与节气 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）
+              <HelpTip text="每块农田可独立选择作物。成熟后会自动累计「待收轮次」，点击一键收获后进入仓库。豆科作物可固氮提升土壤肥力，切换不同大类作物可触发轮作连击加成。" />
             </strong>
             <button
               className="btn-plain"
@@ -443,18 +458,22 @@ export function App() {
                 await refreshDrawer();
               }}
             >
-              [一键灌溉]
+              一键灌溉
             </button>
+            <HelpTip text="将所有地块的土壤湿度恢复至 100%，避免因缺水导致作物生长减速。" />
             {farming.can_unlock_more && (
-              <button
-                className="btn-plain"
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "unlock_plot" });
-                  await refreshDrawer();
-                }}
-              >
-                [开垦新地块 ({farming.unlock_cost} 铜钱)]
-              </button>
+              <>
+                <button
+                  className="btn-plain"
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "unlock_plot" });
+                    await refreshDrawer();
+                  }}
+                >
+                  开垦新地块 ({farming.unlock_cost} 铜钱)
+                </button>
+                <HelpTip text="开垦新的农田地块（v0.1 上限 9 块），地块越多，综合产速与可同时种植的作物种类越多。" />
+              </>
             )}
           </div>
           <table className="l3-table">
@@ -463,8 +482,14 @@ export function App() {
                 <th>地块</th>
                 <th>当前作物</th>
                 <th>生长进度</th>
-                <th>肥力 / 湿度</th>
-                <th>轮作连击</th>
+                <th>
+                  肥力 / 湿度{" "}
+                  <HelpTip text="肥力与湿度共同影响当前地块的生长速度；种植豆科作物可自动回升肥力，一键灌溉可补满湿度。" />
+                </th>
+                <th>
+                  轮作连击{" "}
+                  <HelpTip text="改种与上一茬不同大类的作物（速生菜/谷物/根茎/豆科/多年生）可累积轮作连击（最高 x10），提升产出效率。" />
+                </th>
                 <th>待收轮次</th>
               </tr>
             </thead>
@@ -486,7 +511,7 @@ export function App() {
                     >
                       {farming.catalog.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name} ({c.grow_secs}s)
+                          {c.name} ({c.grow_secs}s · 基价{c.base_price})
                         </option>
                       ))}
                     </select>
@@ -501,23 +526,28 @@ export function App() {
               ))}
             </tbody>
           </table>
-        </>
+        </div>
       )}
+
       {l3Tab === "fishing" && fishing && (
-        <>
+        <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
-              02 溪畔垂钓 · 进度 {fishing.cast_progress_pct}% · 总渔获 {fishing.total_catches} · 图鉴 {fishing.discovered_count}/{fishing.total_fish_count}
+              溪畔垂钓 · 进度 {fishing.cast_progress_pct}% · 总渔获 {fishing.total_catches} · 图鉴{" "}
+              {fishing.discovered_count}/{fishing.total_fish_count}
+              <HelpTip text="后台全自动抛竿垂钓。钓到的鱼类与奇物会存入背包仓库，有概率额外捞起漂流瓶。" />
             </strong>
             <button
               className="btn-plain"
+              disabled={fishing.bottle_count === 0}
               onClick={async () => {
                 await sendGameCommand({ cmd: "open_bottle" });
                 await refreshDrawer();
               }}
             >
-              [拆漂流瓶 ({fishing.bottle_count})]
+              拆漂流瓶 ({fishing.bottle_count})
             </button>
+            <HelpTip text="每拆开 1 个漂流瓶可获得 60~119 铜钱与 +120s 离线时间沙漏，并推进相关日常任务进度。" />
           </div>
           <table className="l3-table">
             <thead>
@@ -550,32 +580,174 @@ export function App() {
               ))}
             </tbody>
           </table>
-        </>
+        </div>
       )}
-      {l3Tab === "progression" && progression && (
-        <>
+
+      {l3Tab === "inventory" && inventory && (
+        <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
-              03 通用精通池 Lv.{progression.mastery_global_level}（全局加成 {progression.mastery_global_mult_pct}%）· 科技 {progression.unlocked_tech_count}/{progression.total_tech_count}
+              背包仓库 · 占用 {inventory.used_count}/{inventory.capacity} · 预估总价{" "}
+              {inventory.total_value_display} 铜钱
+              <HelpTip text="存放所有已收获的农作物、渔获与奇物。可按分类筛选、单独锁定重要物品防止误售，或开启「入库自动直卖」。" />
             </strong>
+            <button
+              className="btn-plain btn-primary"
+              disabled={inventory.items.every((i) => i.locked || i.quantity === 0)}
+              onClick={async () => {
+                await sendGameCommand({
+                  cmd: "sell_all",
+                  category: invFilter === "all" ? null : invFilter,
+                });
+                await refreshDrawer();
+              }}
+            >
+              {invFilter === "all" ? "一键出售全部(非锁定)" : "出售当前分类(非锁定)"}
+            </button>
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "upgrade_warehouse" });
+                await refreshDrawer();
+              }}
+            >
+              扩容 +200 ({inventory.upgrade_cost} 铜钱)
+            </button>
+            <HelpTip text="每级扩容增加 200 仓库容量，便于囤积作物等待高价节气（如霜降根茎售价 x2）统一出售。" />
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "toggle_auto_sell" });
+                await refreshDrawer();
+              }}
+            >
+              自动直卖: {inventory.auto_sell ? "开" : "关"}
+            </button>
+            <HelpTip text="开启后，新收获的作物与渔获不再占用仓库格子，直接按实时单价结算为铜钱。" />
+          </div>
+          <div className="l3-toolbar">
+            <span>分类筛选：</span>
+            {(
+              [
+                ["all", "全部"],
+                ["crop", "农作物"],
+                ["fish", "渔获"],
+                ["curio", "奇物"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                className={`btn-plain ${invFilter === key ? "btn-active" : ""}`}
+                onClick={() => setInvFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           <table className="l3-table">
             <thead>
               <tr>
-                <th>滚动迷你任务</th>
-                <th>进度</th>
-                <th>奖励</th>
+                <th>物品名称</th>
+                <th>分类</th>
+                <th>数量</th>
+                <th>
+                  当前单价{" "}
+                  <HelpTip text="已计入全局精通池加成与当前节气售价倍率（如霜降根茎类 x2.0）。" />
+                </th>
+                <th>总估值</th>
                 <th>操作</th>
               </tr>
             </thead>
             <tbody>
-              {progression.tasks.map((t) => (
+              {filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="empty-cell">
+                    仓库暂无此类物品，请先在农田收获或等待溪畔垂钓产出
+                  </td>
+                </tr>
+              ) : (
+                filteredItems.map((item) => (
+                  <tr key={item.item_id}>
+                    <td>
+                      {item.locked ? "🔒 " : ""}
+                      {item.name}
+                    </td>
+                    <td>{item.category_label}</td>
+                    <td>{item.quantity}</td>
+                    <td>{item.unit_price}</td>
+                    <td>{item.total_value}</td>
+                    <td className="action-cell">
+                      <button
+                        className="btn-plain"
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "toggle_item_lock",
+                            item_id: item.item_id,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {item.locked ? "解锁" : "锁定"}
+                      </button>
+                      <button
+                        className="btn-plain"
+                        disabled={item.locked || item.quantity === 0}
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "sell_item",
+                            item_id: item.item_id,
+                            amount: 0,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        全部出售
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {l3Tab === "tasks" && tasksPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              日常任务 · 已完成 {tasksPanel.completed_count} 次 · 全局精通池 Lv.
+              {tasksPanel.mastery_global_level}（加成 {tasksPanel.mastery_global_mult_pct}%）
+              <HelpTip text="始终保持 3 个滚动迷你任务。领取后立即刷新下一条任务，并同时奖励铜钱与「任务精通经验」，推动全局精通池升级。" />
+            </strong>
+            <button
+              className="btn-plain btn-primary"
+              disabled={tasksPanel.claimable_count === 0}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "claim_all_tasks" });
+                await refreshDrawer();
+              }}
+            >
+              一键领取全部 ({tasksPanel.claimable_count})
+            </button>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>任务目标</th>
+                <th>当前进度</th>
+                <th>完成奖励</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasksPanel.tasks.map((t) => (
                 <tr key={t.task_id}>
                   <td>{t.title}</td>
                   <td>
-                    {t.progress}/{t.target}
+                    {t.progress} / {t.target}
                   </td>
-                  <td>{t.reward_coins} 铜钱</td>
+                  <td>{t.reward_coins} 铜钱 + 精通经验</td>
                   <td>
                     <button
                       className="btn-plain"
@@ -585,30 +757,54 @@ export function App() {
                         await refreshDrawer();
                       }}
                     >
-                      {t.claimable ? "领取" : "进行中"}
+                      {t.claimable ? "领取奖励" : "进行中"}
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {l3Tab === "tech" && techPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              科技研发 · 已解锁 {techPanel.unlocked_tech_count}/{techPanel.total_tech_count} ·
+              全局精通加成 {techPanel.mastery_global_mult_pct}%
+              <HelpTip text="科技按固定公式 (Base + Add) × (1 + AddMul) × Mul^Exp 叠加，确保前期线性提速与后期指数成长稳健衔接。" />
+            </strong>
+          </div>
+          <div className="l3-toolbar">
+            <span>科技分支：</span>
+            {(["all", "farming", "soil", "fishing", "focus"] as const).map((br) => (
+              <button
+                key={br}
+                className={`btn-plain ${techBranch === br ? "btn-active" : ""}`}
+                onClick={() => setTechBranch(br)}
+              >
+                {BRANCH_LABELS[br] ?? br}
+              </button>
+            ))}
+          </div>
           <table className="l3-table">
             <thead>
               <tr>
                 <th>科技名称</th>
                 <th>分支</th>
-                <th>效果</th>
-                <th>消耗</th>
+                <th>效果说明</th>
+                <th>研发消耗</th>
                 <th>状态</th>
               </tr>
             </thead>
             <tbody>
-              {progression.techs.map((tech) => (
+              {filteredTechs.map((tech) => (
                 <tr key={tech.id}>
                   <td>{tech.name}</td>
-                  <td>{tech.branch}</td>
+                  <td>{BRANCH_LABELS[tech.branch] ?? tech.branch}</td>
                   <td>{tech.desc}</td>
-                  <td>{tech.cost}</td>
+                  <td>{tech.cost} 铜钱</td>
                   <td>
                     <button
                       className="btn-plain"
@@ -625,12 +821,16 @@ export function App() {
               ))}
             </tbody>
           </table>
-        </>
+        </div>
       )}
+
       <table className="l3-table">
         <thead>
           <tr>
-            <th>最近事件日志（最新 5 条）</th>
+            <th>
+              最近游戏动态（最新 5 条）{" "}
+              <HelpTip text="实时记录收获、仓库出售、新图鉴解锁、科技研发与离线结算事件。" />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -641,6 +841,91 @@ export function App() {
           ))}
         </tbody>
       </table>
+
+      <details className="l3-settings">
+        <summary>
+          系统与存档设置{" "}
+          <HelpTip text="管理专注能量采集方式、防截屏隐私保护，以及本地存档备份与 G1S1 跨设备存档码导入导出。" />
+        </summary>
+        <div className="l3-toolbar">
+          <label>
+            专注采集模式{" "}
+            <HelpTip text="默认为 Windows GetLastInputInfo 零钩子活跃度轮询（不拦截键盘按键）；也可切换为纯时间挂机或番茄钟稳态充能。" />
+            ：
+            <select
+              value={sensor}
+              onChange={async (e) => {
+                const next = e.target.value as FocusSensorMode;
+                setSensor(next);
+                await setSensorMode(next);
+              }}
+            >
+              <option value="activity_poll">键鼠活跃度轮询（零钩子）</option>
+              <option value="pure_time">纯时间挂机（禁用输入检测）</option>
+              <option value="pomodoro">番茄钟稳态充能</option>
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={captureExcluded}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setCaptureExcludedState(next);
+                void setCaptureExcluded(next);
+              }}
+            />{" "}
+            防截屏/投屏隐身{" "}
+            <HelpTip text="开启后桌面浮条（L1）与快捷栏（L2）不会出现在会议共享屏幕或系统截图中。" />
+          </label>
+        </div>
+        <div className="l3-toolbar">
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              await saveNow();
+              setSaveStatus("已触发异步原子存档");
+            }}
+          >
+            立即存档
+          </button>
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              const code = await exportSaveCode();
+              if (code) {
+                setSaveCodeInput(code);
+                setSaveStatus("已导出 Base64 校验存档码");
+              }
+            }}
+          >
+            导出存档码
+          </button>
+          <input
+            type="text"
+            value={saveCodeInput}
+            onChange={(e) => setSaveCodeInput(e.target.value)}
+            placeholder="粘贴 G1S1:... 存档码"
+            style={{ flex: 1, minWidth: 220, padding: "4px 6px", fontSize: 11 }}
+          />
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              const restored = await importSaveCode(saveCodeInput);
+              if (restored) {
+                setHud(restored);
+                await refreshDrawer();
+                setSaveStatus("存档导入成功");
+              } else {
+                setSaveStatus("存档导入失败（校验不通过）");
+              }
+            }}
+          >
+            导入存档码
+          </button>
+          {saveStatus && <span>{saveStatus}</span>}
+        </div>
+      </details>
     </div>
   );
 }

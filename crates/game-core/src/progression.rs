@@ -105,6 +105,24 @@ pub struct ProgressionPanelDto {
     pub techs: Vec<TechViewDto>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TasksPanelDto {
+    pub tasks: Vec<TaskViewDto>,
+    pub completed_count: u64,
+    pub claimable_count: usize,
+    pub mastery_global_level: u32,
+    pub mastery_global_mult_pct: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TechPanelDto {
+    pub unlocked_tech_count: usize,
+    pub total_tech_count: usize,
+    pub mastery_global_level: u32,
+    pub mastery_global_mult_pct: u32,
+    pub techs: Vec<TechViewDto>,
+}
+
 pub fn default_techs() -> Vec<TechDef> {
     let specs = [
         ("t_farm_1", "精耕细作 I", "farming", 80, "farming", ModifierOp::AddMul, 0.30, "农田基础产率 +30%"),
