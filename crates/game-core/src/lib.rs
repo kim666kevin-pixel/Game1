@@ -1,7 +1,9 @@
 pub mod bignum;
 pub mod command;
 pub mod farming;
+pub mod fishing;
 pub mod modifier;
+pub mod progression;
 pub mod snapshot;
 
 use std::collections::{HashMap, VecDeque};
@@ -18,7 +20,15 @@ use crate::farming::{
     next_plot_unlock_cost, starter_plots, switch_plot_crop, CropCatalogItemDto, CropCategory,
     CropDef, FarmingPanelDto, PlotState, PlotViewDto, SolarTermDef, MAX_PLOTS,
 };
+use crate::fishing::{
+    advance_fishing, default_fish, default_spots, FishDef, FishingPanelDto, FishingSpotDef,
+    FishingSpotViewDto, FishingState,
+};
 use crate::modifier::StatCache;
+use crate::progression::{
+    default_techs, roll_task, tech_to_modifier, ActiveTaskState, MasteryState, MiniTaskKind,
+    ProgressionPanelDto, TaskViewDto, TechDef, TechViewDto,
+};
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 
 const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
@@ -41,6 +51,14 @@ pub struct GameEngine {
     plots: Vec<PlotState>,
     crops: Vec<CropDef>,
     solar_terms: Vec<SolarTermDef>,
+    fishing: FishingState,
+    spots: Vec<FishingSpotDef>,
+    fish: Vec<FishDef>,
+    techs: Vec<TechDef>,
+    unlocked_techs: Vec<String>,
+    mastery: MasteryState,
+    active_tasks: Vec<ActiveTaskState>,
+    task_seq: u64,
     stats: StatCache,
     auto_replant: bool,
     boss_hidden: bool,
@@ -72,6 +90,20 @@ impl GameEngine {
         } else {
             snap.plots
         };
+        let techs = default_techs();
+        let mut stats = StatCache::default();
+        for tid in &snap.unlocked_techs {
+            if let Some(t) = techs.iter().find(|t| &t.id == tid) {
+                stats.upsert_modifier(tech_to_modifier(t));
+            }
+        }
+        let mut task_seq = snap.task_seq.max(1);
+        let mut active_tasks = snap.active_tasks;
+        while active_tasks.len() < 3 {
+            active_tasks.push(roll_task(task_seq, &mut rng));
+            task_seq += 1;
+        }
+
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -86,7 +118,15 @@ impl GameEngine {
             plots,
             crops: default_crops(),
             solar_terms: default_solar_terms(),
-            stats: StatCache::default(),
+            fishing: snap.fishing,
+            spots: default_spots(),
+            fish: default_fish(),
+            techs,
+            unlocked_techs: snap.unlocked_techs,
+            mastery: snap.mastery,
+            active_tasks,
+            task_seq,
+            stats,
             auto_replant: snap.auto_replant,
             boss_hidden: false,
             last_offline_report: None,
@@ -108,6 +148,11 @@ impl GameEngine {
             auto_replant: self.auto_replant,
             skin_id: self.skin_id.clone(),
             plots: self.plots.clone(),
+            fishing: self.fishing.clone(),
+            unlocked_techs: self.unlocked_techs.clone(),
+            mastery: self.mastery.clone(),
+            active_tasks: self.active_tasks.clone(),
+            task_seq: self.task_seq,
             resources: self.resources.clone(),
         }
     }
@@ -141,14 +186,12 @@ impl GameEngine {
                 .copied()
                 .unwrap_or_else(BigNumber::zero);
 
-            // Layer 1 (Analytic): offline flux & perennial orchard age compound curve
             let flux_before = self.offline_flux_secs;
             self.offline_flux_secs =
                 (self.offline_flux_secs + delta_secs * 0.25).min(MAX_OFFLINE_FLUX_SECS);
             let flux_gained_secs = self.offline_flux_secs - flux_before;
             self.perennial_age_secs += delta_secs;
 
-            // Layer 2 (60s macro-step): coupled production, solar terms & plot growth
             let steps = (delta_secs / MACRO_STEP_SECS).floor() as u64;
             let rem = delta_secs - (steps as f64 * MACRO_STEP_SECS);
             for _ in 0..steps {
@@ -195,10 +238,24 @@ impl GameEngine {
         1.0 + 0.15 * (1.0 + age_hours).ln()
     }
 
+    fn focus_multiplier(&mut self) -> f64 {
+        let focus_tech = self.stats.evaluate("focus", 1.0);
+        1.0 + softcap((self.focus_energy / 50.0) * focus_tech, 2.0, 0.55)
+    }
+
     fn current_rate_f64(&mut self) -> f64 {
         let base_rate = self.stats.evaluate("farming", 1.2);
-        let focus_mult = 1.0 + softcap(self.focus_energy / 50.0, 2.0, 0.55);
-        base_rate * focus_mult * self.perennial_multiplier()
+        let focus_mult = self.focus_multiplier();
+        let mastery_mult = self.mastery.global_multiplier();
+        base_rate * focus_mult * self.perennial_multiplier() * mastery_mult
+    }
+
+    fn advance_task_progress(&mut self, kind: MiniTaskKind, amount: u32) {
+        for task in &mut self.active_tasks {
+            if task.kind == kind {
+                task.progress = task.progress.saturating_add(amount).min(task.target);
+            }
+        }
     }
 
     fn step(&mut self, dt_secs: f64) {
@@ -220,7 +277,33 @@ impl GameEngine {
             }
         }
 
-        // Smooth focus decay when idle
+        let fish_speed = self.stats.evaluate("fishing", 1.0);
+        let catches = advance_fishing(
+            &mut self.fishing,
+            &self.spots,
+            &self.fish,
+            fish_speed,
+            self.focus_energy,
+            dt_secs,
+            &mut self.rng,
+        );
+        if !catches.is_empty() {
+            let mut total_fish_coins = 0.0;
+            for c in &catches {
+                total_fish_coins += c.value;
+                self.mastery.add_xp(&c.fish_id, 15.0);
+                if c.newly_discovered {
+                    self.push_event(format!("垂钓解锁新图鉴: {}", c.fish_name), Some("fx_fish"));
+                }
+            }
+            let coin = self
+                .resources
+                .entry("coin".to_string())
+                .or_insert_with(BigNumber::zero);
+            *coin = coin.add(BigNumber::from_f64(total_fish_coins));
+            self.advance_task_progress(MiniTaskKind::FishCount, catches.len() as u32);
+        }
+
         self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
         self.revision += 1;
     }
@@ -261,6 +344,7 @@ impl GameEngine {
                                 .entry(crop.id.clone())
                                 .or_insert_with(BigNumber::zero);
                             *res = res.add(BigNumber::from_f64(yield_val));
+                            self.mastery.add_xp(&crop.id, (units as f64) * 12.0);
                             total_coins += yield_val * crop.base_price * price_mult;
                         }
                         plot.ready_count = 0;
@@ -270,12 +354,14 @@ impl GameEngine {
                 if total_coins <= 0.0 {
                     total_coins = 8.0 + (self.rng.next_u32() % 5) as f64;
                 }
-                let bonus = BigNumber::from_f64(total_coins);
+                let mastery_mult = self.mastery.global_multiplier();
+                let bonus = BigNumber::from_f64(total_coins * mastery_mult);
                 let coin = self
                     .resources
                     .entry("coin".to_string())
                     .or_insert_with(BigNumber::zero);
                 *coin = coin.add(bonus);
+                self.advance_task_progress(MiniTaskKind::HarvestCount, 1);
                 let msg = format!(
                     "已收获 {node_group} ({total_units}轮)，获得 {} 铜钱",
                     bonus.format_short()
@@ -306,6 +392,7 @@ impl GameEngine {
                 for plot in &mut self.plots {
                     plot.moisture = 100.0;
                 }
+                self.advance_task_progress(MiniTaskKind::IrrigateCount, 1);
                 let msg = "全地块已灌溉至 100% 湿度".to_string();
                 self.push_event(msg.clone(), Some("fx_irrigate"));
                 msg
@@ -342,6 +429,116 @@ impl GameEngine {
                         ok = false;
                         format!("铜钱不足，需要 {}", cost.format_short())
                     }
+                }
+            }
+            GameCommand::SelectFishingSpot { spot_id } => {
+                if let Some(spot) = self.spots.iter().find(|s| s.id == spot_id).cloned() {
+                    if self.fishing.unlocked_spots.contains(&spot.id) {
+                        self.fishing.active_spot_id = spot.id.clone();
+                        self.fishing.cast_progress_secs = 0.0;
+                        let msg = format!("已切换钓点至 {}", spot.name);
+                        self.push_event(msg.clone(), None);
+                        msg
+                    } else {
+                        let cost = BigNumber::from_f64(spot.unlock_cost as f64);
+                        let coin = self
+                            .resources
+                            .get("coin")
+                            .copied()
+                            .unwrap_or_else(BigNumber::zero);
+                        if coin.gte(cost) {
+                            self.resources
+                                .insert("coin".to_string(), coin.sub_clamped(cost));
+                            self.fishing.unlocked_spots.push(spot.id.clone());
+                            self.fishing.active_spot_id = spot.id.clone();
+                            self.fishing.cast_progress_secs = 0.0;
+                            let msg = format!("解锁并切换钓点: {}", spot.name);
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        } else {
+                            ok = false;
+                            format!("解锁 {} 需要 {} 铜钱", spot.name, spot.unlock_cost)
+                        }
+                    }
+                } else {
+                    ok = false;
+                    format!("未知钓点 {spot_id}")
+                }
+            }
+            GameCommand::OpenBottle => {
+                if self.fishing.bottle_count == 0 {
+                    ok = false;
+                    "暂无待拆漂流瓶".to_string()
+                } else {
+                    self.fishing.bottle_count -= 1;
+                    let coin_bonus = 60.0 + (self.rng.next_u32() % 60) as f64;
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(coin_bonus));
+                    self.offline_flux_secs =
+                        (self.offline_flux_secs + 120.0).min(MAX_OFFLINE_FLUX_SECS);
+                    self.advance_task_progress(MiniTaskKind::OpenBottleCount, 1);
+                    let msg = format!("拆开漂流瓶: +{coin_bonus:.0} 铜钱, +120s 沙漏");
+                    self.push_event(msg.clone(), Some("fx_bottle"));
+                    msg
+                }
+            }
+            GameCommand::UnlockTech { tech_id } => {
+                if self.unlocked_techs.contains(&tech_id) {
+                    ok = false;
+                    "该科技已解锁".to_string()
+                } else if let Some(tech) = self.techs.iter().find(|t| t.id == tech_id).cloned() {
+                    let cost = BigNumber::from_f64(tech.cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.unlocked_techs.push(tech.id.clone());
+                        self.stats.upsert_modifier(tech_to_modifier(&tech));
+                        self.advance_task_progress(MiniTaskKind::UnlockTechCount, 1);
+                        let msg = format!("研发成功: {} ({})", tech.name, tech.desc);
+                        self.push_event(msg.clone(), Some("fx_tech"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("研发 {} 需要 {} 铜钱", tech.name, tech.cost)
+                    }
+                } else {
+                    ok = false;
+                    format!("未知科技 {tech_id}")
+                }
+            }
+            GameCommand::ClaimTask { task_id } => {
+                if let Some(pos) = self
+                    .active_tasks
+                    .iter()
+                    .position(|t| t.task_id == task_id && t.progress >= t.target)
+                {
+                    let claimed = self.active_tasks.remove(pos);
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(claimed.reward_coins as f64));
+                    self.mastery.add_xp("tasks", claimed.reward_xp);
+                    let next = roll_task(self.task_seq, &mut self.rng);
+                    self.task_seq += 1;
+                    self.active_tasks.push(next);
+                    let msg = format!(
+                        "完成任务 [{}]: +{} 铜钱",
+                        claimed.title, claimed.reward_coins
+                    );
+                    self.push_event(msg.clone(), Some("fx_task"));
+                    msg
+                } else {
+                    ok = false;
+                    "任务未达成或不存在".to_string()
                 }
             }
             GameCommand::PulseFocus { active_secs } => {
@@ -483,6 +680,75 @@ impl GameEngine {
             catalog,
         }
     }
+
+    pub fn fishing_panel(&self) -> FishingPanelDto {
+        let active_cast_secs = self
+            .spots
+            .iter()
+            .find(|s| s.id == self.fishing.active_spot_id)
+            .map(|s| s.cast_secs)
+            .unwrap_or(25.0);
+        let cast_progress_pct =
+            ((self.fishing.cast_progress_secs / active_cast_secs) * 100.0).clamp(0.0, 100.0) as u8;
+        let spots = self
+            .spots
+            .iter()
+            .map(|s| FishingSpotViewDto {
+                id: s.id.clone(),
+                name: s.name.clone(),
+                unlock_cost: s.unlock_cost,
+                cast_secs: s.cast_secs,
+                unlocked: self.fishing.unlocked_spots.contains(&s.id),
+                active: self.fishing.active_spot_id == s.id,
+            })
+            .collect();
+
+        FishingPanelDto {
+            active_spot_id: self.fishing.active_spot_id.clone(),
+            cast_progress_pct,
+            bottle_count: self.fishing.bottle_count,
+            total_catches: self.fishing.total_catches,
+            discovered_count: self.fishing.discovered_fish.len(),
+            total_fish_count: self.fish.len(),
+            spots,
+        }
+    }
+
+    pub fn progression_panel(&self) -> ProgressionPanelDto {
+        let tasks = self
+            .active_tasks
+            .iter()
+            .map(|t| TaskViewDto {
+                task_id: t.task_id.clone(),
+                title: t.title.clone(),
+                progress: t.progress,
+                target: t.target,
+                reward_coins: t.reward_coins,
+                claimable: t.progress >= t.target,
+            })
+            .collect();
+        let techs = self
+            .techs
+            .iter()
+            .map(|t| TechViewDto {
+                id: t.id.clone(),
+                name: t.name.clone(),
+                branch: t.branch.clone(),
+                cost: t.cost,
+                desc: t.desc.clone(),
+                unlocked: self.unlocked_techs.contains(&t.id),
+            })
+            .collect();
+
+        ProgressionPanelDto {
+            mastery_global_level: self.mastery.global_level(),
+            mastery_global_mult_pct: (self.mastery.global_multiplier() * 100.0).round() as u32,
+            unlocked_tech_count: self.unlocked_techs.len(),
+            total_tech_count: self.techs.len(),
+            tasks,
+            techs,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -544,6 +810,21 @@ mod tests {
         let unlock = engine.apply_command(GameCommand::UnlockPlot);
         assert!(unlock.ok);
         assert_eq!(engine.farming_panel().plots.len(), 4);
+    }
+
+    #[test]
+    fn tech_unlock_fishing_and_task_claim_work_end_to_end() {
+        let mut engine = GameEngine::new(0);
+        engine.tick(300_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        let tech = engine.apply_command(GameCommand::UnlockTech {
+            tech_id: "t_farm_1".into(),
+        });
+        assert!(tech.ok);
+        assert_eq!(engine.progression_panel().unlocked_tech_count, 1);
+        assert!(engine.fishing_panel().total_catches > 0);
     }
 
     #[test]

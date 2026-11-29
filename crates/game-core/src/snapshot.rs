@@ -12,6 +12,8 @@ use thiserror::Error;
 
 use crate::bignum::BigNumber;
 use crate::farming::PlotState;
+use crate::fishing::FishingState;
+use crate::progression::{ActiveTaskState, MasteryState};
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 const SAVE_CODE_PREFIX: &str = "G1S1:";
@@ -45,6 +47,11 @@ pub struct SaveSnapshot {
     pub auto_replant: bool,
     pub skin_id: String,
     pub plots: Vec<PlotState>,
+    pub fishing: FishingState,
+    pub unlocked_techs: Vec<String>,
+    pub mastery: MasteryState,
+    pub active_tasks: Vec<ActiveTaskState>,
+    pub task_seq: u64,
     pub resources: HashMap<String, BigNumber>,
 }
 
@@ -66,6 +73,11 @@ impl Default for SaveSnapshot {
             auto_replant: true,
             skin_id: "ime".to_string(),
             plots: Vec::new(),
+            fishing: FishingState::default(),
+            unlocked_techs: Vec::new(),
+            mastery: MasteryState::default(),
+            active_tasks: Vec::new(),
+            task_seq: 1,
             resources,
         }
     }

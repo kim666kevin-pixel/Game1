@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "mastery": { "max_level": 99, "global_spill_ratio": 0.25 },
+  "tech_count": 24,
+  "mini_task_templates": 20,
+  "branches": ["farming", "soil", "fishing", "focus"]
+}

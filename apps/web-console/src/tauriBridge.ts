@@ -65,6 +65,52 @@ export interface FarmingPanelDto {
   catalog: CropCatalogItemDto[];
 }
 
+export interface FishingSpotViewDto {
+  id: string;
+  name: string;
+  unlock_cost: number;
+  cast_secs: number;
+  unlocked: boolean;
+  active: boolean;
+}
+
+export interface FishingPanelDto {
+  active_spot_id: string;
+  cast_progress_pct: number;
+  bottle_count: number;
+  total_catches: number;
+  discovered_count: number;
+  total_fish_count: number;
+  spots: FishingSpotViewDto[];
+}
+
+export interface TaskViewDto {
+  task_id: string;
+  title: string;
+  progress: number;
+  target: number;
+  reward_coins: number;
+  claimable: boolean;
+}
+
+export interface TechViewDto {
+  id: string;
+  name: string;
+  branch: string;
+  cost: number;
+  desc: string;
+  unlocked: boolean;
+}
+
+export interface ProgressionPanelDto {
+  mastery_global_level: number;
+  mastery_global_mult_pct: number;
+  unlocked_tech_count: number;
+  total_tech_count: number;
+  tasks: TaskViewDto[];
+  techs: TechViewDto[];
+}
+
 export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
 
 export type GameCommand =
@@ -72,6 +118,10 @@ export type GameCommand =
   | { cmd: "plant_crop"; plot_id: number; crop_id: string }
   | { cmd: "irrigate_all" }
   | { cmd: "unlock_plot" }
+  | { cmd: "select_fishing_spot"; spot_id: string }
+  | { cmd: "open_bottle" }
+  | { cmd: "unlock_tech"; tech_id: string }
+  | { cmd: "claim_task"; task_id: string }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -137,6 +187,16 @@ export async function fetchDrawerQuick(): Promise<DrawerQuickDto | null> {
 export async function fetchFarmingPanel(): Promise<FarmingPanelDto | null> {
   if (isTauriRuntime()) return invoke<FarmingPanelDto>("get_farming_panel");
   return httpJson<FarmingPanelDto>("/api/panel/farming");
+}
+
+export async function fetchFishingPanel(): Promise<FishingPanelDto | null> {
+  if (isTauriRuntime()) return invoke<FishingPanelDto>("get_fishing_panel");
+  return httpJson<FishingPanelDto>("/api/panel/fishing");
+}
+
+export async function fetchProgressionPanel(): Promise<ProgressionPanelDto | null> {
+  if (isTauriRuntime()) return invoke<ProgressionPanelDto>("get_progression_panel");
+  return httpJson<ProgressionPanelDto>("/api/panel/progression");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

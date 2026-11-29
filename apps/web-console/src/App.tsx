@@ -5,13 +5,17 @@ import {
   FarmingPanelDto,
   fetchDrawerQuick,
   fetchFarmingPanel,
+  fetchFishingPanel,
   fetchHudSummary,
+  fetchProgressionPanel,
   fetchSensorMode,
+  FishingPanelDto,
   FocusSensorMode,
   hideL2Drawer,
   HudSummary,
   importSaveCode,
   openL3Console,
+  ProgressionPanelDto,
   saveNow,
   sendGameCommand,
   setCaptureExcluded,
@@ -82,6 +86,9 @@ export function App() {
   const [saveCodeInput, setSaveCodeInput] = useState<string>("");
   const [saveStatus, setSaveStatus] = useState<string>("");
   const [farming, setFarming] = useState<FarmingPanelDto | null>(null);
+  const [fishing, setFishing] = useState<FishingPanelDto | null>(null);
+  const [progression, setProgression] = useState<ProgressionPanelDto | null>(null);
+  const [l3Tab, setL3Tab] = useState<"farming" | "fishing" | "progression">("farming");
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef<boolean>(false);
 
@@ -92,8 +99,14 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const f = await fetchFarmingPanel();
+      const [f, fi, pr] = await Promise.all([
+        fetchFarmingPanel(),
+        fetchFishingPanel(),
+        fetchProgressionPanel(),
+      ]);
       if (f) setFarming(f);
+      if (fi) setFishing(fi);
+      if (pr) setProgression(pr);
     }
   }, [route]);
 
@@ -406,7 +419,18 @@ export function App() {
           </tr>
         </tbody>
       </table>
-      {farming && (
+      <div className="l3-toolbar">
+        <button className="btn-plain" onClick={() => setL3Tab("farming")}>
+          {l3Tab === "farming" ? "▶ 01 农田与节气" : "01 农田与节气"}
+        </button>
+        <button className="btn-plain" onClick={() => setL3Tab("fishing")}>
+          {l3Tab === "fishing" ? "▶ 02 溪畔垂钓" : "02 溪畔垂钓"}
+        </button>
+        <button className="btn-plain" onClick={() => setL3Tab("progression")}>
+          {l3Tab === "progression" ? "▶ 03 任务与科技精通" : "03 任务与科技精通"}
+        </button>
+      </div>
+      {l3Tab === "farming" && farming && (
         <>
           <div className="l3-toolbar">
             <strong>
@@ -473,6 +497,130 @@ export function App() {
                   </td>
                   <td>x{p.rotation_streak}</td>
                   <td>{p.ready_count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {l3Tab === "fishing" && fishing && (
+        <>
+          <div className="l3-toolbar">
+            <strong>
+              02 溪畔垂钓 · 进度 {fishing.cast_progress_pct}% · 总渔获 {fishing.total_catches} · 图鉴 {fishing.discovered_count}/{fishing.total_fish_count}
+            </strong>
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "open_bottle" });
+                await refreshDrawer();
+              }}
+            >
+              [拆漂流瓶 ({fishing.bottle_count})]
+            </button>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>钓点</th>
+                <th>抛竿周期</th>
+                <th>解锁条件</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fishing.spots.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.name}</td>
+                  <td>{s.cast_secs}s</td>
+                  <td>{s.unlocked ? "已解锁" : `${s.unlock_cost} 铜钱`}</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={s.active}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "select_fishing_spot", spot_id: s.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {s.active ? "垂钓中" : s.unlocked ? "切换" : "解锁并切换"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {l3Tab === "progression" && progression && (
+        <>
+          <div className="l3-toolbar">
+            <strong>
+              03 通用精通池 Lv.{progression.mastery_global_level}（全局加成 {progression.mastery_global_mult_pct}%）· 科技 {progression.unlocked_tech_count}/{progression.total_tech_count}
+            </strong>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>滚动迷你任务</th>
+                <th>进度</th>
+                <th>奖励</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {progression.tasks.map((t) => (
+                <tr key={t.task_id}>
+                  <td>{t.title}</td>
+                  <td>
+                    {t.progress}/{t.target}
+                  </td>
+                  <td>{t.reward_coins} 铜钱</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={!t.claimable}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "claim_task", task_id: t.task_id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {t.claimable ? "领取" : "进行中"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>科技名称</th>
+                <th>分支</th>
+                <th>效果</th>
+                <th>消耗</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {progression.techs.map((tech) => (
+                <tr key={tech.id}>
+                  <td>{tech.name}</td>
+                  <td>{tech.branch}</td>
+                  <td>{tech.desc}</td>
+                  <td>{tech.cost}</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={tech.unlocked}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "unlock_tech", tech_id: tech.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {tech.unlocked ? "已研发" : "研发"}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

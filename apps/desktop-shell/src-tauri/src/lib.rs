@@ -11,6 +11,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
 use game_core::farming::FarmingPanelDto;
+use game_core::fishing::FishingPanelDto;
+use game_core::progression::ProgressionPanelDto;
 use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
 use game_core::GameEngine;
 use local_server::LocalServerHandle;
@@ -146,6 +148,22 @@ fn get_farming_panel(state: tauri::State<'_, EngineState>) -> Result<FarmingPane
 }
 
 #[tauri::command]
+fn get_fishing_panel(state: tauri::State<'_, EngineState>) -> Result<FishingPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.fishing_panel())
+}
+
+#[tauri::command]
+fn get_progression_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<ProgressionPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.progression_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -266,6 +284,8 @@ pub fn run() {
             get_hud_summary,
             get_drawer_quick,
             get_farming_panel,
+            get_fishing_panel,
+            get_progression_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

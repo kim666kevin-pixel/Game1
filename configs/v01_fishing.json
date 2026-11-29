@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "spots": [
+    { "id": "creek", "name": "浅滩小溪", "unlock_cost": 0, "cast_secs": 25, "asset_key": "fishing/spot_creek" },
+    { "id": "reed_pond", "name": "芦苇浅塘", "unlock_cost": 400, "cast_secs": 35, "asset_key": "fishing/spot_reed_pond" },
+    { "id": "deep_pool", "name": "柳荫深潭", "unlock_cost": 2500, "cast_secs": 50, "asset_key": "fishing/spot_deep_pool" }
+  ],
+  "fish": [
+    { "id": "crucian", "name": "鲫鱼", "spot_id": "creek", "weight": 35, "value": 8, "is_bottle": false, "asset_key": "fishing/fish_crucian" },
+    { "id": "chub", "name": "溪哥", "spot_id": "creek", "weight": 30, "value": 10, "is_bottle": false, "asset_key": "fishing/fish_chub" },
+    { "id": "river_shrimp", "name": "河虾", "spot_id": "creek", "weight": 18, "value": 14, "is_bottle": false, "asset_key": "fishing/fish_shrimp" },
+    { "id": "river_mussel", "name": "河蚌", "spot_id": "creek", "weight": 10, "value": 20, "is_bottle": false, "asset_key": "fishing/fish_mussel" },
+    { "id": "loach", "name": "花泥鳅", "spot_id": "creek", "weight": 5, "value": 28, "is_bottle": false, "asset_key": "fishing/fish_loach" },
+    { "id": "creek_bottle", "name": "溪流漂流瓶", "spot_id": "creek", "weight": 2, "value": 15, "is_bottle": true, "asset_key": "fishing/curio_bottle" },
+
+    { "id": "carp", "name": "鲤鱼", "spot_id": "reed_pond", "weight": 32, "value": 24, "is_bottle": false, "asset_key": "fishing/fish_carp" },
+    { "id": "hairy_crab", "name": "大闸蟹", "spot_id": "reed_pond", "weight": 24, "value": 36, "is_bottle": false, "asset_key": "fishing/fish_crab" },
+    { "id": "pond_snail", "name": "田螺", "spot_id": "reed_pond", "weight": 20, "value": 28, "is_bottle": false, "asset_key": "fishing/fish_snail" },
+    { "id": "grass_carp", "name": "草鱼", "spot_id": "reed_pond", "weight": 12, "value": 45, "is_bottle": false, "asset_key": "fishing/fish_grass_carp" },
+    { "id": "old_wood_box", "name": "水底旧木箱", "spot_id": "reed_pond", "weight": 7, "value": 85, "is_bottle": false, "asset_key": "fishing/curio_wood_box" },
+    { "id": "pond_bottle", "name": "芦塘漂流瓶", "spot_id": "reed_pond", "weight": 5, "value": 40, "is_bottle": true, "asset_key": "fishing/curio_bottle" },
+
+    { "id": "mandarin_fish", "name": "鳜鱼", "spot_id": "deep_pool", "weight": 30, "value": 75, "is_bottle": false, "asset_key": "fishing/fish_mandarin" },
+    { "id": "snakehead", "name": "黑鱼", "spot_id": "deep_pool", "weight": 25, "value": 90, "is_bottle": false, "asset_key": "fishing/fish_snakehead" },
+    { "id": "pearl_mussel", "name": "珍珠蚌", "spot_id": "deep_pool", "weight": 18, "value": 140, "is_bottle": false, "asset_key": "fishing/curio_pearl_mussel" },
+    { "id": "century_turtle", "name": "百年老龟", "spot_id": "deep_pool", "weight": 12, "value": 220, "is_bottle": false, "asset_key": "fishing/curio_turtle" },
+    { "id": "jade_stone", "name": "天然玉髓石", "spot_id": "deep_pool", "weight": 8, "value": 320, "is_bottle": false, "asset_key": "fishing/curio_jade" },
+    { "id": "deep_bottle", "name": "深潭漂流瓶", "spot_id": "deep_pool", "weight": 7, "value": 120, "is_bottle": true, "asset_key": "fishing/curio_bottle" }
+  ]
+}
