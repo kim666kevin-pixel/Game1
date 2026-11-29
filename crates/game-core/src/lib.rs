@@ -9,8 +9,12 @@ pub mod inventory;
 pub mod modifier;
 pub mod progression;
 pub mod snapshot;
+pub mod tea;
+pub mod tools;
+pub mod totem_grid;
 pub mod weather;
 
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 
 use rand_chacha::ChaCha8Rng;
@@ -52,6 +56,18 @@ use crate::progression::{
     ProgressionPanelDto, TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
 };
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
+use crate::tea::{
+    active_tea_multipliers, advance_tea, default_teas, TeaDef, TeaItemViewDto, TeaPanelDto,
+    TeaState,
+};
+use crate::tools::{
+    default_affixes, default_tools, tool_affix_slots, tool_reforge_cost, tool_tier_label,
+    tool_upgrade_cost, AffixDef, ToolDef, ToolViewDto, ToolsPanelDto, ToolsState,
+};
+use crate::totem_grid::{
+    default_totems, evaluate_grid, TotemDef, TotemDefViewDto, TotemGridPanelDto, TotemGridState,
+    TotemSlotViewDto,
+};
 use crate::weather::{
     advance_weather, WeatherKind, WeatherState, FROST_SHED_COST, RESERVOIR_COST, WINDBREAK_COST,
 };
@@ -60,6 +76,13 @@ const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
 const MAX_OFFLINE_FLUX_SECS: f64 = 57_600.0; // 16 hours cap
 const MACRO_STEP_SECS: f64 = 60.0;
 const MAX_EVENT_LOG_LEN: usize = 20;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CraftPanelDto {
+    pub tools: ToolsPanelDto,
+    pub totem_grid: TotemGridPanelDto,
+    pub tea: TeaPanelDto,
+}
 
 /// Deterministic headless game engine: never reads wall-clock or OS entropy directly.
 pub struct GameEngine {
@@ -85,6 +108,13 @@ pub struct GameEngine {
     forage_items: Vec<ForageItemDef>,
     companions_state: CompanionsState,
     companion_defs: Vec<CompanionDef>,
+    tools: ToolsState,
+    tool_defs: Vec<ToolDef>,
+    affixes: Vec<AffixDef>,
+    totem_grid: TotemGridState,
+    totem_defs: Vec<TotemDef>,
+    tea: TeaState,
+    tea_defs: Vec<TeaDef>,
     techs: Vec<TechDef>,
     unlocked_techs: Vec<String>,
     mastery: MasteryState,
@@ -143,6 +173,8 @@ impl GameEngine {
 
         let mut companions_state = snap.companions;
         companions_state.ensure_all();
+        let mut tools = snap.tools;
+        tools.ensure_all();
 
         Ok(Self {
             revision: snap.revision,
@@ -167,6 +199,13 @@ impl GameEngine {
             forage_items: default_forage_items(),
             companions_state,
             companion_defs: default_companions(),
+            tools,
+            tool_defs: default_tools(),
+            affixes: default_affixes(),
+            totem_grid: snap.totem_grid,
+            totem_defs: default_totems(),
+            tea: snap.tea,
+            tea_defs: default_teas(),
             techs,
             unlocked_techs: snap.unlocked_techs,
             mastery: snap.mastery,
@@ -213,6 +252,9 @@ impl GameEngine {
             ecology: self.ecology.clone(),
             foraging: self.foraging.clone(),
             companions: self.companions_state.clone(),
+            tools: self.tools.clone(),
+            totem_grid: self.totem_grid.clone(),
+            tea: self.tea.clone(),
         }
     }
 
@@ -246,8 +288,9 @@ impl GameEngine {
                 .unwrap_or_else(BigNumber::zero);
 
             let flux_before = self.offline_flux_secs;
-            self.offline_flux_secs =
-                (self.offline_flux_secs + delta_secs * 0.25).min(MAX_OFFLINE_FLUX_SECS);
+            let (_, _, _, tea_flux_mult) = active_tea_multipliers(&self.tea, &self.tea_defs);
+            self.offline_flux_secs = (self.offline_flux_secs + delta_secs * 0.25 * tea_flux_mult)
+                .min(MAX_OFFLINE_FLUX_SECS);
             let flux_gained_secs = self.offline_flux_secs - flux_before;
             self.perennial_age_secs += delta_secs;
 
@@ -309,6 +352,9 @@ impl GameEngine {
         let ecology_mult = self.ecology.bonus_multiplier();
         let journal_mult = self.fishing.journal_multiplier();
         let companion_mult = self.companions_state.farming_multiplier();
+        let tool_mult = self.tools.farming_multiplier(&self.affixes);
+        let totem_mult = evaluate_grid(&self.totem_grid, &self.totem_defs).farming_mult;
+        let (tea_farm_mult, _, _, _) = active_tea_multipliers(&self.tea, &self.tea_defs);
         base_rate
             * focus_mult
             * self.perennial_multiplier()
@@ -316,6 +362,9 @@ impl GameEngine {
             * ecology_mult
             * journal_mult
             * companion_mult
+            * tool_mult
+            * totem_mult
+            * tea_farm_mult
     }
 
     fn advance_task_progress(&mut self, kind: MiniTaskKind, amount: u32) {
@@ -369,8 +418,17 @@ impl GameEngine {
             }
         }
 
-        let fish_speed =
-            self.stats.evaluate("fishing", 1.0) * self.companions_state.fishing_multiplier();
+        self.tools.advance_sharpness(self.focus_energy, dt_secs);
+        advance_tea(&mut self.tea, dt_secs);
+        let totem_bonus = evaluate_grid(&self.totem_grid, &self.totem_defs);
+        let (_, tea_fish_mult, tea_forage_mult, _) =
+            active_tea_multipliers(&self.tea, &self.tea_defs);
+
+        let fish_speed = self.stats.evaluate("fishing", 1.0)
+            * self.companions_state.fishing_multiplier()
+            * self.tools.fishing_multiplier(&self.affixes)
+            * totem_bonus.fishing_mult
+            * tea_fish_mult;
         let spot_env_mult = match self.fishing.active_spot_id.as_str() {
             "storm_rapids" if self.weather.current == WeatherKind::Rainstorm => 1.8,
             "foggy_river"
@@ -420,6 +478,9 @@ impl GameEngine {
         }
 
         let forage_speed = self.companions_state.foraging_multiplier()
+            * self.tools.foraging_multiplier(&self.affixes)
+            * totem_bonus.foraging_mult
+            * tea_forage_mult
             * (1.0 + 0.35 * (self.focus_energy / 100.0));
         let post_rain = self.weather.post_rain_mushroom_secs > 0.0;
         let forage_drops = advance_foraging(
@@ -1379,6 +1440,196 @@ impl GameEngine {
                     }
                 }
             }
+            GameCommand::UpgradeTool { tool_id } => {
+                let Some(def) = self.tool_defs.iter().find(|t| t.id == tool_id).cloned() else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知农具 {tool_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let cur_tier = self
+                    .tools
+                    .tools
+                    .iter()
+                    .find(|t| t.id == tool_id)
+                    .map(|t| t.tier)
+                    .unwrap_or(0);
+                let Some(cost_u64) = tool_upgrade_cost(cur_tier) else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("{} 已达精钢满阶", def.name),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let cost = BigNumber::from_f64(cost_u64 as f64);
+                let coin = self
+                    .resources
+                    .get("coin")
+                    .copied()
+                    .unwrap_or_else(BigNumber::zero);
+                if coin.gte(cost) {
+                    self.resources
+                        .insert("coin".to_string(), coin.sub_clamped(cost));
+                    if let Some(prog) = self.tools.tools.iter_mut().find(|t| t.id == tool_id) {
+                        prog.tier += 1;
+                        let msg = format!(
+                            "{} 锻造升阶为「{}」",
+                            def.name,
+                            tool_tier_label(prog.tier)
+                        );
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        "农具状态异常".to_string()
+                    }
+                } else {
+                    ok = false;
+                    format!("升阶 {} 需要 {cost_u64} 铜钱", def.name)
+                }
+            }
+            GameCommand::ReforgeTool { tool_id } => {
+                let Some(def) = self.tool_defs.iter().find(|t| t.id == tool_id).cloned() else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知农具 {tool_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let cur_tier = self
+                    .tools
+                    .tools
+                    .iter()
+                    .find(|t| t.id == tool_id)
+                    .map(|t| t.tier)
+                    .unwrap_or(0);
+                let cost_u64 = tool_reforge_cost(cur_tier);
+                let cost = BigNumber::from_f64(cost_u64 as f64);
+                let coin = self
+                    .resources
+                    .get("coin")
+                    .copied()
+                    .unwrap_or_else(BigNumber::zero);
+                if coin.gte(cost) {
+                    self.resources
+                        .insert("coin".to_string(), coin.sub_clamped(cost));
+                    if let Some(names) =
+                        self.tools.reforge_tool(&tool_id, &self.affixes, &mut self.rng)
+                    {
+                        let msg = format!("{} 洗练词条: [{}]", def.name, names.join(" / "));
+                        self.push_event(msg.clone(), Some("fx_tech"));
+                        msg
+                    } else {
+                        ok = false;
+                        "洗练失败".to_string()
+                    }
+                } else {
+                    ok = false;
+                    format!("洗练 {} 需要 {cost_u64} 铜钱", def.name)
+                }
+            }
+            GameCommand::UnlockTotem { totem_id } => {
+                if self.totem_grid.unlocked_totems.contains(&totem_id) {
+                    ok = false;
+                    "该图腾已解锁".to_string()
+                } else if let Some(def) = self.totem_defs.iter().find(|d| d.id == totem_id).cloned()
+                {
+                    let cost = BigNumber::from_f64(def.unlock_cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.totem_grid.unlocked_totems.push(def.id.clone());
+                        let msg = format!("解锁田间图腾「{}」", def.name);
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("解锁 {} 需要 {} 铜钱", def.name, def.unlock_cost)
+                    }
+                } else {
+                    ok = false;
+                    format!("未知图腾 {totem_id}")
+                }
+            }
+            GameCommand::PlaceTotem { slot, totem_id } => {
+                if (slot as usize) >= 9 {
+                    ok = false;
+                    "九宫格槽位超出范围 (0..8)".to_string()
+                } else if let Some(tid) = totem_id {
+                    if !self.totem_grid.unlocked_totems.contains(&tid) {
+                        ok = false;
+                        "请先解锁该图腾".to_string()
+                    } else {
+                        for s in &mut self.totem_grid.grid {
+                            if s.as_deref() == Some(tid.as_str()) {
+                                *s = None;
+                            }
+                        }
+                        self.totem_grid.grid[slot as usize] = Some(tid);
+                        let bonus = evaluate_grid(&self.totem_grid, &self.totem_defs);
+                        let msg = if bonus.bagua_resonance {
+                            "图腾落位成功，触发《九宫八卦田》共鸣 (+25%)!".to_string()
+                        } else {
+                            format!("图腾已落位于 #{}（相邻共鸣 {} 对）", slot + 1, bonus.synergy_pairs)
+                        };
+                        self.push_event(msg.clone(), None);
+                        msg
+                    }
+                } else {
+                    self.totem_grid.grid[slot as usize] = None;
+                    format!("已清空九宫格槽位 #{}", slot + 1)
+                }
+            }
+            GameCommand::BrewTea { tea_id } => {
+                let target_id = if tea_id.is_empty() {
+                    self.tea
+                        .last_brewed_tea_id
+                        .clone()
+                        .unwrap_or_else(|| "green_tea".to_string())
+                } else {
+                    tea_id
+                };
+                let Some(def) = self.tea_defs.iter().find(|t| t.id == target_id).cloned() else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知茶饮 {target_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let cost = BigNumber::from_f64(def.cost as f64);
+                let coin = self
+                    .resources
+                    .get("coin")
+                    .copied()
+                    .unwrap_or_else(BigNumber::zero);
+                if coin.gte(cost) {
+                    self.resources
+                        .insert("coin".to_string(), coin.sub_clamped(cost));
+                    self.tea.active_tea_id = Some(def.id.clone());
+                    self.tea.last_brewed_tea_id = Some(def.id.clone());
+                    self.tea.remaining_secs = def.duration_secs;
+                    self.tea.total_brewed += 1;
+                    if !self.tea.discovered_teas.contains(&def.id) {
+                        self.tea.discovered_teas.push(def.id.clone());
+                    }
+                    let msg = format!("冲泡「{}」: {}", def.name, def.desc);
+                    self.push_event(msg.clone(), Some("fx_tea"));
+                    msg
+                } else {
+                    ok = false;
+                    format!("冲泡 {} 需要 {} 铜钱", def.name, def.cost)
+                }
+            }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
@@ -1479,6 +1730,16 @@ impl GameEngine {
         let forage_progress_pct =
             ((self.foraging.progress_secs / active_forage_secs) * 100.0).clamp(0.0, 100.0) as u8;
 
+        let active_tea_name = if self.tea.remaining_secs > 0.0 {
+            self.tea
+                .active_tea_id
+                .as_ref()
+                .and_then(|tid| self.tea_defs.iter().find(|t| &t.id == tid))
+                .map(|t| t.name.clone())
+        } else {
+            None
+        };
+
         HudSummaryDto {
             skin_id: self.skin_id.clone(),
             season_label: term.name.clone(),
@@ -1499,6 +1760,8 @@ impl GameEngine {
             insects_discovered: self.ecology.discovered_insects.len() as u32,
             forage_zone_name,
             forage_progress_pct,
+            active_tea_name,
+            tea_remaining_secs: self.tea.remaining_secs.max(0.0).ceil() as u32,
         }
     }
 
@@ -1576,6 +1839,20 @@ impl GameEngine {
             });
         } else if next_unlock_hint.is_none() {
             next_unlock_hint = Some("离线积攒满 60s 沙漏解锁「沙漏加速」".to_string());
+        }
+
+        if !self.unlocked_techs.is_empty() || self.tea.total_brewed >= 1 {
+            let tea_badge = if self.tea.remaining_secs > 0.0 {
+                Some(format!("{}m", (self.tea.remaining_secs / 60.0).ceil() as u64))
+            } else {
+                Some("可泡".to_string())
+            };
+            quick_actions.push(QuickActionItemDto {
+                id: "brew_tea".to_string(),
+                label: "泡茶".to_string(),
+                badge: tea_badge,
+                enabled: true,
+            });
         }
 
         DrawerQuickDto {
@@ -1802,6 +2079,118 @@ impl GameEngine {
             fishing_bonus_pct: (self.companions_state.fishing_multiplier() * 100.0).round() as u32,
             foraging_bonus_pct: (self.companions_state.foraging_multiplier() * 100.0).round() as u32,
             companions,
+        }
+    }
+
+    pub fn craft_panel(&self) -> CraftPanelDto {
+        let tools_list = self
+            .tool_defs
+            .iter()
+            .map(|def| {
+                let prog = self.tools.tools.iter().find(|t| t.id == def.id);
+                let (tier, sharpness, affix_ids) = prog
+                    .map(|p| (p.tier, p.sharpness, p.affixes.clone()))
+                    .unwrap_or((0, 80.0, Vec::new()));
+                let affix_names = affix_ids
+                    .iter()
+                    .filter_map(|aid| self.affixes.iter().find(|a| &a.id == aid))
+                    .map(|a| format!("{} ({})", a.name, a.desc))
+                    .collect();
+                ToolViewDto {
+                    id: def.id.clone(),
+                    name: def.name.clone(),
+                    desc: def.desc.clone(),
+                    tier,
+                    tier_label: tool_tier_label(tier).to_string(),
+                    upgrade_cost: tool_upgrade_cost(tier),
+                    reforge_cost: tool_reforge_cost(tier),
+                    sharpness_pct: sharpness.round() as u8,
+                    affix_names,
+                    affix_slots: tool_affix_slots(tier),
+                }
+            })
+            .collect();
+
+        let tools_dto = ToolsPanelDto {
+            farming_bonus_pct: (self.tools.farming_multiplier(&self.affixes) * 100.0).round()
+                as u32,
+            fishing_bonus_pct: (self.tools.fishing_multiplier(&self.affixes) * 100.0).round()
+                as u32,
+            foraging_bonus_pct: (self.tools.foraging_multiplier(&self.affixes) * 100.0).round()
+                as u32,
+            tools: tools_list,
+        };
+
+        let grid_bonus = evaluate_grid(&self.totem_grid, &self.totem_defs);
+        let totems = self
+            .totem_defs
+            .iter()
+            .map(|t| TotemDefViewDto {
+                id: t.id.clone(),
+                name: t.name.clone(),
+                unlock_cost: t.unlock_cost,
+                desc: t.desc.clone(),
+                unlocked: self.totem_grid.unlocked_totems.contains(&t.id),
+            })
+            .collect();
+        let slots = (0..9usize)
+            .map(|idx| {
+                let tid = self.totem_grid.grid[idx].clone();
+                let tname = tid
+                    .as_ref()
+                    .and_then(|id| self.totem_defs.iter().find(|d| &d.id == id))
+                    .map(|d| d.name.clone());
+                TotemSlotViewDto {
+                    slot: idx as u8,
+                    totem_id: tid,
+                    totem_name: tname,
+                }
+            })
+            .collect();
+        let totem_grid_dto = TotemGridPanelDto {
+            farming_bonus_pct: (grid_bonus.farming_mult * 100.0).round() as u32,
+            synergy_pairs: grid_bonus.synergy_pairs,
+            bagua_resonance: grid_bonus.bagua_resonance,
+            totems,
+            slots,
+        };
+
+        let active_tea_name = if self.tea.remaining_secs > 0.0 {
+            self.tea
+                .active_tea_id
+                .as_ref()
+                .and_then(|tid| self.tea_defs.iter().find(|t| &t.id == tid))
+                .map(|t| t.name.clone())
+        } else {
+            None
+        };
+        let teas = self
+            .tea_defs
+            .iter()
+            .map(|t| TeaItemViewDto {
+                id: t.id.clone(),
+                name: t.name.clone(),
+                cost: t.cost,
+                duration_mins: (t.duration_secs / 60.0).round() as u32,
+                desc: t.desc.clone(),
+                active: self.tea.active_tea_id.as_deref() == Some(t.id.as_str())
+                    && self.tea.remaining_secs > 0.0,
+                discovered: self.tea.discovered_teas.contains(&t.id),
+            })
+            .collect();
+        let tea_dto = TeaPanelDto {
+            active_tea_name,
+            remaining_secs: self.tea.remaining_secs.max(0.0).ceil() as u32,
+            total_brewed: self.tea.total_brewed,
+            discovered_count: self.tea.discovered_teas.len(),
+            total_count: self.tea_defs.len(),
+            teas,
+        };
+
+        CraftPanelDto {
+            tools: tools_dto,
+            totem_grid: totem_grid_dto,
+            tea: tea_dto,
         }
     }
 
@@ -2207,5 +2596,51 @@ mod tests {
             .ok);
         assert!(engine.foraging_panel().total_forages > 0);
         assert_eq!(engine.companions_panel().companions[0].level, 2);
+    }
+
+    #[test]
+    fn m3_tools_totems_and_tea_work_end_to_end() {
+        let mut engine = GameEngine::new(0);
+        let craft0 = engine.craft_panel();
+        assert_eq!(craft0.tools.tools.len(), 6);
+        assert_eq!(craft0.totem_grid.totems.len(), 12);
+        assert_eq!(craft0.tea.teas.len(), 16);
+
+        engine.tick(3_600_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        engine.apply_command(GameCommand::SellAll { category: None });
+
+        assert!(engine
+            .apply_command(GameCommand::UpgradeTool {
+                tool_id: "hoe".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::ReforgeTool {
+                tool_id: "hoe".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::UnlockTotem {
+                totem_id: "sun_totem".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::PlaceTotem {
+                slot: 4,
+                totem_id: Some("sun_totem".into()),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::BrewTea {
+                tea_id: "calm_offline_tea".into(),
+            })
+            .ok);
+        assert_eq!(
+            engine.craft_panel().tea.active_tea_name.as_deref(),
+            Some("安神离线茶")
+        );
     }
 }

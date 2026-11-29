@@ -1,0 +1,9 @@
+{
+  "era_id": "era_01_farming",
+  "version": "0.2.0",
+  "tools_count": 6,
+  "affixes_count": 24,
+  "totems_count": 12,
+  "totem_grid_size": "3x3",
+  "teas_count": 16
+}

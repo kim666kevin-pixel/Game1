@@ -21,6 +21,8 @@ export interface HudSummary {
   insects_discovered: number;
   forage_zone_name: string;
   forage_progress_pct: number;
+  active_tea_name?: string | null;
+  tea_remaining_secs: number;
 }
 
 export interface QuickActionItemDto {
@@ -203,6 +205,73 @@ export interface CompanionsPanelDto {
   companions: CompanionViewDto[];
 }
 
+export interface ToolViewDto {
+  id: string;
+  name: string;
+  desc: string;
+  tier: number;
+  tier_label: string;
+  upgrade_cost?: number | null;
+  reforge_cost: number;
+  sharpness_pct: number;
+  affix_names: string[];
+  affix_slots: number;
+}
+
+export interface ToolsPanelDto {
+  farming_bonus_pct: number;
+  fishing_bonus_pct: number;
+  foraging_bonus_pct: number;
+  tools: ToolViewDto[];
+}
+
+export interface TotemDefViewDto {
+  id: string;
+  name: string;
+  unlock_cost: number;
+  desc: string;
+  unlocked: boolean;
+}
+
+export interface TotemSlotViewDto {
+  slot: number;
+  totem_id?: string | null;
+  totem_name?: string | null;
+}
+
+export interface TotemGridPanelDto {
+  farming_bonus_pct: number;
+  synergy_pairs: number;
+  bagua_resonance: boolean;
+  totems: TotemDefViewDto[];
+  slots: TotemSlotViewDto[];
+}
+
+export interface TeaItemViewDto {
+  id: string;
+  name: string;
+  cost: number;
+  duration_mins: number;
+  desc: string;
+  active: boolean;
+  discovered: boolean;
+}
+
+export interface TeaPanelDto {
+  active_tea_name?: string | null;
+  remaining_secs: number;
+  total_brewed: number;
+  discovered_count: number;
+  total_count: number;
+  teas: TeaItemViewDto[];
+}
+
+export interface CraftPanelDto {
+  tools: ToolsPanelDto;
+  totem_grid: TotemGridPanelDto;
+  tea: TeaPanelDto;
+}
+
 export interface TaskViewDto {
   task_id: string;
   title: string;
@@ -294,6 +363,11 @@ export type GameCommand =
   | { cmd: "select_forage_zone"; zone_id: string }
   | { cmd: "unlock_companion"; companion_id: string }
   | { cmd: "feed_companion"; companion_id: string }
+  | { cmd: "upgrade_tool"; tool_id: string }
+  | { cmd: "reforge_tool"; tool_id: string }
+  | { cmd: "unlock_totem"; totem_id: string }
+  | { cmd: "place_totem"; slot: number; totem_id: string | null }
+  | { cmd: "brew_tea"; tea_id: string }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -399,6 +473,11 @@ export async function fetchForagingPanel(): Promise<ForagingPanelDto | null> {
 export async function fetchCompanionsPanel(): Promise<CompanionsPanelDto | null> {
   if (isTauriRuntime()) return invoke<CompanionsPanelDto>("get_companions_panel");
   return httpJson<CompanionsPanelDto>("/api/panel/companions");
+}
+
+export async function fetchCraftPanel(): Promise<CraftPanelDto | null> {
+  if (isTauriRuntime()) return invoke<CraftPanelDto>("get_craft_panel");
+  return httpJson<CraftPanelDto>("/api/panel/craft");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

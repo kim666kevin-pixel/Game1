@@ -391,3 +391,32 @@
   font-size: 11px;
   color: #57606a;
 }
+
+.totem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  max-width: 540px;
+}
+
+.totem-cell {
+  background: #ffffff;
+  border: 1px solid #d7e2d7;
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.totem-cell.center {
+  border-color: #2f7d47;
+  background: #f2f9f4;
+}
+
+.totem-cell-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #2f5238;
+}

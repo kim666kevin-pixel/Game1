@@ -18,6 +18,9 @@ use crate::fishing::FishingState;
 use crate::foraging::ForagingState;
 use crate::inventory::InventoryState;
 use crate::progression::{ActiveTaskState, MasteryState};
+use crate::tea::TeaState;
+use crate::tools::ToolsState;
+use crate::totem_grid::TotemGridState;
 use crate::weather::WeatherState;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
@@ -65,6 +68,9 @@ pub struct SaveSnapshot {
     pub ecology: EcologyState,
     pub foraging: ForagingState,
     pub companions: CompanionsState,
+    pub tools: ToolsState,
+    pub totem_grid: TotemGridState,
+    pub tea: TeaState,
 }
 
 impl Default for SaveSnapshot {
@@ -98,6 +104,9 @@ impl Default for SaveSnapshot {
             ecology: EcologyState::default(),
             foraging: ForagingState::default(),
             companions: CompanionsState::default(),
+            tools: ToolsState::default(),
+            totem_grid: TotemGridState::default(),
+            tea: TeaState::default(),
         }
     }
 }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CompanionsPanelDto,
+  CraftPanelDto,
   DrawerQuickDto,
   EcologyPanelDto,
   exportSaveCode,
   FarmingPanelDto,
   fetchCompanionsPanel,
+  fetchCraftPanel,
   fetchDrawerQuick,
   fetchEcologyPanel,
   fetchFarmingPanel,
@@ -57,6 +59,8 @@ const DEFAULT_HUD: HudSummary = {
   insects_discovered: 0,
   forage_zone_name: "灌木林",
   forage_progress_pct: 0,
+  active_tea_name: null,
+  tea_remaining_secs: 0,
 };
 
 const DEFAULT_DRAWER: DrawerQuickDto = {
@@ -103,6 +107,10 @@ function formatL1Ticker(hud: HudSummary, frame: number): string {
       return `垂钓 ${hud.fishing_spot_name} ${hud.fishing_progress_pct}%${bottle}`;
     }
     default:
+      if (hud.active_tea_name) {
+        const mins = Math.ceil(hud.tea_remaining_secs / 60);
+        return `${hud.active_tea_name} ${mins}m · 专注 ${hud.focus_pct}%`;
+      }
       return hud.claimable_tasks > 0
         ? `任务可领(${hud.claimable_tasks}) · 专注 ${hud.focus_pct}%`
         : `专注 ${hud.focus_pct}% · 节气剩 ${hud.solar_remaining_secs}s`;
@@ -135,8 +143,9 @@ export function App() {
   const [ecologyPanel, setEcologyPanel] = useState<EcologyPanelDto | null>(null);
   const [foragingPanel, setForagingPanel] = useState<ForagingPanelDto | null>(null);
   const [companionsPanel, setCompanionsPanel] = useState<CompanionsPanelDto | null>(null);
+  const [craftPanel, setCraftPanel] = useState<CraftPanelDto | null>(null);
   const [l3Tab, setL3Tab] = useState<
-    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology" | "foraging"
+    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology" | "foraging" | "craft"
   >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
@@ -150,7 +159,7 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const [f, fi, inv, ta, te, ec, fo, co] = await Promise.all([
+      const [f, fi, inv, ta, te, ec, fo, co, cr] = await Promise.all([
         fetchFarmingPanel(),
         fetchFishingPanel(),
         fetchInventoryPanel(),
@@ -159,6 +168,7 @@ export function App() {
         fetchEcologyPanel(),
         fetchForagingPanel(),
         fetchCompanionsPanel(),
+        fetchCraftPanel(),
       ]);
       if (f) setFarming(f);
       if (fi) setFishing(fi);
@@ -168,6 +178,7 @@ export function App() {
       if (ec) setEcologyPanel(ec);
       if (fo) setForagingPanel(fo);
       if (co) setCompanionsPanel(co);
+      if (cr) setCraftPanel(cr);
     }
   }, [route]);
 
@@ -217,6 +228,7 @@ export function App() {
       open_bottle: { cmd: "open_bottle" },
       focus_overdrive: { cmd: "activate_focus_overdrive" },
       consume_flux: { cmd: "consume_offline_flux", secs: 300 },
+      brew_tea: { cmd: "brew_tea", tea_id: "" },
     };
     const cmd = cmdMap[actionId];
     if (!cmd) return;
@@ -473,6 +485,12 @@ export function App() {
           onClick={() => setL3Tab("foraging")}
         >
           07 荒野采集与伴侣
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "craft" ? "active" : ""}`}
+          onClick={() => setL3Tab("craft")}
+        >
+          08 农具图腾与晒茶
         </button>
       </div>
 
@@ -1131,6 +1149,154 @@ export function App() {
                 </div>
                 <div className="insect-desc">
                   {ins.discovered ? ins.desc : "继续耕作收获或开启萤火虫光环以解锁图鉴"}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {l3Tab === "craft" && craftPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              农具打造与 24 词条洗练 · 农田 {craftPanel.tools.farming_bonus_pct}% · 垂钓{" "}
+              {craftPanel.tools.fishing_bonus_pct}% · 采集 {craftPanel.tools.foraging_bonus_pct}%
+              <HelpTip text="6 件农具从木制→石制→铁制→精钢逐阶锻造。铁制起解锁双词条槽，专注充能期间自动提升锋利度。" />
+            </strong>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>农具</th>
+                <th>品阶 / 锋利度</th>
+                <th>词条 ({craftPanel.tools.tools[0]?.affix_slots ?? 1} 槽)</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {craftPanel.tools.tools.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <strong>{t.name}</strong>
+                    <div style={{ fontSize: 10, color: "#57606a" }}>{t.desc}</div>
+                  </td>
+                  <td>
+                    {t.tier_label} · 锋利 {t.sharpness_pct}%
+                  </td>
+                  <td>
+                    {t.affix_names.length > 0 ? t.affix_names.join("；") : "暂无词条（点击洗练）"}
+                  </td>
+                  <td className="action-cell">
+                    {t.upgrade_cost != null && (
+                      <button
+                        className="btn-plain"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "upgrade_tool", tool_id: t.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        升阶({t.upgrade_cost})
+                      </button>
+                    )}
+                    <button
+                      className="btn-plain"
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "reforge_tool", tool_id: t.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      洗练({t.reforge_cost})
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              12 图腾九宫格光环 · 农田加成 {craftPanel.totem_grid.farming_bonus_pct}% · 相邻共鸣{" "}
+              {craftPanel.totem_grid.synergy_pairs} 对 ·{" "}
+              {craftPanel.totem_grid.bagua_resonance ? "✓ 已激活《九宫八卦田》(+25%)" : "未激活八卦共鸣"}
+              <HelpTip text="先解锁图腾，再于下方 3×3 九宫格中摆放。任意相邻不同图腾触发协同加成；中心格与上下左右 4 个不同图腾同时落位时触发《九宫八卦田》额外 +25%。" />
+            </strong>
+          </div>
+          <div className="l3-toolbar">
+            {craftPanel.totem_grid.totems.map((tm) => (
+              <button
+                key={tm.id}
+                className={`btn-plain ${tm.unlocked ? "btn-primary" : ""}`}
+                disabled={tm.unlocked}
+                title={tm.desc}
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "unlock_totem", totem_id: tm.id });
+                  await refreshDrawer();
+                }}
+              >
+                {tm.unlocked ? `✓ ${tm.name}` : `解锁 ${tm.name} (${tm.unlock_cost})`}
+              </button>
+            ))}
+          </div>
+          <div className="totem-grid">
+            {craftPanel.totem_grid.slots.map((slot) => (
+              <div key={slot.slot} className={`totem-cell ${slot.slot === 4 ? "center" : ""}`}>
+                <div className="totem-cell-label">
+                  #{slot.slot + 1} {slot.slot === 4 ? "(阵眼)" : ""}
+                </div>
+                <select
+                  value={slot.totem_id ?? ""}
+                  onChange={async (e) => {
+                    const val = e.target.value;
+                    await sendGameCommand({
+                      cmd: "place_totem",
+                      slot: slot.slot,
+                      totem_id: val === "" ? null : val,
+                    });
+                    await refreshDrawer();
+                  }}
+                >
+                  <option value="">空置</option>
+                  {craftPanel.totem_grid.totems
+                    .filter((t) => t.unlocked)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            ))}
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              草药晒制与 16 种田园茶饮 · 当前：
+              {craftPanel.tea.active_tea_name
+                ? `${craftPanel.tea.active_tea_name} (剩 ${Math.ceil(craftPanel.tea.remaining_secs / 60)}m)`
+                : "未品茗"}{" "}
+              · 图鉴 {craftPanel.tea.discovered_count}/{craftPanel.tea.total_count}
+              <HelpTip text="冲泡茶饮可在 30 分钟~8 小时内持续加成农田/垂钓/采集。下班前推荐冲泡「安神离线茶」，使 16 小时离线时间沙漏积攒 +35%。" />
+            </strong>
+          </div>
+          <div className="ecology-grid">
+            {craftPanel.tea.teas.map((tea) => (
+              <div key={tea.id} className={`insect-card ${tea.active ? "btn-primary" : ""}`}>
+                <div className="insect-title">
+                  <span>{tea.name}</span>
+                  <span className="insect-rarity">{tea.duration_mins}m</span>
+                </div>
+                <div className="insect-desc">{tea.desc}</div>
+                <div style={{ marginTop: 6 }}>
+                  <button
+                    className="btn-plain"
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "brew_tea", tea_id: tea.id });
+                      await refreshDrawer();
+                    }}
+                  >
+                    {tea.active ? `续泡 (${tea.cost})` : `冲泡 (${tea.cost})`}
+                  </button>
                 </div>
               </div>
             ))}

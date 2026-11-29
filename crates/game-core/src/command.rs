@@ -26,6 +26,11 @@ pub enum GameCommand {
     SelectForageZone { zone_id: String },
     UnlockCompanion { companion_id: String },
     FeedCompanion { companion_id: String },
+    UpgradeTool { tool_id: String },
+    ReforgeTool { tool_id: String },
+    UnlockTotem { totem_id: String },
+    PlaceTotem { slot: u8, totem_id: Option<String> },
+    BrewTea { tea_id: String },
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,
@@ -80,6 +85,8 @@ pub struct HudSummaryDto {
     pub insects_discovered: u32,
     pub forage_zone_name: String,
     pub forage_progress_pct: u8,
+    pub active_tea_name: Option<String>,
+    pub tea_remaining_secs: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
