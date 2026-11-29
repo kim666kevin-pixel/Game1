@@ -3,18 +3,19 @@ pub mod command;
 pub mod modifier;
 pub mod snapshot;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::{RngCore, SeedableRng};
 
 use crate::bignum::{softcap, BigNumber};
-use crate::command::{CommandResult, GameCommand, HudSummaryDto};
+use crate::command::{CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto};
 use crate::modifier::StatCache;
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 
 const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
 const MACRO_STEP_SECS: f64 = 60.0;
+const MAX_EVENT_LOG_LEN: usize = 20;
 
 /// Deterministic headless game engine: never reads wall-clock or OS entropy directly.
 pub struct GameEngine {
@@ -27,6 +28,9 @@ pub struct GameEngine {
     resources: HashMap<String, BigNumber>,
     stats: StatCache,
     pending_harvests: u32,
+    auto_replant: bool,
+    boss_hidden: bool,
+    events: VecDeque<EventLogItem>,
 }
 
 impl GameEngine {
@@ -42,6 +46,12 @@ impl GameEngine {
         let snap = migrate_snapshot(snapshot)?;
         let mut rng = ChaCha8Rng::from_seed(snap.rng_seed);
         rng.set_word_pos(snap.rng_word_pos);
+        let mut events = VecDeque::with_capacity(MAX_EVENT_LOG_LEN);
+        events.push_front(EventLogItem {
+            ts_ms: snap.last_tick_ms,
+            text: "农田引擎就绪，开始挂机演算".to_string(),
+            fx_event: None,
+        });
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -52,6 +62,9 @@ impl GameEngine {
             resources: snap.resources,
             stats: StatCache::default(),
             pending_harvests: 1,
+            auto_replant: true,
+            boss_hidden: false,
+            events,
         })
     }
 
@@ -106,6 +119,17 @@ impl GameEngine {
         self.revision += 1;
     }
 
+    fn push_event(&mut self, text: String, fx_event: Option<&str>) {
+        if self.events.len() >= MAX_EVENT_LOG_LEN {
+            self.events.pop_back();
+        }
+        self.events.push_front(EventLogItem {
+            ts_ms: self.last_tick_ms,
+            text,
+            fx_event: fx_event.map(ToString::to_string),
+        });
+    }
+
     pub fn apply_command(&mut self, cmd: GameCommand) -> CommandResult {
         let message = match cmd {
             GameCommand::HarvestAll { node_group } => {
@@ -116,17 +140,37 @@ impl GameEngine {
                     .or_insert_with(BigNumber::zero);
                 *coin = coin.add(bonus);
                 self.pending_harvests = 0;
-                format!("已收获 {node_group}，获得 {} 铜钱", bonus.format_short())
+                let msg = format!("已收获 {node_group}，获得 {} 铜钱", bonus.format_short());
+                self.push_event(msg.clone(), Some("fx_harvest"));
+                msg
             }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
             }
+            GameCommand::ToggleAutoReplant => {
+                self.auto_replant = !self.auto_replant;
+                let msg = format!(
+                    "自动补种队列: {}",
+                    if self.auto_replant { "开启" } else { "暂停" }
+                );
+                self.push_event(msg.clone(), None);
+                msg
+            }
+            GameCommand::ActivateFocusOverdrive => {
+                self.focus_energy = 100.0;
+                let msg = "激活专注过载，能量槽已满 (100%)".to_string();
+                self.push_event(msg.clone(), Some("fx_overdrive"));
+                msg
+            }
             GameCommand::ToggleDisguiseSkin { skin_id } => {
                 self.skin_id = skin_id;
-                format!("已切换伪装皮肤: {}", self.skin_id)
+                let msg = format!("已切换伪装皮肤: {}", self.skin_id);
+                self.push_event(msg.clone(), None);
+                msg
             }
             GameCommand::SetBossHidden { hidden } => {
+                self.boss_hidden = hidden;
                 if hidden {
                     "已进入老板键隐身态".to_string()
                 } else {
@@ -159,6 +203,15 @@ impl GameEngine {
             coin_display: coin.format_short(),
         }
     }
+
+    pub fn drawer_quick(&mut self) -> DrawerQuickDto {
+        DrawerQuickDto {
+            hud: self.hud_summary(),
+            recent_events: self.events.iter().take(5).cloned().collect(),
+            auto_replant: self.auto_replant,
+            boss_hidden: self.boss_hidden,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -181,5 +234,21 @@ mod tests {
         a.tick(48 * 3600 * 1000);
         b.tick(48 * 3600 * 1000);
         assert_eq!(a.export_snapshot().resources, b.export_snapshot().resources);
+    }
+
+    #[test]
+    fn drawer_quick_caps_events_at_five() {
+        let mut engine = GameEngine::new(1_000);
+        for _ in 0..7 {
+            engine.apply_command(GameCommand::HarvestAll {
+                node_group: "farming".into(),
+            });
+        }
+        engine.apply_command(GameCommand::ToggleAutoReplant);
+        engine.apply_command(GameCommand::ActivateFocusOverdrive);
+        let drawer = engine.drawer_quick();
+        assert_eq!(drawer.recent_events.len(), 5);
+        assert!(!drawer.auto_replant);
+        assert_eq!(drawer.hud.focus_pct, 100);
     }
 }

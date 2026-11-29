@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub enum GameCommand {
     HarvestAll { node_group: String },
     PulseFocus { active_secs: f64 },
+    ToggleAutoReplant,
+    ActivateFocusOverdrive,
     ToggleDisguiseSkin { skin_id: String },
     SetBossHidden { hidden: bool },
 }
@@ -20,6 +22,13 @@ pub enum SubscriptionTopic {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EventLogItem {
+    pub ts_ms: i64,
+    pub text: String,
+    pub fx_event: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HudSummaryDto {
     pub skin_id: String,
     pub season_label: String,
@@ -27,6 +36,14 @@ pub struct HudSummaryDto {
     pub focus_pct: u8,
     pub pending_count: u32,
     pub coin_display: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DrawerQuickDto {
+    pub hud: HudSummaryDto,
+    pub recent_events: Vec<EventLogItem>,
+    pub auto_replant: bool,
+    pub boss_hidden: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

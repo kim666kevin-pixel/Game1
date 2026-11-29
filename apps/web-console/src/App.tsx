@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  DrawerQuickDto,
+  fetchDrawerQuick,
   fetchHudSummary,
+  hideL2Drawer,
   HudSummary,
   sendGameCommand,
   setCaptureExcluded,
   startL1DragAndSnap,
+  toggleBossKey,
+  toggleL2Drawer,
 } from "./tauriBridge";
 
 const SKINS = ["ime", "monitor", "ide"] as const;
@@ -18,6 +23,13 @@ const DEFAULT_HUD: HudSummary = {
   focus_pct: 86,
   pending_count: 1,
   coin_display: "0",
+};
+
+const DEFAULT_DRAWER: DrawerQuickDto = {
+  hud: DEFAULT_HUD,
+  recent_events: [{ ts_ms: 0, text: "农田引擎就绪，等待首次收割" }],
+  auto_replant: true,
+  boss_hidden: false,
 };
 
 function getRoute(): "l1" | "l2" | "l3" {
@@ -50,10 +62,21 @@ function formatL1Text(hud: HudSummary, skin: SkinId, tickerTick: number): [strin
 export function App() {
   const [route, setRoute] = useState<"l1" | "l2" | "l3">(getRoute);
   const [hud, setHud] = useState<HudSummary>(DEFAULT_HUD);
+  const [drawer, setDrawer] = useState<DrawerQuickDto>(DEFAULT_DRAWER);
   const [skin, setSkin] = useState<SkinId>("ime");
   const [opacityIdx, setOpacityIdx] = useState<number>(0);
   const [tickerTick, setTickerTick] = useState<number>(0);
   const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragRef = useRef<boolean>(false);
+
+  const refreshDrawer = useCallback(async () => {
+    const next = await fetchDrawerQuick();
+    if (next) {
+      setDrawer(next);
+      setHud(next.hud);
+    }
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => setRoute(getRoute());
@@ -64,16 +87,34 @@ export function App() {
   useEffect(() => {
     const timer = window.setInterval(async () => {
       setTickerTick((t) => t + 1);
-      const next = await fetchHudSummary();
-      if (next) setHud(next);
+      if (route === "l2") {
+        await refreshDrawer();
+      } else {
+        const next = await fetchHudSummary();
+        if (next) setHud(next);
+      }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [route, refreshDrawer]);
+
+  useEffect(() => {
+    if (route !== "l2") return;
+    void refreshDrawer();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        void hideL2Drawer();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [route, refreshDrawer]);
 
   const cycleSkin = async () => {
     const next = SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length];
     setSkin(next);
-    await sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: next });
+    const res = await sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: next });
+    if (res) setHud(res.hud);
+    if (route === "l2") await refreshDrawer();
   };
 
   if (route === "l1") {
@@ -82,11 +123,29 @@ export function App() {
       <div
         className={`l1-bar l1-skin-${skin}`}
         style={{ opacity: OPACITIES[opacityIdx] }}
-        title="左键拖拽吸附边缘 | 右键切换伪装皮肤 | Alt+点击调节透明度"
+        title="单击展开抽屉 | 拖拽吸附边缘 | 右键切换皮肤 | Alt+点击调节透明度"
         onMouseDown={(e) => {
           if (e.button === 0 && !e.altKey) {
-            void startL1DragAndSnap();
+            dragStartRef.current = { x: e.clientX, y: e.clientY };
+            didDragRef.current = false;
           }
+        }}
+        onMouseMove={(e) => {
+          if (dragStartRef.current && !didDragRef.current) {
+            const dx = Math.abs(e.clientX - dragStartRef.current.x);
+            const dy = Math.abs(e.clientY - dragStartRef.current.y);
+            if (dx > 4 || dy > 4) {
+              didDragRef.current = true;
+              dragStartRef.current = null;
+              void startL1DragAndSnap();
+            }
+          }
+        }}
+        onMouseUp={(e) => {
+          if (e.button === 0 && dragStartRef.current && !didDragRef.current && !e.altKey) {
+            void toggleL2Drawer();
+          }
+          dragStartRef.current = null;
         }}
         onClick={(e) => {
           if (e.altKey) {
@@ -107,26 +166,57 @@ export function App() {
   if (route === "l2") {
     return (
       <div className="l2-drawer">
+        <div className="l2-header">
+          <span>快捷面板 · {drawer.hud.season_label}</span>
+          <span>{drawer.hud.rate_display} | 专注 {drawer.hud.focus_pct}%</span>
+        </div>
         <div className="l2-actions">
           <button
             className="btn-plain"
             onClick={async () => {
-              const res = await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
-              if (res) setHud(res.hud);
+              await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+              await refreshDrawer();
             }}
           >
             [一键收种]
           </button>
-          <button className="btn-plain">[补种队列]</button>
-          <button className="btn-plain">[专注过载]</button>
-          <button className="btn-plain">[溪畔垂钓]</button>
-          <button className="btn-plain">[迷你任务]</button>
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              await sendGameCommand({ cmd: "toggle_auto_replant" });
+              await refreshDrawer();
+            }}
+          >
+            [补种:{drawer.auto_replant ? "开" : "关"}]
+          </button>
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              await sendGameCommand({ cmd: "activate_focus_overdrive" });
+              await refreshDrawer();
+            }}
+          >
+            [专注过载]
+          </button>
           <button className="btn-plain" onClick={() => void cycleSkin()}>
             [切换皮肤]
           </button>
+          <button className="btn-plain" onClick={() => void toggleBossKey()}>
+            [老板键隐身]
+          </button>
+          <button className="btn-plain" onClick={() => void hideL2Drawer()}>
+            [收起 Esc]
+          </button>
         </div>
-        <div>
-          铜钱: {hud.coin_display} | 产率: {hud.rate_display} | 专注: {hud.focus_pct}%
+        <div className="l2-events">
+          {drawer.recent_events.slice(0, 5).map((ev, idx) => (
+            <div key={`${ev.ts_ms}-${idx}`} className="l2-event-line">
+              · {ev.text}
+            </div>
+          ))}
+        </div>
+        <div className="l2-footer">
+          铜钱: {drawer.hud.coin_display} · 待收({drawer.hud.pending_count}) · 失焦/Esc自动收起
         </div>
       </div>
     );
@@ -134,7 +224,7 @@ export function App() {
 
   return (
     <div className="l3-shell">
-      <h2>Ops Telemetry Console (v0.1 · V02 Stealth)</h2>
+      <h2>Ops Telemetry Console (v0.1 · V03/V04 Ready)</h2>
       <p>Local-First BI 伪装控制台（#/l1 浮条 · #/l2 抽屉 · #/l3 控制台）</p>
       <div className="l3-toolbar">
         <label>

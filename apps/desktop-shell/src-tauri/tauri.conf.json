@@ -23,6 +23,19 @@
         "resizable": false,
         "skipTaskbar": true,
         "focus": false
+      },
+      {
+        "label": "l2-drawer",
+        "title": "IME Candidates",
+        "url": "index.html#/l2",
+        "width": 320,
+        "height": 240,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "visible": false
       }
     ],
     "security": {
