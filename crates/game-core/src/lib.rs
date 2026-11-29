@@ -1,5 +1,6 @@
 pub mod bignum;
 pub mod command;
+pub mod farming;
 pub mod modifier;
 pub mod snapshot;
 
@@ -11,6 +12,11 @@ use rand_core::{RngCore, SeedableRng};
 use crate::bignum::{softcap, BigNumber};
 use crate::command::{
     CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
+};
+use crate::farming::{
+    advance_plot, current_solar_term, default_crops, default_solar_terms, find_crop,
+    next_plot_unlock_cost, starter_plots, switch_plot_crop, CropCatalogItemDto, CropCategory,
+    CropDef, FarmingPanelDto, PlotState, PlotViewDto, SolarTermDef, MAX_PLOTS,
 };
 use crate::modifier::StatCache;
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
@@ -29,10 +35,13 @@ pub struct GameEngine {
     focus_energy: f64,
     offline_flux_secs: f64,
     perennial_age_secs: f64,
+    world_time_secs: f64,
     skin_id: String,
     resources: HashMap<String, BigNumber>,
+    plots: Vec<PlotState>,
+    crops: Vec<CropDef>,
+    solar_terms: Vec<SolarTermDef>,
     stats: StatCache,
-    pending_harvests: u32,
     auto_replant: bool,
     boss_hidden: bool,
     last_offline_report: Option<OfflineReportDto>,
@@ -58,6 +67,11 @@ impl GameEngine {
             text: "农田引擎就绪，开始挂机演算".to_string(),
             fx_event: None,
         });
+        let plots = if snap.plots.is_empty() {
+            starter_plots()
+        } else {
+            snap.plots
+        };
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -66,10 +80,13 @@ impl GameEngine {
             focus_energy: snap.focus_energy.clamp(0.0, 100.0),
             offline_flux_secs: snap.offline_flux_secs.clamp(0.0, MAX_OFFLINE_FLUX_SECS),
             perennial_age_secs: snap.perennial_age_secs.max(0.0),
+            world_time_secs: snap.world_time_secs.max(0.0),
             skin_id: snap.skin_id,
             resources: snap.resources,
+            plots,
+            crops: default_crops(),
+            solar_terms: default_solar_terms(),
             stats: StatCache::default(),
-            pending_harvests: 1,
             auto_replant: snap.auto_replant,
             boss_hidden: false,
             last_offline_report: None,
@@ -87,8 +104,10 @@ impl GameEngine {
             focus_energy: self.focus_energy,
             offline_flux_secs: self.offline_flux_secs,
             perennial_age_secs: self.perennial_age_secs,
+            world_time_secs: self.world_time_secs,
             auto_replant: self.auto_replant,
             skin_id: self.skin_id.clone(),
+            plots: self.plots.clone(),
             resources: self.resources.clone(),
         }
     }
@@ -129,7 +148,7 @@ impl GameEngine {
             let flux_gained_secs = self.offline_flux_secs - flux_before;
             self.perennial_age_secs += delta_secs;
 
-            // Layer 2 (60s macro-step): coupled production & focus decay
+            // Layer 2 (60s macro-step): coupled production, solar terms & plot growth
             let steps = (delta_secs / MACRO_STEP_SECS).floor() as u64;
             let rem = delta_secs - (steps as f64 * MACRO_STEP_SECS);
             for _ in 0..steps {
@@ -183,6 +202,9 @@ impl GameEngine {
     }
 
     fn step(&mut self, dt_secs: f64) {
+        self.world_time_secs += dt_secs;
+        let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
+
         let rate = self.current_rate_f64();
         let gain = BigNumber::from_f64(rate * dt_secs);
         let entry = self
@@ -190,6 +212,13 @@ impl GameEngine {
             .entry("wheat".to_string())
             .or_insert_with(BigNumber::zero);
         *entry = entry.add(gain);
+
+        let speed_mult = 1.0 + softcap(self.focus_energy / 60.0, 1.5, 0.55);
+        for plot in &mut self.plots {
+            if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
+                advance_plot(plot, crop, &term, speed_mult, dt_secs);
+            }
+        }
 
         // Smooth focus decay when idle
         self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
@@ -208,18 +237,112 @@ impl GameEngine {
     }
 
     pub fn apply_command(&mut self, cmd: GameCommand) -> CommandResult {
+        let mut ok = true;
         let message = match cmd {
             GameCommand::HarvestAll { node_group } => {
-                let bonus = BigNumber::from_f64(12.0 + (self.rng.next_u32() % 5) as f64);
+                let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
+                let mut total_coins = 0.0f64;
+                let mut total_units = 0u32;
+
+                for plot in &mut self.plots {
+                    if plot.ready_count > 0 {
+                        if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
+                            let units = plot.ready_count;
+                            total_units += units;
+                            let price_mult =
+                                if term.name == "霜降" && crop.category == CropCategory::Root {
+                                    2.0
+                                } else {
+                                    1.0
+                                };
+                            let yield_val = (units as f64) * crop.base_yield;
+                            let res = self
+                                .resources
+                                .entry(crop.id.clone())
+                                .or_insert_with(BigNumber::zero);
+                            *res = res.add(BigNumber::from_f64(yield_val));
+                            total_coins += yield_val * crop.base_price * price_mult;
+                        }
+                        plot.ready_count = 0;
+                    }
+                }
+
+                if total_coins <= 0.0 {
+                    total_coins = 8.0 + (self.rng.next_u32() % 5) as f64;
+                }
+                let bonus = BigNumber::from_f64(total_coins);
                 let coin = self
                     .resources
                     .entry("coin".to_string())
                     .or_insert_with(BigNumber::zero);
                 *coin = coin.add(bonus);
-                self.pending_harvests = 0;
-                let msg = format!("已收获 {node_group}，获得 {} 铜钱", bonus.format_short());
+                let msg = format!(
+                    "已收获 {node_group} ({total_units}轮)，获得 {} 铜钱",
+                    bonus.format_short()
+                );
                 self.push_event(msg.clone(), Some("fx_harvest"));
                 msg
+            }
+            GameCommand::PlantCrop { plot_id, crop_id } => {
+                if let Some(crop) = find_crop(&self.crops, &crop_id).cloned() {
+                    if let Some(plot) = self.plots.iter_mut().find(|p| p.plot_id == plot_id) {
+                        switch_plot_crop(plot, &crop);
+                        let msg = format!(
+                            "地块 #{plot_id} 改种 {} (轮作连击 x{})",
+                            crop.name, plot.rotation_streak
+                        );
+                        self.push_event(msg.clone(), None);
+                        msg
+                    } else {
+                        ok = false;
+                        format!("未找到地块 #{plot_id}")
+                    }
+                } else {
+                    ok = false;
+                    format!("未知作物 {crop_id}")
+                }
+            }
+            GameCommand::IrrigateAll => {
+                for plot in &mut self.plots {
+                    plot.moisture = 100.0;
+                }
+                let msg = "全地块已灌溉至 100% 湿度".to_string();
+                self.push_event(msg.clone(), Some("fx_irrigate"));
+                msg
+            }
+            GameCommand::UnlockPlot => {
+                if self.plots.len() >= MAX_PLOTS {
+                    ok = false;
+                    "已达到 v0.1 最大地块数 (9块)".to_string()
+                } else {
+                    let cost = BigNumber::from_f64(next_plot_unlock_cost(self.plots.len()) as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        let next_id = (self.plots.len() + 1) as u32;
+                        self.plots.push(PlotState {
+                            plot_id: next_id,
+                            crop_id: "wheat".into(),
+                            progress_secs: 0.0,
+                            ready_count: 0,
+                            fertility: 90.0,
+                            moisture: 90.0,
+                            last_category: Some(CropCategory::Grain),
+                            rotation_streak: 0,
+                        });
+                        let msg = format!("成功开垦新地块 #{next_id}");
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("铜钱不足，需要 {}", cost.format_short())
+                    }
+                }
             }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
@@ -228,6 +351,7 @@ impl GameEngine {
             GameCommand::ConsumeOfflineFlux { secs } => {
                 let used = secs.clamp(0.0, self.offline_flux_secs);
                 if used <= 0.0 {
+                    ok = false;
                     "离线时间沙漏不足".to_string()
                 } else {
                     self.offline_flux_secs -= used;
@@ -275,7 +399,7 @@ impl GameEngine {
             }
         };
         CommandResult {
-            ok: true,
+            ok,
             message,
             hud: self.hud_summary(),
         }
@@ -288,12 +412,14 @@ impl GameEngine {
             .get("coin")
             .copied()
             .unwrap_or_else(BigNumber::zero);
+        let pending_count: u32 = self.plots.iter().map(|p| p.ready_count).sum();
+        let term = current_solar_term(self.world_time_secs, &self.solar_terms);
         HudSummaryDto {
             skin_id: self.skin_id.clone(),
-            season_label: "立春".to_string(),
+            season_label: term.name.clone(),
             rate_display: format!("{}/s", rate.format_short()),
             focus_pct: self.focus_energy.round() as u8,
-            pending_count: self.pending_harvests,
+            pending_count,
             coin_display: coin.format_short(),
         }
     }
@@ -306,6 +432,55 @@ impl GameEngine {
             boss_hidden: self.boss_hidden,
             offline_flux_secs: self.offline_flux_secs.round() as u64,
             last_offline_report: self.last_offline_report.clone(),
+        }
+    }
+
+    pub fn farming_panel(&self) -> FarmingPanelDto {
+        let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+        let plots = self
+            .plots
+            .iter()
+            .map(|p| {
+                let crop = find_crop(&self.crops, &p.crop_id);
+                let (crop_name, category, grow_secs) = crop
+                    .map(|c| (c.name.clone(), c.category, c.grow_secs))
+                    .unwrap_or_else(|| (p.crop_id.clone(), CropCategory::Grain, 30.0));
+                let progress_pct = ((p.progress_secs / grow_secs) * 100.0).clamp(0.0, 100.0) as u8;
+                PlotViewDto {
+                    plot_id: p.plot_id,
+                    crop_id: p.crop_id.clone(),
+                    crop_name,
+                    category,
+                    progress_pct,
+                    ready_count: p.ready_count,
+                    fertility_pct: p.fertility.round() as u8,
+                    moisture_pct: p.moisture.round() as u8,
+                    rotation_streak: p.rotation_streak,
+                }
+            })
+            .collect();
+        let catalog = self
+            .crops
+            .iter()
+            .map(|c| CropCatalogItemDto {
+                id: c.id.clone(),
+                name: c.name.clone(),
+                category: c.category,
+                grow_secs: c.grow_secs,
+                base_yield: c.base_yield,
+                base_price: c.base_price,
+                asset_key: c.asset_key.clone(),
+            })
+            .collect();
+
+        FarmingPanelDto {
+            solar_term: term.name.clone(),
+            season: term.season.clone(),
+            solar_effect: term.effect_desc.clone(),
+            unlock_cost: next_plot_unlock_cost(self.plots.len()),
+            can_unlock_more: self.plots.len() < MAX_PLOTS,
+            plots,
+            catalog,
         }
     }
 }
@@ -355,6 +530,20 @@ mod tests {
         let after = engine.export_snapshot().resources["wheat"].to_f64_clamped();
         assert!(after > before);
         assert!((engine.export_snapshot().offline_flux_secs - 3300.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn farming_unlock_and_harvest_work_end_to_end() {
+        let mut engine = GameEngine::new(0);
+        engine.tick(120_000);
+        let res = engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        assert!(res.ok);
+        assert!(engine.export_snapshot().resources["coin"].to_f64_clamped() >= 50.0);
+        let unlock = engine.apply_command(GameCommand::UnlockPlot);
+        assert!(unlock.ok);
+        assert_eq!(engine.farming_panel().plots.len(), 4);
     }
 
     #[test]

@@ -116,6 +116,50 @@ impl BigNumber {
         }
         format!("{:.2}e{}", self.mantissa, self.exponent)
     }
+
+    pub fn gte(self, other: Self) -> bool {
+        if self.mantissa == 0.0 && other.mantissa == 0.0 {
+            return true;
+        }
+        if self.mantissa >= 0.0 && other.mantissa < 0.0 {
+            return true;
+        }
+        if self.mantissa < 0.0 && other.mantissa >= 0.0 {
+            return false;
+        }
+        if self.exponent != other.exponent {
+            if self.mantissa >= 0.0 {
+                self.exponent > other.exponent
+            } else {
+                self.exponent < other.exponent
+            }
+        } else {
+            self.mantissa >= other.mantissa
+        }
+    }
+
+    pub fn sub_clamped(self, other: Self) -> Self {
+        if !self.gte(other) {
+            return Self::zero();
+        }
+        if other.mantissa == 0.0 {
+            return self;
+        }
+        let diff = self.exponent - other.exponent;
+        if diff > 15 {
+            return self;
+        }
+        let res = self.mantissa - other.mantissa * 10f64.powi(-(diff as i32));
+        if res <= 0.0 {
+            Self::zero()
+        } else {
+            Self {
+                mantissa: res,
+                exponent: self.exponent,
+            }
+            .normalize()
+        }
+    }
 }
 
 /// Power-law softcap preventing runaway multiplier explosion: T + (x - T)^p for x > T.
@@ -145,5 +189,15 @@ mod tests {
     fn softcap_attenuates_above_threshold() {
         assert_eq!(softcap(50.0, 100.0, 0.5), 50.0);
         assert!((softcap(200.0, 100.0, 0.5) - 110.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn bignum_compare_and_sub_clamped() {
+        let a = BigNumber::from_f64(500.0);
+        let b = BigNumber::from_f64(120.0);
+        assert!(a.gte(b));
+        assert!(!b.gte(a));
+        assert_eq!(a.sub_clamped(b).format_short(), "380.0");
+        assert_eq!(b.sub_clamped(a), BigNumber::zero());
     }
 }

@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
+use game_core::farming::FarmingPanelDto;
 use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
 use game_core::GameEngine;
 use local_server::LocalServerHandle;
@@ -138,6 +139,13 @@ fn get_drawer_quick(state: tauri::State<'_, EngineState>) -> Result<DrawerQuickD
 }
 
 #[tauri::command]
+fn get_farming_panel(state: tauri::State<'_, EngineState>) -> Result<FarmingPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.farming_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -257,6 +265,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_hud_summary,
             get_drawer_quick,
+            get_farming_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

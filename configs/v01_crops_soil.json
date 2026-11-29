@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "solar_term_duration_sec": 240,
+  "crops": [
+    { "id": "radish", "name": "小萝卜", "category": "fast_veg", "grow_secs": 15, "base_yield": 6, "base_price": 2, "asset_key": "farming/crop_radish" },
+    { "id": "bokchoy", "name": "青菜", "category": "fast_veg", "grow_secs": 25, "base_yield": 9, "base_price": 3, "asset_key": "farming/crop_bokchoy" },
+    { "id": "spinach", "name": "菠菜", "category": "fast_veg", "grow_secs": 40, "base_yield": 14, "base_price": 4, "asset_key": "farming/crop_spinach" },
+    { "id": "wheat", "name": "小麦", "category": "grain", "grow_secs": 30, "base_yield": 12, "base_price": 4, "asset_key": "farming/crop_wheat" },
+    { "id": "early_rice", "name": "早稻", "category": "grain", "grow_secs": 45, "base_yield": 18, "base_price": 5, "asset_key": "farming/crop_early_rice" },
+    { "id": "corn", "name": "玉米", "category": "grain", "grow_secs": 60, "base_yield": 26, "base_price": 6, "asset_key": "farming/crop_corn" },
+    { "id": "potato", "name": "马铃薯", "category": "root", "grow_secs": 50, "base_yield": 20, "base_price": 6, "asset_key": "farming/crop_potato" },
+    { "id": "sweet_potato", "name": "红薯", "category": "root", "grow_secs": 70, "base_yield": 30, "base_price": 7, "asset_key": "farming/crop_sweet_potato" },
+    { "id": "soybean", "name": "黄豆", "category": "legume", "grow_secs": 45, "base_yield": 14, "base_price": 5, "asset_key": "farming/crop_soybean" },
+    { "id": "mungbean", "name": "绿豆", "category": "legume", "grow_secs": 55, "base_yield": 18, "base_price": 6, "asset_key": "farming/crop_mungbean" },
+    { "id": "apple_tree", "name": "苹果树", "category": "perennial", "grow_secs": 1800, "base_yield": 420, "base_price": 12, "asset_key": "farming/tree_apple" },
+    { "id": "tea_tree", "name": "茶树", "category": "perennial", "grow_secs": 2400, "base_yield": 650, "base_price": 15, "asset_key": "farming/tree_tea" }
+  ],
+  "solar_terms": [
+    "立春", "雨水", "惊蛰", "春分", "清明", "谷雨",
+    "立夏", "小满", "芒种", "夏至", "小暑", "大暑",
+    "立秋", "处暑", "白露", "秋分", "寒露", "霜降",
+    "立冬", "小雪", "大雪", "冬至", "小寒", "大寒"
+  ]
+}

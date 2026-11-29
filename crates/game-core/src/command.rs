@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum GameCommand {
     HarvestAll { node_group: String },
+    PlantCrop { plot_id: u32, crop_id: String },
+    IrrigateAll,
+    UnlockPlot,
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,

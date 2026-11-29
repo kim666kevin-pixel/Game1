@@ -33,10 +33,45 @@ export interface DrawerQuickDto {
   last_offline_report?: OfflineReportDto | null;
 }
 
+export interface CropCatalogItemDto {
+  id: string;
+  name: string;
+  category: string;
+  grow_secs: number;
+  base_yield: number;
+  base_price: number;
+  asset_key: string;
+}
+
+export interface PlotViewDto {
+  plot_id: number;
+  crop_id: string;
+  crop_name: string;
+  category: string;
+  progress_pct: number;
+  ready_count: number;
+  fertility_pct: number;
+  moisture_pct: number;
+  rotation_streak: number;
+}
+
+export interface FarmingPanelDto {
+  solar_term: string;
+  season: string;
+  solar_effect: string;
+  unlock_cost: number;
+  can_unlock_more: boolean;
+  plots: PlotViewDto[];
+  catalog: CropCatalogItemDto[];
+}
+
 export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
 
 export type GameCommand =
   | { cmd: "harvest_all"; node_group: string }
+  | { cmd: "plant_crop"; plot_id: number; crop_id: string }
+  | { cmd: "irrigate_all" }
+  | { cmd: "unlock_plot" }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -97,6 +132,11 @@ export async function fetchHudSummary(): Promise<HudSummary | null> {
 export async function fetchDrawerQuick(): Promise<DrawerQuickDto | null> {
   if (isTauriRuntime()) return invoke<DrawerQuickDto>("get_drawer_quick");
   return httpJson<DrawerQuickDto>("/api/drawer");
+}
+
+export async function fetchFarmingPanel(): Promise<FarmingPanelDto | null> {
+  if (isTauriRuntime()) return invoke<FarmingPanelDto>("get_farming_panel");
+  return httpJson<FarmingPanelDto>("/api/panel/farming");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

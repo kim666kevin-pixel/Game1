@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::bignum::BigNumber;
+use crate::farming::PlotState;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 const SAVE_CODE_PREFIX: &str = "G1S1:";
@@ -40,8 +41,10 @@ pub struct SaveSnapshot {
     pub focus_energy: f64,
     pub offline_flux_secs: f64,
     pub perennial_age_secs: f64,
+    pub world_time_secs: f64,
     pub auto_replant: bool,
     pub skin_id: String,
+    pub plots: Vec<PlotState>,
     pub resources: HashMap<String, BigNumber>,
 }
 
@@ -59,8 +62,10 @@ impl Default for SaveSnapshot {
             focus_energy: 0.0,
             offline_flux_secs: 0.0,
             perennial_age_secs: 0.0,
+            world_time_secs: 0.0,
             auto_replant: true,
             skin_id: "ime".to_string(),
+            plots: Vec::new(),
             resources,
         }
     }

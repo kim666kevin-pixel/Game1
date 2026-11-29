@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DrawerQuickDto,
   exportSaveCode,
+  FarmingPanelDto,
   fetchDrawerQuick,
+  fetchFarmingPanel,
   fetchHudSummary,
   fetchSensorMode,
   FocusSensorMode,
@@ -79,6 +81,7 @@ export function App() {
   const [sensor, setSensor] = useState<FocusSensorMode>("activity_poll");
   const [saveCodeInput, setSaveCodeInput] = useState<string>("");
   const [saveStatus, setSaveStatus] = useState<string>("");
+  const [farming, setFarming] = useState<FarmingPanelDto | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef<boolean>(false);
 
@@ -88,7 +91,11 @@ export function App() {
       setDrawer(next);
       setHud(next.hud);
     }
-  }, []);
+    if (route === "l3") {
+      const f = await fetchFarmingPanel();
+      if (f) setFarming(f);
+    }
+  }, [route]);
 
   useEffect(() => {
     const onHashChange = () => setRoute(getRoute());
@@ -399,6 +406,79 @@ export function App() {
           </tr>
         </tbody>
       </table>
+      {farming && (
+        <>
+          <div className="l3-toolbar">
+            <strong>
+              01 农田网格 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）
+            </strong>
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "irrigate_all" });
+                await refreshDrawer();
+              }}
+            >
+              [一键灌溉]
+            </button>
+            {farming.can_unlock_more && (
+              <button
+                className="btn-plain"
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "unlock_plot" });
+                  await refreshDrawer();
+                }}
+              >
+                [开垦新地块 ({farming.unlock_cost} 铜钱)]
+              </button>
+            )}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>地块</th>
+                <th>当前作物</th>
+                <th>生长进度</th>
+                <th>肥力 / 湿度</th>
+                <th>轮作连击</th>
+                <th>待收轮次</th>
+              </tr>
+            </thead>
+            <tbody>
+              {farming.plots.map((p) => (
+                <tr key={p.plot_id}>
+                  <td>#{p.plot_id}</td>
+                  <td>
+                    <select
+                      value={p.crop_id}
+                      onChange={async (e) => {
+                        await sendGameCommand({
+                          cmd: "plant_crop",
+                          plot_id: p.plot_id,
+                          crop_id: e.target.value,
+                        });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {farming.catalog.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.grow_secs}s)
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>{p.progress_pct}%</td>
+                  <td>
+                    {p.fertility_pct}% / {p.moisture_pct}%
+                  </td>
+                  <td>x{p.rotation_streak}</td>
+                  <td>{p.ready_count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
       <table className="l3-table">
         <thead>
           <tr>
