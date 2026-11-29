@@ -1,22 +1,32 @@
+mod activity;
+mod local_server;
 mod win32_stealth;
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
 use game_core::GameEngine;
+use local_server::LocalServerHandle;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 struct EngineState {
-    engine: Mutex<GameEngine>,
+    engine: Arc<Mutex<GameEngine>>,
+    sensor_mode: Arc<Mutex<FocusSensorMode>>,
 }
 
 struct BossState {
     hidden: AtomicBool,
+}
+
+struct LocalServerState {
+    handle: LocalServerHandle,
 }
 
 fn current_epoch_ms() -> i64 {
@@ -24,6 +34,37 @@ fn current_epoch_ms() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+fn resolve_web_dist_dir(app: &tauri::AppHandle) -> PathBuf {
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let candidate = res_dir.join("dist");
+        if candidate.join("index.html").exists() {
+            return candidate;
+        }
+    }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("web-console")
+        .join("dist")
+}
+
+fn open_url_in_browser(url: &str) {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "start", "", url])
+            .spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg(url).spawn();
+    }
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    }
 }
 
 fn toggle_boss_visibility(app: &tauri::AppHandle) -> bool {
@@ -96,6 +137,21 @@ fn dispatch_command(
 }
 
 #[tauri::command]
+fn get_sensor_mode(state: tauri::State<'_, EngineState>) -> Result<FocusSensorMode, String> {
+    state.sensor_mode.lock().map(|m| *m).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_sensor_mode(
+    state: tauri::State<'_, EngineState>,
+    mode: FocusSensorMode,
+) -> Result<FocusSensorMode, String> {
+    let mut m = state.sensor_mode.lock().map_err(|e| e.to_string())?;
+    *m = mode;
+    Ok(*m)
+}
+
+#[tauri::command]
 fn set_capture_excluded(app: tauri::AppHandle, excluded: bool) -> Result<(), String> {
     for label in ["l1-bar", "l2-drawer"] {
         if let Some(win) = app.get_webview_window(label) {
@@ -130,10 +186,47 @@ fn toggle_boss_key(app: tauri::AppHandle) -> bool {
     toggle_boss_visibility(&app)
 }
 
+#[tauri::command]
+fn open_l3_console(server: tauri::State<'_, LocalServerState>) -> String {
+    let url = server.handle.console_url();
+    open_url_in_browser(&url);
+    url
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let engine = GameEngine::new(current_epoch_ms());
+    let engine = Arc::new(Mutex::new(GameEngine::new(current_epoch_ms())));
+    let sensor_mode = Arc::new(Mutex::new(FocusSensorMode::ActivityPoll));
     let boss_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyH);
+
+    let bg_engine = Arc::clone(&engine);
+    let bg_sensor = Arc::clone(&sensor_mode);
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        let mode = bg_sensor
+            .lock()
+            .map(|m| *m)
+            .unwrap_or(FocusSensorMode::ActivityPoll);
+        let pulse_secs = match mode {
+            FocusSensorMode::ActivityPoll => {
+                if activity::is_user_active_within_ms(1500) {
+                    1.0
+                } else {
+                    0.0
+                }
+            }
+            FocusSensorMode::Pomodoro => 0.5,
+            FocusSensorMode::PureTime => 0.0,
+        };
+        if let Ok(mut g) = bg_engine.lock() {
+            g.tick(current_epoch_ms());
+            if pulse_secs > 0.0 {
+                g.apply_command(GameCommand::PulseFocus {
+                    active_secs: pulse_secs,
+                });
+            }
+        }
+    });
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -153,7 +246,8 @@ pub fn run() {
                 .build(),
         )
         .manage(EngineState {
-            engine: Mutex::new(engine),
+            engine: Arc::clone(&engine),
+            sensor_mode: Arc::clone(&sensor_mode),
         })
         .manage(BossState {
             hidden: AtomicBool::new(false),
@@ -162,13 +256,27 @@ pub fn run() {
             get_hud_summary,
             get_drawer_quick,
             dispatch_command,
+            get_sensor_mode,
+            set_sensor_mode,
             set_capture_excluded,
             snap_l1_to_edge,
             toggle_l2_drawer,
             hide_l2_drawer,
-            toggle_boss_key
+            toggle_boss_key,
+            open_l3_console
         ])
         .setup(move |app| {
+            let static_dir = resolve_web_dist_dir(app.handle());
+            let server_handle = local_server::spawn_local_server(
+                Arc::clone(&engine),
+                Arc::clone(&sensor_mode),
+                static_dir,
+            )
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+            app.manage(LocalServerState {
+                handle: server_handle,
+            });
+
             if let Some(l1) = app.get_webview_window("l1-bar") {
                 let _ = win32_stealth::apply_no_activate_and_toolwindow(&l1);
                 let _ = win32_stealth::set_capture_excluded(&l1, true);
@@ -192,9 +300,11 @@ pub fn run() {
                 MenuItemBuilder::with_id("toggle_boss", "显示/隐藏浮条 (Ctrl+Shift+H)").build(app)?;
             let drawer_item =
                 MenuItemBuilder::with_id("toggle_l2", "快捷抽屉 (L2)").build(app)?;
+            let l3_item =
+                MenuItemBuilder::with_id("open_l3", "打开 L3 控制台").build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit_app", "退出 Game1").build(app)?;
             let menu = MenuBuilder::new(app)
-                .items(&[&toggle_item, &drawer_item, &quit_item])
+                .items(&[&toggle_item, &drawer_item, &l3_item, &quit_item])
                 .build()?;
 
             let mut tray_builder = TrayIconBuilder::new()
@@ -206,6 +316,10 @@ pub fn run() {
                     }
                     "toggle_l2" => {
                         show_or_toggle_l2(app);
+                    }
+                    "open_l3" => {
+                        let server = app.state::<LocalServerState>();
+                        open_url_in_browser(&server.handle.console_url());
                     }
                     "quit_app" => {
                         app.exit(0);

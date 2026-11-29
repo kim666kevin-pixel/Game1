@@ -23,6 +23,8 @@ export interface DrawerQuickDto {
   boss_hidden: boolean;
 }
 
+export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
+
 export type GameCommand =
   | { cmd: "harvest_all"; node_group: string }
   | { cmd: "pulse_focus"; active_secs: number }
@@ -37,23 +39,76 @@ export interface CommandResult {
   hud: HudSummary;
 }
 
+const TOKEN_STORAGE_KEY = "game1_l3_session_token";
+
+function initSessionToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const hash = window.location.hash;
+  const qIdx = hash.indexOf("?");
+  if (qIdx >= 0) {
+    const params = new URLSearchParams(hash.slice(qIdx + 1));
+    const tok = params.get("token");
+    if (tok) {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, tok);
+      const cleanHash = hash.slice(0, qIdx);
+      window.history.replaceState(null, "", `${window.location.pathname}${cleanHash}`);
+      return tok;
+    }
+  }
+  return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+const SESSION_TOKEN = initSessionToken();
+
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+async function httpJson<T>(path: string, init?: RequestInit): Promise<T | null> {
+  if (!SESSION_TOKEN) return null;
+  const res = await fetch(path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Game1-Token": SESSION_TOKEN,
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as T;
+}
+
 export async function fetchHudSummary(): Promise<HudSummary | null> {
-  if (!isTauriRuntime()) return null;
-  return invoke<HudSummary>("get_hud_summary");
+  if (isTauriRuntime()) return invoke<HudSummary>("get_hud_summary");
+  return httpJson<HudSummary>("/api/hud");
 }
 
 export async function fetchDrawerQuick(): Promise<DrawerQuickDto | null> {
-  if (!isTauriRuntime()) return null;
-  return invoke<DrawerQuickDto>("get_drawer_quick");
+  if (isTauriRuntime()) return invoke<DrawerQuickDto>("get_drawer_quick");
+  return httpJson<DrawerQuickDto>("/api/drawer");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {
-  if (!isTauriRuntime()) return null;
-  return invoke<CommandResult>("dispatch_command", { cmd });
+  if (isTauriRuntime()) return invoke<CommandResult>("dispatch_command", { cmd });
+  return httpJson<CommandResult>("/api/command", {
+    method: "POST",
+    body: JSON.stringify(cmd),
+  });
+}
+
+export async function fetchSensorMode(): Promise<FocusSensorMode | null> {
+  if (isTauriRuntime()) return invoke<FocusSensorMode>("get_sensor_mode");
+  const res = await httpJson<{ mode: FocusSensorMode }>("/api/sensor");
+  return res?.mode ?? null;
+}
+
+export async function setSensorMode(mode: FocusSensorMode): Promise<FocusSensorMode | null> {
+  if (isTauriRuntime()) return invoke<FocusSensorMode>("set_sensor_mode", { mode });
+  const res = await httpJson<{ mode: FocusSensorMode }>("/api/sensor", {
+    method: "POST",
+    body: JSON.stringify({ mode }),
+  });
+  return res?.mode ?? null;
 }
 
 export async function setCaptureExcluded(excluded: boolean): Promise<void> {
@@ -80,4 +135,9 @@ export async function hideL2Drawer(): Promise<void> {
 export async function toggleBossKey(): Promise<void> {
   if (!isTauriRuntime()) return;
   await invoke("toggle_boss_key");
+}
+
+export async function openL3Console(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("open_l3_console");
 }

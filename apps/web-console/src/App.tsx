@@ -3,10 +3,14 @@ import {
   DrawerQuickDto,
   fetchDrawerQuick,
   fetchHudSummary,
+  fetchSensorMode,
+  FocusSensorMode,
   hideL2Drawer,
   HudSummary,
+  openL3Console,
   sendGameCommand,
   setCaptureExcluded,
+  setSensorMode,
   startL1DragAndSnap,
   toggleBossKey,
   toggleL2Drawer,
@@ -33,7 +37,7 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
 };
 
 function getRoute(): "l1" | "l2" | "l3" {
-  const hash = window.location.hash.replace(/^#\/?/, "");
+  const hash = window.location.hash.split("?")[0].replace(/^#\/?/, "");
   if (hash === "l1") return "l1";
   if (hash === "l2") return "l2";
   return "l3";
@@ -67,6 +71,7 @@ export function App() {
   const [opacityIdx, setOpacityIdx] = useState<number>(0);
   const [tickerTick, setTickerTick] = useState<number>(0);
   const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
+  const [sensor, setSensor] = useState<FocusSensorMode>("activity_poll");
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef<boolean>(false);
 
@@ -87,7 +92,7 @@ export function App() {
   useEffect(() => {
     const timer = window.setInterval(async () => {
       setTickerTick((t) => t + 1);
-      if (route === "l2") {
+      if (route === "l2" || route === "l3") {
         await refreshDrawer();
       } else {
         const next = await fetchHudSummary();
@@ -98,6 +103,12 @@ export function App() {
   }, [route, refreshDrawer]);
 
   useEffect(() => {
+    if (route === "l3") {
+      void refreshDrawer();
+      void fetchSensorMode().then((m) => {
+        if (m) setSensor(m);
+      });
+    }
     if (route !== "l2") return;
     void refreshDrawer();
     const onKeyDown = (e: KeyboardEvent) => {
@@ -114,7 +125,7 @@ export function App() {
     setSkin(next);
     const res = await sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: next });
     if (res) setHud(res.hud);
-    if (route === "l2") await refreshDrawer();
+    if (route === "l2" || route === "l3") await refreshDrawer();
   };
 
   if (route === "l1") {
@@ -123,7 +134,7 @@ export function App() {
       <div
         className={`l1-bar l1-skin-${skin}`}
         style={{ opacity: OPACITIES[opacityIdx] }}
-        title="单击展开抽屉 | 拖拽吸附边缘 | 右键切换皮肤 | Alt+点击调节透明度"
+        title="单击展开抽屉 | 双击打开 L3 控制台 | 拖拽吸附边缘 | 右键切换皮肤"
         onMouseDown={(e) => {
           if (e.button === 0 && !e.altKey) {
             dragStartRef.current = { x: e.clientX, y: e.clientY };
@@ -147,6 +158,7 @@ export function App() {
           }
           dragStartRef.current = null;
         }}
+        onDoubleClick={() => void openL3Console()}
         onClick={(e) => {
           if (e.altKey) {
             setOpacityIdx((i) => (i + 1) % OPACITIES.length);
@@ -224,7 +236,7 @@ export function App() {
 
   return (
     <div className="l3-shell">
-      <h2>Ops Telemetry Console (v0.1 · V03/V04 Ready)</h2>
+      <h2>Ops Telemetry Console (L3 · 127.0.0.1 Token Auth)</h2>
       <p>Local-First BI 伪装控制台（#/l1 浮条 · #/l2 抽屉 · #/l3 控制台）</p>
       <div className="l3-toolbar">
         <label>
@@ -243,13 +255,19 @@ export function App() {
           </select>
         </label>
         <label>
-          透明度：{Math.round(OPACITIES[opacityIdx] * 100)}%{" "}
-          <button
-            className="btn-plain"
-            onClick={() => setOpacityIdx((i) => (i + 1) % OPACITIES.length)}
+          专注采集模式：
+          <select
+            value={sensor}
+            onChange={async (e) => {
+              const next = e.target.value as FocusSensorMode;
+              setSensor(next);
+              await setSensorMode(next);
+            }}
           >
-            切换透明度
-          </button>
+            <option value="activity_poll">GetLastInputInfo 零钩子活跃度</option>
+            <option value="pure_time">纯时间挂机（禁用输入检测）</option>
+            <option value="pomodoro">番茄钟稳态充能</option>
+          </select>
         </label>
         <label>
           <input
@@ -261,8 +279,26 @@ export function App() {
               void setCaptureExcluded(next);
             }}
           />{" "}
-          防截屏/投屏隐身 (WDA_EXCLUDEFROMCAPTURE)
+          防截屏/投屏隐身
         </label>
+        <button
+          className="btn-plain"
+          onClick={async () => {
+            await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+            await refreshDrawer();
+          }}
+        >
+          [一键收种]
+        </button>
+        <button
+          className="btn-plain"
+          onClick={async () => {
+            await sendGameCommand({ cmd: "activate_focus_overdrive" });
+            await refreshDrawer();
+          }}
+        >
+          [专注过载]
+        </button>
       </div>
       <table className="l3-table">
         <thead>
@@ -275,19 +311,33 @@ export function App() {
         <tbody>
           <tr>
             <td>农田生产管线</td>
-            <td>{hud.season_label} / 运行中</td>
-            <td>{hud.rate_display}</td>
+            <td>{drawer.hud.season_label} / 自动补种:{drawer.auto_replant ? "开" : "关"}</td>
+            <td>{drawer.hud.rate_display}</td>
           </tr>
           <tr>
-            <td>专注能量槽（GetLastInputInfo）</td>
+            <td>专注能量槽（{sensor}）</td>
             <td>活跃充能</td>
-            <td>{hud.focus_pct}%</td>
+            <td>{drawer.hud.focus_pct}%</td>
           </tr>
           <tr>
             <td>铜钱储备</td>
-            <td>正常</td>
-            <td>{hud.coin_display}</td>
+            <td>待收({drawer.hud.pending_count})</td>
+            <td>{drawer.hud.coin_display}</td>
           </tr>
+        </tbody>
+      </table>
+      <table className="l3-table">
+        <thead>
+          <tr>
+            <th>最近事件日志（最新 5 条）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {drawer.recent_events.slice(0, 5).map((ev, idx) => (
+            <tr key={`${ev.ts_ms}-${idx}`}>
+              <td>{ev.text}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
