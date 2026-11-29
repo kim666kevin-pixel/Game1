@@ -31,6 +31,11 @@ pub enum GameCommand {
     UnlockTotem { totem_id: String },
     PlaceTotem { slot: u8, totem_id: Option<String> },
     BrewTea { tea_id: String },
+    StartBreeding { parent_a: String, parent_b: String },
+    ClaimBreeding,
+    NurtureBonsai,
+    ResolveTraveler { choice: u8 },
+    PlaceWeatherGuess { weather_kind: String },
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,
@@ -87,6 +92,8 @@ pub struct HudSummaryDto {
     pub forage_progress_pct: u8,
     pub active_tea_name: Option<String>,
     pub tea_remaining_secs: u32,
+    pub has_traveler: bool,
+    pub bonsai_stage: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -11,11 +11,14 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::bignum::BigNumber;
+use crate::bonsai::BonsaiState;
 use crate::companions::CompanionsState;
 use crate::ecology::EcologyState;
+use crate::events::EventsState;
 use crate::farming::PlotState;
 use crate::fishing::FishingState;
 use crate::foraging::ForagingState;
+use crate::genetics::GeneticsState;
 use crate::inventory::InventoryState;
 use crate::progression::{ActiveTaskState, MasteryState};
 use crate::tea::TeaState;
@@ -71,6 +74,9 @@ pub struct SaveSnapshot {
     pub tools: ToolsState,
     pub totem_grid: TotemGridState,
     pub tea: TeaState,
+    pub genetics: GeneticsState,
+    pub bonsai: BonsaiState,
+    pub events_state: EventsState,
 }
 
 impl Default for SaveSnapshot {
@@ -107,6 +113,9 @@ impl Default for SaveSnapshot {
             tools: ToolsState::default(),
             totem_grid: TotemGridState::default(),
             tea: TeaState::default(),
+            genetics: GeneticsState::default(),
+            bonsai: BonsaiState::default(),
+            events_state: EventsState::default(),
         }
     }
 }

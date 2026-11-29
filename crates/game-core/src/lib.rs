@@ -1,10 +1,13 @@
 pub mod bignum;
+pub mod bonsai;
 pub mod command;
 pub mod companions;
 pub mod ecology;
+pub mod events;
 pub mod farming;
 pub mod fishing;
 pub mod foraging;
+pub mod genetics;
 pub mod inventory;
 pub mod modifier;
 pub mod progression;
@@ -21,6 +24,7 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::{RngCore, SeedableRng};
 
 use crate::bignum::{softcap, BigNumber};
+use crate::bonsai::{advance_bonsai, bonsai_nurture_cost, nurture_bonsai, BonsaiPanelDto, BonsaiState, MAX_BONSAI_STAGE};
 use crate::command::{
     CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
     QuickActionItemDto,
@@ -31,6 +35,10 @@ use crate::companions::{
 };
 use crate::ecology::{
     default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
+};
+use crate::events::{
+    advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
+    EventsState, TravelerDef,
 };
 use crate::farming::{
     advance_plot, apply_green_manure, current_solar_term, default_crops, default_solar_terms,
@@ -46,6 +54,10 @@ use crate::fishing::{
 use crate::foraging::{
     advance_foraging, default_forage_items, default_forage_zones, ForageItemDef, ForageZoneDef,
     ForageZoneViewDto, ForagingPanelDto, ForagingState,
+};
+use crate::genetics::{
+    advance_genetics, claim_breeding, default_genes, ActiveBreeding, GeneDef, GeneViewDto,
+    GeneticsPanelDto, GeneticsState, BREEDING_DURATION_SECS,
 };
 use crate::inventory::{
     InventoryItemViewDto, InventoryPanelDto, InventoryState, ItemCategory, WAREHOUSE_UPGRADE_STEP,
@@ -84,6 +96,13 @@ pub struct CraftPanelDto {
     pub tea: TeaPanelDto,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WonderPanelDto {
+    pub genetics: GeneticsPanelDto,
+    pub bonsai: BonsaiPanelDto,
+    pub events: EventsPanelDto,
+}
+
 /// Deterministic headless game engine: never reads wall-clock or OS entropy directly.
 pub struct GameEngine {
     revision: u64,
@@ -115,6 +134,11 @@ pub struct GameEngine {
     totem_defs: Vec<TotemDef>,
     tea: TeaState,
     tea_defs: Vec<TeaDef>,
+    genetics: GeneticsState,
+    genes: Vec<GeneDef>,
+    bonsai: BonsaiState,
+    events_state: EventsState,
+    travelers: Vec<TravelerDef>,
     techs: Vec<TechDef>,
     unlocked_techs: Vec<String>,
     mastery: MasteryState,
@@ -206,6 +230,11 @@ impl GameEngine {
             totem_defs: default_totems(),
             tea: snap.tea,
             tea_defs: default_teas(),
+            genetics: snap.genetics,
+            genes: default_genes(),
+            bonsai: snap.bonsai,
+            events_state: snap.events_state,
+            travelers: default_travelers(),
             techs,
             unlocked_techs: snap.unlocked_techs,
             mastery: snap.mastery,
@@ -255,6 +284,9 @@ impl GameEngine {
             tools: self.tools.clone(),
             totem_grid: self.totem_grid.clone(),
             tea: self.tea.clone(),
+            genetics: self.genetics.clone(),
+            bonsai: self.bonsai.clone(),
+            events_state: self.events_state.clone(),
         }
     }
 
@@ -355,6 +387,8 @@ impl GameEngine {
         let tool_mult = self.tools.farming_multiplier(&self.affixes);
         let totem_mult = evaluate_grid(&self.totem_grid, &self.totem_defs).farming_mult;
         let (tea_farm_mult, _, _, _) = active_tea_multipliers(&self.tea, &self.tea_defs);
+        let genetics_mult = self.genetics.bonus_multiplier();
+        let bonsai_mult = self.bonsai.bonus_multiplier();
         base_rate
             * focus_mult
             * self.perennial_multiplier()
@@ -365,6 +399,8 @@ impl GameEngine {
             * tool_mult
             * totem_mult
             * tea_farm_mult
+            * genetics_mult
+            * bonsai_mult
     }
 
     fn advance_task_progress(&mut self, kind: MiniTaskKind, amount: u32) {
@@ -380,14 +416,38 @@ impl GameEngine {
         let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
         if let Some(weather_ev) = advance_weather(&mut self.weather, dt_secs, &mut self.rng) {
             self.push_event(weather_ev, Some("fx_weather"));
+            if let Some((won, coins, flux)) =
+                settle_weather_guess(&mut self.events_state.guess, self.weather.current, &mut self.rng)
+            {
+                let coin = self
+                    .resources
+                    .entry("coin".to_string())
+                    .or_insert_with(BigNumber::zero);
+                *coin = coin.add(BigNumber::from_f64(coins as f64));
+                self.offline_flux_secs =
+                    (self.offline_flux_secs + flux).min(MAX_OFFLINE_FLUX_SECS);
+                let msg = if won {
+                    format!("农谚气象竞猜命中! +{coins} 铜钱, +{flux:.0}s 沙漏")
+                } else {
+                    format!("气象竞猜未中，获安慰奖 +{coins} 铜钱")
+                };
+                self.push_event(msg, Some("fx_guess"));
+            }
         }
 
         let protected = self.weather.defenses.is_protected(self.weather.current);
+        let winter_immune = self.bonsai.winter_immunity;
         let (weather_speed_mult, weather_moisture_delta, weather_fertility_delta) =
             match (self.weather.current, protected) {
                 (WeatherKind::Drought, false) => (0.95, -0.25, 0.0),
                 (WeatherKind::Rainstorm, _) => (1.0, 0.5, -0.03),
-                (WeatherKind::Frost, false) => (0.85, 0.0, 0.0),
+                (WeatherKind::Frost, false) => {
+                    if winter_immune {
+                        (1.0, 0.0, 0.0)
+                    } else {
+                        (0.85, 0.0, 0.0)
+                    }
+                }
                 (WeatherKind::Gale, false) => (0.90, -0.05, 0.0),
                 (WeatherKind::DenseFog, _) => (0.92, 0.08, 0.0),
                 (WeatherKind::Hail, false) => (0.80, 0.05, -0.04),
@@ -538,6 +598,17 @@ impl GameEngine {
                     .or_insert_with(BigNumber::zero);
                 *coin = coin.add(BigNumber::from_f64(total_comp_coins));
             }
+        }
+
+        advance_genetics(&mut self.genetics, self.focus_energy, dt_secs);
+        if advance_bonsai(&mut self.bonsai, dt_secs, self.focus_energy, term.season == "冬") {
+            self.push_event(
+                format!("案头盆景晋升至 Lv.{}!", self.bonsai.stage),
+                Some("fx_bonsai"),
+            );
+        }
+        if let Some(tr_ev) = advance_events(&mut self.events_state, &self.travelers, dt_secs, &mut self.rng) {
+            self.push_event(tr_ev, Some("fx_traveler"));
         }
 
         self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
@@ -1630,6 +1701,106 @@ impl GameEngine {
                     format!("冲泡 {} 需要 {} 铜钱", def.name, def.cost)
                 }
             }
+            GameCommand::StartBreeding { parent_a, parent_b } => {
+                if self.genetics.active.is_some() {
+                    ok = false;
+                    "当前已有正在进行的杂交队列".to_string()
+                } else {
+                    self.genetics.active = Some(ActiveBreeding {
+                        parent_a: parent_a.clone(),
+                        parent_b: parent_b.clone(),
+                        progress_secs: 0.0,
+                        duration_secs: BREEDING_DURATION_SECS,
+                    });
+                    let msg = format!("开启双亲杂交授粉: {parent_a} × {parent_b}");
+                    self.push_event(msg.clone(), Some("fx_genetics"));
+                    msg
+                }
+            }
+            GameCommand::ClaimBreeding => {
+                if let Some((gene, newly)) =
+                    claim_breeding(&mut self.genetics, &self.genes, &mut self.rng)
+                {
+                    let msg = if newly {
+                        format!("杂交培育出新基因「{}」({}): {}", gene.name, gene.id, gene.desc)
+                    } else {
+                        format!("杂交收获稳态良种「{}」", gene.name)
+                    };
+                    self.push_event(msg.clone(), Some("fx_genetics"));
+                    msg
+                } else {
+                    ok = false;
+                    "暂无可收获的杂交队列".to_string()
+                }
+            }
+            GameCommand::NurtureBonsai => {
+                if self.bonsai.stage >= MAX_BONSAI_STAGE {
+                    ok = false;
+                    "案头盆景已达最高境界（传世古盆）".to_string()
+                } else {
+                    let cost_u64 = bonsai_nurture_cost(self.bonsai.stage);
+                    let cost = BigNumber::from_f64(cost_u64 as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+                        let up = nurture_bonsai(&mut self.bonsai, term.season == "冬");
+                        let msg = if up {
+                            format!("滋养盆景成功，晋升至 Lv.{}!", self.bonsai.stage)
+                        } else {
+                            "已修剪滋养案头盆景".to_string()
+                        };
+                        self.push_event(msg.clone(), Some("fx_bonsai"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("滋养盆景需要 {cost_u64} 铜钱")
+                    }
+                }
+            }
+            GameCommand::ResolveTraveler { choice } => {
+                if let Some(tr) = self.events_state.pending_traveler.take() {
+                    self.events_state.travelers_hosted += 1;
+                    let msg = if choice == 0 {
+                        let coin = self
+                            .resources
+                            .entry("coin".to_string())
+                            .or_insert_with(BigNumber::zero);
+                        *coin = coin.add(BigNumber::from_f64(160.0));
+                        format!("接待 {}（{}）: +160 铜钱", tr.name, tr.choice_a_label)
+                    } else {
+                        self.offline_flux_secs =
+                            (self.offline_flux_secs + 160.0).min(MAX_OFFLINE_FLUX_SECS);
+                        format!("接待 {}（{}）: +160s 沙漏", tr.name, tr.choice_b_label)
+                    };
+                    self.push_event(msg.clone(), Some("fx_traveler"));
+                    msg
+                } else {
+                    ok = false;
+                    "当前暂无过路旅人来访".to_string()
+                }
+            }
+            GameCommand::PlaceWeatherGuess { weather_kind } => {
+                let target = if weather_kind == "hint" {
+                    Some(self.events_state.guess.hint_weather)
+                } else {
+                    weather_from_str(&weather_kind)
+                };
+                if let Some(w) = target {
+                    self.events_state.guess.guessed_weather = Some(w);
+                    let msg = format!("已下注农谚气象竞猜: {}", w.name());
+                    self.push_event(msg.clone(), None);
+                    msg
+                } else {
+                    ok = false;
+                    format!("未知气象类型 {weather_kind}")
+                }
+            }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
@@ -1762,6 +1933,8 @@ impl GameEngine {
             forage_progress_pct,
             active_tea_name,
             tea_remaining_secs: self.tea.remaining_secs.max(0.0).ceil() as u32,
+            has_traveler: self.events_state.pending_traveler.is_some(),
+            bonsai_stage: self.bonsai.stage,
         }
     }
 
@@ -1851,6 +2024,24 @@ impl GameEngine {
                 id: "brew_tea".to_string(),
                 label: "泡茶".to_string(),
                 badge: tea_badge,
+                enabled: true,
+            });
+        }
+
+        if let Some(tr) = &self.events_state.pending_traveler {
+            quick_actions.push(QuickActionItemDto {
+                id: "resolve_traveler".to_string(),
+                label: "接待旅人".to_string(),
+                badge: Some(tr.name.clone()),
+                enabled: true,
+            });
+        }
+
+        if self.total_harvests >= 2 && self.events_state.guess.guessed_weather.is_none() {
+            quick_actions.push(QuickActionItemDto {
+                id: "weather_guess".to_string(),
+                label: "气象竞猜".to_string(),
+                badge: Some(self.events_state.guess.hint_weather.name().to_string()),
                 enabled: true,
             });
         }
@@ -2191,6 +2382,64 @@ impl GameEngine {
             tools: tools_dto,
             totem_grid: totem_grid_dto,
             tea: tea_dto,
+        }
+    }
+
+    pub fn wonder_panel(&self) -> WonderPanelDto {
+        let (active_parent_a, active_parent_b, progress_pct, ready_to_claim) =
+            match &self.genetics.active {
+                Some(a) => {
+                    let pct = ((a.progress_secs / a.duration_secs) * 100.0).clamp(0.0, 100.0) as u8;
+                    (
+                        Some(a.parent_a.clone()),
+                        Some(a.parent_b.clone()),
+                        pct,
+                        a.progress_secs >= a.duration_secs,
+                    )
+                }
+                None => (None, None, 0, false),
+            };
+        let genes = self
+            .genes
+            .iter()
+            .map(|g| GeneViewDto {
+                id: g.id.clone(),
+                name: g.name.clone(),
+                desc: g.desc.clone(),
+                unlocked: self.genetics.unlocked_genes.contains(&g.id),
+            })
+            .collect();
+        let genetics_dto = GeneticsPanelDto {
+            active_parent_a,
+            active_parent_b,
+            progress_pct,
+            ready_to_claim,
+            unlocked_count: self.genetics.unlocked_genes.len(),
+            total_count: self.genes.len(),
+            bonus_mult_pct: (self.genetics.bonus_multiplier() * 100.0).round() as u32,
+            total_breeds: self.genetics.total_breeds,
+            genes,
+        };
+
+        let events_dto = EventsPanelDto {
+            pending_traveler: self.events_state.pending_traveler.clone(),
+            travelers_hosted: self.events_state.travelers_hosted,
+            next_traveler_secs: self.events_state.traveler_cooldown_secs.max(0.0).ceil() as u32,
+            current_proverb: self.events_state.guess.current_proverb.clone(),
+            guessed_weather_name: self
+                .events_state
+                .guess
+                .guessed_weather
+                .map(|w| w.name().to_string()),
+            wins: self.events_state.guess.wins,
+            streak: self.events_state.guess.streak,
+            total_guesses: self.events_state.guess.total_guesses,
+        };
+
+        WonderPanelDto {
+            genetics: genetics_dto,
+            bonsai: self.bonsai.to_panel(),
+            events: events_dto,
         }
     }
 
@@ -2642,5 +2891,29 @@ mod tests {
             engine.craft_panel().tea.active_tea_name.as_deref(),
             Some("安神离线茶")
         );
+    }
+
+    #[test]
+    fn m4_genetics_bonsai_and_events_work_end_to_end() {
+        let mut engine = GameEngine::new(0);
+        let wonder0 = engine.wonder_panel();
+        assert_eq!(wonder0.genetics.genes.len(), 24);
+
+        assert!(engine
+            .apply_command(GameCommand::StartBreeding {
+                parent_a: "wheat".into(),
+                parent_b: "soybean".into(),
+            })
+            .ok);
+        engine.tick(700_000);
+        assert!(engine.apply_command(GameCommand::ClaimBreeding).ok);
+        assert_eq!(engine.wonder_panel().genetics.unlocked_count, 1);
+
+        assert!(engine
+            .apply_command(GameCommand::PlaceWeatherGuess {
+                weather_kind: "hint".into(),
+            })
+            .ok);
+        assert!(engine.wonder_panel().events.guessed_weather_name.is_some());
     }
 }

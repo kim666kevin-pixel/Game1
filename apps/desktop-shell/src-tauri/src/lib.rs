@@ -18,7 +18,7 @@ use game_core::foraging::ForagingPanelDto;
 use game_core::inventory::InventoryPanelDto;
 use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
 use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
-use game_core::{CraftPanelDto, GameEngine};
+use game_core::{CraftPanelDto, GameEngine, WonderPanelDto};
 use local_server::LocalServerHandle;
 use persistence::{AsyncSaveHandle, SaveStore};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
@@ -221,6 +221,13 @@ fn get_craft_panel(state: tauri::State<'_, EngineState>) -> Result<CraftPanelDto
 }
 
 #[tauri::command]
+fn get_wonder_panel(state: tauri::State<'_, EngineState>) -> Result<WonderPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.wonder_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -350,6 +357,7 @@ pub fn run() {
             get_foraging_panel,
             get_companions_panel,
             get_craft_panel,
+            get_wonder_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

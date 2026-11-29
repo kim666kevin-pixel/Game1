@@ -23,6 +23,8 @@ export interface HudSummary {
   forage_progress_pct: number;
   active_tea_name?: string | null;
   tea_remaining_secs: number;
+  has_traveler: boolean;
+  bonsai_stage: number;
 }
 
 export interface QuickActionItemDto {
@@ -272,6 +274,61 @@ export interface CraftPanelDto {
   tea: TeaPanelDto;
 }
 
+export interface GeneViewDto {
+  id: string;
+  name: string;
+  desc: string;
+  unlocked: boolean;
+}
+
+export interface GeneticsPanelDto {
+  active_parent_a?: string | null;
+  active_parent_b?: string | null;
+  progress_pct: number;
+  ready_to_claim: boolean;
+  unlocked_count: number;
+  total_count: number;
+  bonus_mult_pct: number;
+  total_breeds: number;
+  genes: GeneViewDto[];
+}
+
+export interface BonsaiPanelDto {
+  stage: number;
+  max_stage: number;
+  stage_name: string;
+  progress_pct: number;
+  age_hours: number;
+  bonus_mult_pct: number;
+  nurture_cost: number;
+  winter_immunity: boolean;
+}
+
+export interface PendingTravelerDto {
+  id: string;
+  name: string;
+  intro: string;
+  choice_a_label: string;
+  choice_b_label: string;
+}
+
+export interface EventsPanelDto {
+  pending_traveler?: PendingTravelerDto | null;
+  travelers_hosted: number;
+  next_traveler_secs: number;
+  current_proverb: string;
+  guessed_weather_name?: string | null;
+  wins: number;
+  streak: number;
+  total_guesses: number;
+}
+
+export interface WonderPanelDto {
+  genetics: GeneticsPanelDto;
+  bonsai: BonsaiPanelDto;
+  events: EventsPanelDto;
+}
+
 export interface TaskViewDto {
   task_id: string;
   title: string;
@@ -368,6 +425,11 @@ export type GameCommand =
   | { cmd: "unlock_totem"; totem_id: string }
   | { cmd: "place_totem"; slot: number; totem_id: string | null }
   | { cmd: "brew_tea"; tea_id: string }
+  | { cmd: "start_breeding"; parent_a: string; parent_b: string }
+  | { cmd: "claim_breeding" }
+  | { cmd: "nurture_bonsai" }
+  | { cmd: "resolve_traveler"; choice: number }
+  | { cmd: "place_weather_guess"; weather_kind: string }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -478,6 +540,11 @@ export async function fetchCompanionsPanel(): Promise<CompanionsPanelDto | null>
 export async function fetchCraftPanel(): Promise<CraftPanelDto | null> {
   if (isTauriRuntime()) return invoke<CraftPanelDto>("get_craft_panel");
   return httpJson<CraftPanelDto>("/api/panel/craft");
+}
+
+export async function fetchWonderPanel(): Promise<WonderPanelDto | null> {
+  if (isTauriRuntime()) return invoke<WonderPanelDto>("get_wonder_panel");
+  return httpJson<WonderPanelDto>("/api/panel/wonder");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

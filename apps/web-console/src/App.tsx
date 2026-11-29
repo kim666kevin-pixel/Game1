@@ -18,6 +18,7 @@ import {
   fetchSensorMode,
   fetchTasksPanel,
   fetchTechPanel,
+  fetchWonderPanel,
   FishingPanelDto,
   FocusSensorMode,
   ForagingPanelDto,
@@ -35,6 +36,7 @@ import {
   TasksPanelDto,
   TechPanelDto,
   toggleL2Drawer,
+  WonderPanelDto,
 } from "./tauriBridge";
 
 const OPACITIES = [1.0, 0.85, 0.65] as const;
@@ -61,6 +63,8 @@ const DEFAULT_HUD: HudSummary = {
   forage_progress_pct: 0,
   active_tea_name: null,
   tea_remaining_secs: 0,
+  has_traveler: false,
+  bonsai_stage: 1,
 };
 
 const DEFAULT_DRAWER: DrawerQuickDto = {
@@ -107,6 +111,9 @@ function formatL1Ticker(hud: HudSummary, frame: number): string {
       return `垂钓 ${hud.fishing_spot_name} ${hud.fishing_progress_pct}%${bottle}`;
     }
     default:
+      if (hud.has_traveler) {
+        return `旅人来访! · 专注 ${hud.focus_pct}%`;
+      }
       if (hud.active_tea_name) {
         const mins = Math.ceil(hud.tea_remaining_secs / 60);
         return `${hud.active_tea_name} ${mins}m · 专注 ${hud.focus_pct}%`;
@@ -144,8 +151,11 @@ export function App() {
   const [foragingPanel, setForagingPanel] = useState<ForagingPanelDto | null>(null);
   const [companionsPanel, setCompanionsPanel] = useState<CompanionsPanelDto | null>(null);
   const [craftPanel, setCraftPanel] = useState<CraftPanelDto | null>(null);
+  const [wonderPanel, setWonderPanel] = useState<WonderPanelDto | null>(null);
+  const [breedParentA, setBreedParentA] = useState<string>("wheat");
+  const [breedParentB, setBreedParentB] = useState<string>("soybean");
   const [l3Tab, setL3Tab] = useState<
-    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology" | "foraging" | "craft"
+    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology" | "foraging" | "craft" | "wonder"
   >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
@@ -159,7 +169,7 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const [f, fi, inv, ta, te, ec, fo, co, cr] = await Promise.all([
+      const [f, fi, inv, ta, te, ec, fo, co, cr, wo] = await Promise.all([
         fetchFarmingPanel(),
         fetchFishingPanel(),
         fetchInventoryPanel(),
@@ -169,6 +179,7 @@ export function App() {
         fetchForagingPanel(),
         fetchCompanionsPanel(),
         fetchCraftPanel(),
+        fetchWonderPanel(),
       ]);
       if (f) setFarming(f);
       if (fi) setFishing(fi);
@@ -179,6 +190,7 @@ export function App() {
       if (fo) setForagingPanel(fo);
       if (co) setCompanionsPanel(co);
       if (cr) setCraftPanel(cr);
+      if (wo) setWonderPanel(wo);
     }
   }, [route]);
 
@@ -229,6 +241,8 @@ export function App() {
       focus_overdrive: { cmd: "activate_focus_overdrive" },
       consume_flux: { cmd: "consume_offline_flux", secs: 300 },
       brew_tea: { cmd: "brew_tea", tea_id: "" },
+      resolve_traveler: { cmd: "resolve_traveler", choice: 0 },
+      weather_guess: { cmd: "place_weather_guess", weather_kind: "hint" },
     };
     const cmd = cmdMap[actionId];
     if (!cmd) return;
@@ -491,6 +505,12 @@ export function App() {
           onClick={() => setL3Tab("craft")}
         >
           08 农具图腾与晒茶
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "wonder" ? "active" : ""}`}
+          onClick={() => setL3Tab("wonder")}
+        >
+          09 育种盆景与奇遇{drawer.hud.has_traveler ? " (!)" : ""}
         </button>
       </div>
 
@@ -1301,6 +1321,194 @@ export function App() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {l3Tab === "wonder" && wonderPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              双亲杂交与 24 作物基因库 · 已解锁 {wonderPanel.genetics.unlocked_count}/
+              {wonderPanel.genetics.total_count} · 基因全局加成{" "}
+              {wonderPanel.genetics.bonus_mult_pct}%
+              <HelpTip text="选择任意两种作物进行双亲杂交授粉，完成后有高概率培育出尚未解锁的永久基因词条，提升全作物产速。" />
+            </strong>
+            {wonderPanel.genetics.active_parent_a ? (
+              <span>
+                培育中：{wonderPanel.genetics.active_parent_a} ×{" "}
+                {wonderPanel.genetics.active_parent_b} ({wonderPanel.genetics.progress_pct}%)
+                {wonderPanel.genetics.ready_to_claim && (
+                  <button
+                    className="btn-plain btn-primary"
+                    style={{ marginLeft: 8 }}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "claim_breeding" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    收获基因
+                  </button>
+                )}
+              </span>
+            ) : (
+              <>
+                <select
+                  value={breedParentA}
+                  onChange={(e) => setBreedParentA(e.target.value)}
+                >
+                  {(farming?.catalog ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <span>×</span>
+                <select
+                  value={breedParentB}
+                  onChange={(e) => setBreedParentB(e.target.value)}
+                >
+                  {(farming?.catalog ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="btn-plain btn-primary"
+                  onClick={async () => {
+                    await sendGameCommand({
+                      cmd: "start_breeding",
+                      parent_a: breedParentA,
+                      parent_b: breedParentB,
+                    });
+                    await refreshDrawer();
+                  }}
+                >
+                  开始杂交
+                </button>
+              </>
+            )}
+          </div>
+          <div className="ecology-grid">
+            {wonderPanel.genetics.genes.map((g) => (
+              <div
+                key={g.id}
+                className={`insect-card ${g.unlocked ? "discovered" : "undiscovered"}`}
+              >
+                <div className="insect-title">
+                  <span>{g.unlocked ? g.name : "未解锁基因"}</span>
+                  <span className="insect-rarity">{g.unlocked ? "✓" : "?"}</span>
+                </div>
+                <div className="insect-desc">{g.unlocked ? g.desc : "通过双亲杂交育种解锁"}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              桌面案头盆景 · Lv.{wonderPanel.bonsai.stage}/{wonderPanel.bonsai.max_stage}【
+              {wonderPanel.bonsai.stage_name}】· 进度 {wonderPanel.bonsai.progress_pct}% · 树龄{" "}
+              {wonderPanel.bonsai.age_hours}h · 加成 {wonderPanel.bonsai.bonus_mult_pct}% ·{" "}
+              {wonderPanel.bonsai.winter_immunity ? "✓ 已触发《岁寒三友》(免疫霜冻)" : "未触发岁寒三友"}
+              <HelpTip text="盆景随在线与离线时间静默生长。冬季升阶或升至 Lv.5 可触发《岁寒三友》，彻底消除霜冻带来的农田减产。" />
+            </strong>
+            <button
+              className="btn-plain"
+              disabled={wonderPanel.bonsai.stage >= wonderPanel.bonsai.max_stage}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "nurture_bonsai" });
+                await refreshDrawer();
+              }}
+            >
+              修剪滋养 ({wonderPanel.bonsai.nurture_cost} 铜钱)
+            </button>
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              过路旅人奇遇（已接待 {wonderPanel.events.travelers_hosted} 次）· 农谚气象竞猜（胜{" "}
+              {wonderPanel.events.wins} / 连胜 {wonderPanel.events.streak}）
+              <HelpTip text="每隔数分钟会有 8 类旅人之一到访，可二选一获取铜钱或时间沙漏；同时可根据农谚线索竞猜下次气象变化。" />
+            </strong>
+          </div>
+          <table className="l3-table">
+            <tbody>
+              <tr>
+                <td>
+                  <strong>过路旅人</strong>
+                  {wonderPanel.events.pending_traveler ? (
+                    <div style={{ marginTop: 4 }}>
+                      {wonderPanel.events.pending_traveler.name}：
+                      {wonderPanel.events.pending_traveler.intro}
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: 4, color: "#57606a" }}>
+                      暂无旅人来访（预计 {wonderPanel.events.next_traveler_secs}s 后路过）
+                    </div>
+                  )}
+                </td>
+                <td className="action-cell">
+                  {wonderPanel.events.pending_traveler && (
+                    <>
+                      <button
+                        className="btn-plain btn-primary"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "resolve_traveler", choice: 0 });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {wonderPanel.events.pending_traveler.choice_a_label}
+                      </button>
+                      <button
+                        className="btn-plain"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "resolve_traveler", choice: 1 });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {wonderPanel.events.pending_traveler.choice_b_label}
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>农谚气象竞猜</strong>：『{wonderPanel.events.current_proverb}』
+                  {wonderPanel.events.guessed_weather_name
+                    ? ` · 已下注「${wonderPanel.events.guessed_weather_name}」等待下次变天开奖`
+                    : ""}
+                </td>
+                <td>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                    {(
+                      [
+                        ["clear", "晴朗"],
+                        ["drought", "干旱"],
+                        ["rainstorm", "暴雨"],
+                        ["frost", "霜冻"],
+                        ["gale", "大风"],
+                        ["dense_fog", "浓雾"],
+                        ["hail", "冰雹"],
+                      ] as const
+                    ).map(([wk, wlabel]) => (
+                      <button
+                        key={wk}
+                        className="btn-plain"
+                        disabled={Boolean(wonderPanel.events.guessed_weather_name)}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "place_weather_guess", weather_kind: wk });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {wlabel}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       )}
 

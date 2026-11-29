@@ -1,0 +1,8 @@
+{
+  "era_id": "era_01_farming",
+  "version": "0.2.0",
+  "traveler_archetypes": 8,
+  "weather_guess_types": 7,
+  "bonsai_max_stage": 10,
+  "crop_genes_count": 24
+}
