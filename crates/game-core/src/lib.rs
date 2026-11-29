@@ -9,11 +9,14 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::{RngCore, SeedableRng};
 
 use crate::bignum::{softcap, BigNumber};
-use crate::command::{CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto};
+use crate::command::{
+    CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
+};
 use crate::modifier::StatCache;
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 
 const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
+const MAX_OFFLINE_FLUX_SECS: f64 = 57_600.0; // 16 hours cap
 const MACRO_STEP_SECS: f64 = 60.0;
 const MAX_EVENT_LOG_LEN: usize = 20;
 
@@ -24,12 +27,15 @@ pub struct GameEngine {
     rng_seed: [u8; 32],
     rng: ChaCha8Rng,
     focus_energy: f64,
+    offline_flux_secs: f64,
+    perennial_age_secs: f64,
     skin_id: String,
     resources: HashMap<String, BigNumber>,
     stats: StatCache,
     pending_harvests: u32,
     auto_replant: bool,
     boss_hidden: bool,
+    last_offline_report: Option<OfflineReportDto>,
     events: VecDeque<EventLogItem>,
 }
 
@@ -58,12 +64,15 @@ impl GameEngine {
             rng_seed: snap.rng_seed,
             rng,
             focus_energy: snap.focus_energy.clamp(0.0, 100.0),
+            offline_flux_secs: snap.offline_flux_secs.clamp(0.0, MAX_OFFLINE_FLUX_SECS),
+            perennial_age_secs: snap.perennial_age_secs.max(0.0),
             skin_id: snap.skin_id,
             resources: snap.resources,
             stats: StatCache::default(),
             pending_harvests: 1,
-            auto_replant: true,
+            auto_replant: snap.auto_replant,
             boss_hidden: false,
+            last_offline_report: None,
             events,
         })
     }
@@ -76,21 +85,51 @@ impl GameEngine {
             rng_seed: self.rng_seed,
             rng_word_pos: self.rng.get_word_pos(),
             focus_energy: self.focus_energy,
+            offline_flux_secs: self.offline_flux_secs,
+            perennial_age_secs: self.perennial_age_secs,
+            auto_replant: self.auto_replant,
             skin_id: self.skin_id.clone(),
             resources: self.resources.clone(),
         }
     }
 
     /// Advances simulation using explicit caller-provided timestamp (clamps negative clock skew to 0).
-    pub fn tick(&mut self, now_ms: i64) {
-        let raw_delta_secs = (now_ms - self.last_tick_ms) as f64 / 1000.0;
-        let delta_secs = raw_delta_secs.clamp(0.0, MAX_OFFLINE_SECS);
-        self.last_tick_ms = now_ms.max(self.last_tick_ms);
-        if delta_secs <= 0.0 {
-            return;
+    pub fn tick(&mut self, now_ms: i64) -> Option<OfflineReportDto> {
+        if now_ms < self.last_tick_ms {
+            self.push_event("检测到系统时间回拨，已钳制增量保护存档".to_string(), None);
+            let report = OfflineReportDto {
+                elapsed_secs: 0.0,
+                flux_gained_secs: 0.0,
+                wheat_gained_display: "0".to_string(),
+                steps_executed: 0,
+                clock_skew_detected: true,
+            };
+            self.last_offline_report = Some(report.clone());
+            return Some(report);
         }
 
-        if delta_secs > MACRO_STEP_SECS {
+        let raw_delta_secs = (now_ms - self.last_tick_ms) as f64 / 1000.0;
+        let delta_secs = raw_delta_secs.clamp(0.0, MAX_OFFLINE_SECS);
+        self.last_tick_ms = now_ms;
+        if delta_secs <= 0.0 {
+            return None;
+        }
+
+        if delta_secs >= MACRO_STEP_SECS {
+            let wheat_before = self
+                .resources
+                .get("wheat")
+                .copied()
+                .unwrap_or_else(BigNumber::zero);
+
+            // Layer 1 (Analytic): offline flux & perennial orchard age compound curve
+            let flux_before = self.offline_flux_secs;
+            self.offline_flux_secs =
+                (self.offline_flux_secs + delta_secs * 0.25).min(MAX_OFFLINE_FLUX_SECS);
+            let flux_gained_secs = self.offline_flux_secs - flux_before;
+            self.perennial_age_secs += delta_secs;
+
+            // Layer 2 (60s macro-step): coupled production & focus decay
             let steps = (delta_secs / MACRO_STEP_SECS).floor() as u64;
             let rem = delta_secs - (steps as f64 * MACRO_STEP_SECS);
             for _ in 0..steps {
@@ -99,15 +138,53 @@ impl GameEngine {
             if rem > 0.0 {
                 self.step(rem);
             }
+
+            let wheat_after = self
+                .resources
+                .get("wheat")
+                .copied()
+                .unwrap_or_else(BigNumber::zero);
+            let approx_gain =
+                (wheat_after.to_f64_clamped() - wheat_before.to_f64_clamped()).max(0.0);
+            let report = OfflineReportDto {
+                elapsed_secs: delta_secs,
+                flux_gained_secs,
+                wheat_gained_display: BigNumber::from_f64(approx_gain).format_short(),
+                steps_executed: steps + u64::from(rem > 0.0),
+                clock_skew_detected: false,
+            };
+            self.push_event(
+                format!(
+                    "离线结算 {:.0}m: 沙漏+{:.0}s, 产出+{}",
+                    delta_secs / 60.0,
+                    flux_gained_secs,
+                    report.wheat_gained_display
+                ),
+                Some("fx_offline"),
+            );
+            self.last_offline_report = Some(report.clone());
+            Some(report)
         } else {
+            self.perennial_age_secs += delta_secs;
             self.step(delta_secs);
+            None
         }
     }
 
-    fn step(&mut self, dt_secs: f64) {
+    fn perennial_multiplier(&self) -> f64 {
+        let age_hours = self.perennial_age_secs / 3600.0;
+        1.0 + 0.15 * (1.0 + age_hours).ln()
+    }
+
+    fn current_rate_f64(&mut self) -> f64 {
         let base_rate = self.stats.evaluate("farming", 1.2);
         let focus_mult = 1.0 + softcap(self.focus_energy / 50.0, 2.0, 0.55);
-        let gain = BigNumber::from_f64(base_rate * focus_mult * dt_secs);
+        base_rate * focus_mult * self.perennial_multiplier()
+    }
+
+    fn step(&mut self, dt_secs: f64) {
+        let rate = self.current_rate_f64();
+        let gain = BigNumber::from_f64(rate * dt_secs);
         let entry = self
             .resources
             .entry("wheat".to_string())
@@ -148,6 +225,25 @@ impl GameEngine {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
             }
+            GameCommand::ConsumeOfflineFlux { secs } => {
+                let used = secs.clamp(0.0, self.offline_flux_secs);
+                if used <= 0.0 {
+                    "离线时间沙漏不足".to_string()
+                } else {
+                    self.offline_flux_secs -= used;
+                    let steps = (used / MACRO_STEP_SECS).floor() as u64;
+                    let rem = used - (steps as f64 * MACRO_STEP_SECS);
+                    for _ in 0..steps {
+                        self.step(MACRO_STEP_SECS);
+                    }
+                    if rem > 0.0 {
+                        self.step(rem);
+                    }
+                    let msg = format!("已消耗沙漏加速 {:.0} 秒", used);
+                    self.push_event(msg.clone(), Some("fx_flux"));
+                    msg
+                }
+            }
             GameCommand::ToggleAutoReplant => {
                 self.auto_replant = !self.auto_replant;
                 let msg = format!(
@@ -186,9 +282,7 @@ impl GameEngine {
     }
 
     pub fn hud_summary(&mut self) -> HudSummaryDto {
-        let base_rate = self.stats.evaluate("farming", 1.2);
-        let focus_mult = 1.0 + softcap(self.focus_energy / 50.0, 2.0, 0.55);
-        let rate = BigNumber::from_f64(base_rate * focus_mult);
+        let rate = BigNumber::from_f64(self.current_rate_f64());
         let coin = self
             .resources
             .get("coin")
@@ -210,6 +304,8 @@ impl GameEngine {
             recent_events: self.events.iter().take(5).cloned().collect(),
             auto_replant: self.auto_replant,
             boss_hidden: self.boss_hidden,
+            offline_flux_secs: self.offline_flux_secs.round() as u64,
+            last_offline_report: self.last_offline_report.clone(),
         }
     }
 }
@@ -221,7 +317,8 @@ mod tests {
     #[test]
     fn clock_skew_negative_delta_is_clamped() {
         let mut engine = GameEngine::new(100_000);
-        engine.tick(50_000);
+        let report = engine.tick(50_000).expect("clock skew emits report");
+        assert!(report.clock_skew_detected);
         let snap = engine.export_snapshot();
         assert_eq!(snap.last_tick_ms, 100_000);
         assert_eq!(snap.revision, 0);
@@ -234,6 +331,30 @@ mod tests {
         a.tick(48 * 3600 * 1000);
         b.tick(48 * 3600 * 1000);
         assert_eq!(a.export_snapshot().resources, b.export_snapshot().resources);
+    }
+
+    #[test]
+    fn offline_catchup_accumulates_flux_and_perennial_age() {
+        let mut engine = GameEngine::new(0);
+        let report = engine
+            .tick(4 * 3600 * 1000)
+            .expect("4h offline must produce report");
+        assert!(!report.clock_skew_detected);
+        assert!((report.flux_gained_secs - 3600.0).abs() < 1e-6);
+        assert_eq!(report.steps_executed, 240);
+        let snap = engine.export_snapshot();
+        assert!((snap.perennial_age_secs - 14400.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn consume_offline_flux_boosts_resources() {
+        let mut engine = GameEngine::new(0);
+        engine.tick(4 * 3600 * 1000);
+        let before = engine.export_snapshot().resources["wheat"].to_f64_clamped();
+        engine.apply_command(GameCommand::ConsumeOfflineFlux { secs: 300.0 });
+        let after = engine.export_snapshot().resources["wheat"].to_f64_clamped();
+        assert!(after > before);
+        assert!((engine.export_snapshot().offline_flux_secs - 3300.0).abs() < 1e-6);
     }
 
     #[test]

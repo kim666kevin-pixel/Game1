@@ -16,11 +16,21 @@ export interface EventLogItem {
   fx_event?: string | null;
 }
 
+export interface OfflineReportDto {
+  elapsed_secs: number;
+  flux_gained_secs: number;
+  wheat_gained_display: string;
+  steps_executed: number;
+  clock_skew_detected: boolean;
+}
+
 export interface DrawerQuickDto {
   hud: HudSummary;
   recent_events: EventLogItem[];
   auto_replant: boolean;
   boss_hidden: boolean;
+  offline_flux_secs: number;
+  last_offline_report?: OfflineReportDto | null;
 }
 
 export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
@@ -28,6 +38,7 @@ export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
 export type GameCommand =
   | { cmd: "harvest_all"; node_group: string }
   | { cmd: "pulse_focus"; active_secs: number }
+  | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
   | { cmd: "activate_focus_overdrive" }
   | { cmd: "toggle_disguise_skin"; skin_id: string }
@@ -109,6 +120,29 @@ export async function setSensorMode(mode: FocusSensorMode): Promise<FocusSensorM
     body: JSON.stringify({ mode }),
   });
   return res?.mode ?? null;
+}
+
+export async function exportSaveCode(): Promise<string | null> {
+  if (isTauriRuntime()) return invoke<string>("export_save_code");
+  const res = await httpJson<{ code: string }>("/api/save/export");
+  return res?.code ?? null;
+}
+
+export async function importSaveCode(code: string): Promise<HudSummary | null> {
+  if (isTauriRuntime()) return invoke<HudSummary>("import_save_code", { code });
+  const res = await httpJson<{ ok: boolean; hud: HudSummary }>("/api/save/import", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+  return res?.hud ?? null;
+}
+
+export async function saveNow(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("save_now");
+    return;
+  }
+  await httpJson<{ ok: boolean }>("/api/save/now", { method: "POST" });
 }
 
 export async function setCaptureExcluded(excluded: boolean): Promise<void> {

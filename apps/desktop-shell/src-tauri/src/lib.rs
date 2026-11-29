@@ -1,5 +1,6 @@
 mod activity;
 mod local_server;
+mod persistence;
 mod win32_stealth;
 
 use std::path::PathBuf;
@@ -9,8 +10,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
+use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
 use game_core::GameEngine;
 use local_server::LocalServerHandle;
+use persistence::{AsyncSaveHandle, SaveStore};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WindowEvent};
@@ -19,6 +22,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 struct EngineState {
     engine: Arc<Mutex<GameEngine>>,
     sensor_mode: Arc<Mutex<FocusSensorMode>>,
+    saver: AsyncSaveHandle,
 }
 
 struct BossState {
@@ -34,6 +38,13 @@ fn current_epoch_ms() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+fn resolve_save_dir(app: &tauri::AppHandle) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .unwrap_or_else(|_| PathBuf::from("saves"))
+        .join("saves")
 }
 
 fn resolve_web_dist_dir(app: &tauri::AppHandle) -> PathBuf {
@@ -152,6 +163,32 @@ fn set_sensor_mode(
 }
 
 #[tauri::command]
+fn export_save_code(state: tauri::State<'_, EngineState>) -> Result<String, String> {
+    let engine = state.engine.lock().map_err(|e| e.to_string())?;
+    core_export_save(&engine.export_snapshot()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn import_save_code(state: tauri::State<'_, EngineState>, code: String) -> Result<HudSummaryDto, String> {
+    let snap = core_import_save(&code).map_err(|e| e.to_string())?;
+    let mut restored = GameEngine::from_snapshot(snap).map_err(|e| e.to_string())?;
+    restored.tick(current_epoch_ms());
+    let hud = restored.hud_summary();
+    let next_snap = restored.export_snapshot();
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    *engine = restored;
+    state.saver.enqueue(next_snap);
+    Ok(hud)
+}
+
+#[tauri::command]
+fn save_now(state: tauri::State<'_, EngineState>) -> Result<(), String> {
+    let engine = state.engine.lock().map_err(|e| e.to_string())?;
+    state.saver.enqueue(engine.export_snapshot());
+    Ok(())
+}
+
+#[tauri::command]
 fn set_capture_excluded(app: tauri::AppHandle, excluded: bool) -> Result<(), String> {
     for label in ["l1-bar", "l2-drawer"] {
         if let Some(win) = app.get_webview_window(label) {
@@ -195,38 +232,7 @@ fn open_l3_console(server: tauri::State<'_, LocalServerState>) -> String {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let engine = Arc::new(Mutex::new(GameEngine::new(current_epoch_ms())));
-    let sensor_mode = Arc::new(Mutex::new(FocusSensorMode::ActivityPoll));
     let boss_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyH);
-
-    let bg_engine = Arc::clone(&engine);
-    let bg_sensor = Arc::clone(&sensor_mode);
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_secs(1));
-        let mode = bg_sensor
-            .lock()
-            .map(|m| *m)
-            .unwrap_or(FocusSensorMode::ActivityPoll);
-        let pulse_secs = match mode {
-            FocusSensorMode::ActivityPoll => {
-                if activity::is_user_active_within_ms(1500) {
-                    1.0
-                } else {
-                    0.0
-                }
-            }
-            FocusSensorMode::Pomodoro => 0.5,
-            FocusSensorMode::PureTime => 0.0,
-        };
-        if let Ok(mut g) = bg_engine.lock() {
-            g.tick(current_epoch_ms());
-            if pulse_secs > 0.0 {
-                g.apply_command(GameCommand::PulseFocus {
-                    active_secs: pulse_secs,
-                });
-            }
-        }
-    });
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -245,10 +251,6 @@ pub fn run() {
                 })
                 .build(),
         )
-        .manage(EngineState {
-            engine: Arc::clone(&engine),
-            sensor_mode: Arc::clone(&sensor_mode),
-        })
         .manage(BossState {
             hidden: AtomicBool::new(false),
         })
@@ -258,6 +260,9 @@ pub fn run() {
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,
+            export_save_code,
+            import_save_code,
+            save_now,
             set_capture_excluded,
             snap_l1_to_edge,
             toggle_l2_drawer,
@@ -266,10 +271,65 @@ pub fn run() {
             open_l3_console
         ])
         .setup(move |app| {
+            let save_store = SaveStore::new(resolve_save_dir(app.handle()));
+            let mut initial_engine = save_store
+                .load_best()
+                .and_then(|snap| GameEngine::from_snapshot(snap).ok())
+                .unwrap_or_else(|| GameEngine::new(current_epoch_ms()));
+            initial_engine.tick(current_epoch_ms());
+
+            let saver = AsyncSaveHandle::spawn(save_store);
+            let engine = Arc::new(Mutex::new(initial_engine));
+            let sensor_mode = Arc::new(Mutex::new(FocusSensorMode::ActivityPoll));
+
+            app.manage(EngineState {
+                engine: Arc::clone(&engine),
+                sensor_mode: Arc::clone(&sensor_mode),
+                saver: saver.clone(),
+            });
+
+            let bg_engine = Arc::clone(&engine);
+            let bg_sensor = Arc::clone(&sensor_mode);
+            let bg_saver = saver.clone();
+            std::thread::spawn(move || {
+                let mut tick_count: u64 = 0;
+                loop {
+                    std::thread::sleep(Duration::from_secs(1));
+                    tick_count = tick_count.wrapping_add(1);
+                    let mode = bg_sensor
+                        .lock()
+                        .map(|m| *m)
+                        .unwrap_or(FocusSensorMode::ActivityPoll);
+                    let pulse_secs = match mode {
+                        FocusSensorMode::ActivityPoll => {
+                            if activity::is_user_active_within_ms(1500) {
+                                1.0
+                            } else {
+                                0.0
+                            }
+                        }
+                        FocusSensorMode::Pomodoro => 0.5,
+                        FocusSensorMode::PureTime => 0.0,
+                    };
+                    if let Ok(mut g) = bg_engine.lock() {
+                        g.tick(current_epoch_ms());
+                        if pulse_secs > 0.0 {
+                            g.apply_command(GameCommand::PulseFocus {
+                                active_secs: pulse_secs,
+                            });
+                        }
+                        if tick_count % 60 == 0 {
+                            bg_saver.enqueue(g.export_snapshot());
+                        }
+                    }
+                }
+            });
+
             let static_dir = resolve_web_dist_dir(app.handle());
             let server_handle = local_server::spawn_local_server(
                 Arc::clone(&engine),
                 Arc::clone(&sensor_mode),
+                saver.clone(),
                 static_dir,
             )
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
@@ -322,6 +382,10 @@ pub fn run() {
                         open_url_in_browser(&server.handle.console_url());
                     }
                     "quit_app" => {
+                        let state = app.state::<EngineState>();
+                        if let Ok(g) = state.engine.lock() {
+                            state.saver.enqueue(g.export_snapshot());
+                        }
                         app.exit(0);
                     }
                     _ => {}

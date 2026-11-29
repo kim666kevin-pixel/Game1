@@ -1,11 +1,19 @@
 use std::collections::HashMap;
+use std::io::{Read, Write};
 
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+use base64::Engine as _;
+use crc32fast::Hasher;
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
+use flate2::Compression;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::bignum::BigNumber;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+const SAVE_CODE_PREFIX: &str = "G1S1:";
 
 #[derive(Debug, Error)]
 pub enum SnapshotError {
@@ -13,9 +21,16 @@ pub enum SnapshotError {
     UnsupportedFutureVersion(u32),
     #[error("failed to parse snapshot json: {0}")]
     InvalidJson(#[from] serde_json::Error),
+    #[error("invalid save format")]
+    InvalidFormat,
+    #[error("save checksum mismatch")]
+    ChecksumMismatch,
+    #[error("failed to decompress snapshot")]
+    DecompressionFailed,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SaveSnapshot {
     pub schema_version: u32,
     pub revision: u64,
@@ -23,6 +38,9 @@ pub struct SaveSnapshot {
     pub rng_seed: [u8; 32],
     pub rng_word_pos: u128,
     pub focus_energy: f64,
+    pub offline_flux_secs: f64,
+    pub perennial_age_secs: f64,
+    pub auto_replant: bool,
     pub skin_id: String,
     pub resources: HashMap<String, BigNumber>,
 }
@@ -39,6 +57,9 @@ impl Default for SaveSnapshot {
             rng_seed: [7u8; 32],
             rng_word_pos: 0,
             focus_energy: 0.0,
+            offline_flux_secs: 0.0,
+            perennial_age_secs: 0.0,
+            auto_replant: true,
             skin_id: "ime".to_string(),
             resources,
         }
@@ -53,8 +74,94 @@ pub fn migrate_snapshot(mut snapshot: SaveSnapshot) -> Result<SaveSnapshot, Snap
         ));
     }
     while snapshot.schema_version < CURRENT_SCHEMA_VERSION {
-        // Future migrations: match snapshot.schema_version { 1 => ..., _ => break }
         snapshot.schema_version += 1;
     }
     Ok(snapshot)
+}
+
+/// Encodes snapshot as [4-byte BE CRC32][gzipped JSON].
+pub fn encode_compressed_snapshot(snap: &SaveSnapshot) -> Result<Vec<u8>, SnapshotError> {
+    let json = serde_json::to_vec(snap)?;
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+    encoder
+        .write_all(&json)
+        .map_err(|_| SnapshotError::InvalidFormat)?;
+    let compressed = encoder.finish().map_err(|_| SnapshotError::InvalidFormat)?;
+
+    let mut hasher = Hasher::new();
+    hasher.update(&compressed);
+    let crc = hasher.finalize();
+
+    let mut out = Vec::with_capacity(4 + compressed.len());
+    out.extend_from_slice(&crc.to_be_bytes());
+    out.extend_from_slice(&compressed);
+    Ok(out)
+}
+
+pub fn decode_compressed_snapshot(bytes: &[u8]) -> Result<SaveSnapshot, SnapshotError> {
+    if bytes.len() < 5 {
+        return Err(SnapshotError::InvalidFormat);
+    }
+    let expected_crc = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+    let payload = &bytes[4..];
+
+    let mut hasher = Hasher::new();
+    hasher.update(payload);
+    if hasher.finalize() != expected_crc {
+        return Err(SnapshotError::ChecksumMismatch);
+    }
+
+    let mut decoder = GzDecoder::new(payload);
+    let mut json = Vec::new();
+    decoder
+        .read_to_end(&mut json)
+        .map_err(|_| SnapshotError::DecompressionFailed)?;
+    let snap: SaveSnapshot = serde_json::from_slice(&json)?;
+    migrate_snapshot(snap)
+}
+
+pub fn export_save_code(snap: &SaveSnapshot) -> Result<String, SnapshotError> {
+    let encoded = encode_compressed_snapshot(snap)?;
+    Ok(format!("{SAVE_CODE_PREFIX}{}", BASE64_STANDARD.encode(encoded)))
+}
+
+pub fn import_save_code(code: &str) -> Result<SaveSnapshot, SnapshotError> {
+    let trimmed = code.trim();
+    let b64 = trimmed
+        .strip_prefix(SAVE_CODE_PREFIX)
+        .ok_or(SnapshotError::InvalidFormat)?;
+    let bytes = BASE64_STANDARD
+        .decode(b64)
+        .map_err(|_| SnapshotError::InvalidFormat)?;
+    decode_compressed_snapshot(&bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roundtrip_save_code_and_corrupt_checksum_rejected() {
+        let mut snap = SaveSnapshot::default();
+        snap.revision = 42;
+        snap.offline_flux_secs = 3600.0;
+        snap.resources
+            .insert("wheat".into(), BigNumber::from_f64(12345.0));
+
+        let code = export_save_code(&snap).expect("export must succeed");
+        assert!(code.starts_with(SAVE_CODE_PREFIX));
+
+        let restored = import_save_code(&code).expect("import must succeed");
+        assert_eq!(restored.revision, 42);
+        assert_eq!(restored.offline_flux_secs, 3600.0);
+
+        // Corrupt a byte in compressed binary payload
+        let mut raw = encode_compressed_snapshot(&snap).unwrap();
+        let last = raw.len() - 1;
+        raw[last] ^= 0xFF;
+        assert!(matches!(
+            decode_compressed_snapshot(&raw),
+            Err(SnapshotError::ChecksumMismatch)
+        ));
+    }
 }

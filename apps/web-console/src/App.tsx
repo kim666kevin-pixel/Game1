@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DrawerQuickDto,
+  exportSaveCode,
   fetchDrawerQuick,
   fetchHudSummary,
   fetchSensorMode,
   FocusSensorMode,
   hideL2Drawer,
   HudSummary,
+  importSaveCode,
   openL3Console,
+  saveNow,
   sendGameCommand,
   setCaptureExcluded,
   setSensorMode,
@@ -34,6 +37,8 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
   recent_events: [{ ts_ms: 0, text: "农田引擎就绪，等待首次收割" }],
   auto_replant: true,
   boss_hidden: false,
+  offline_flux_secs: 0,
+  last_offline_report: null,
 };
 
 function getRoute(): "l1" | "l2" | "l3" {
@@ -72,6 +77,8 @@ export function App() {
   const [tickerTick, setTickerTick] = useState<number>(0);
   const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
   const [sensor, setSensor] = useState<FocusSensorMode>("activity_poll");
+  const [saveCodeInput, setSaveCodeInput] = useState<string>("");
+  const [saveStatus, setSaveStatus] = useState<string>("");
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef<boolean>(false);
 
@@ -228,7 +235,7 @@ export function App() {
           ))}
         </div>
         <div className="l2-footer">
-          铜钱: {drawer.hud.coin_display} · 待收({drawer.hud.pending_count}) · 失焦/Esc自动收起
+          铜钱: {drawer.hud.coin_display} · 沙漏: {drawer.offline_flux_secs}s · Esc收起
         </div>
       </div>
     );
@@ -299,7 +306,64 @@ export function App() {
         >
           [专注过载]
         </button>
+        <button
+          className="btn-plain"
+          onClick={async () => {
+            await sendGameCommand({ cmd: "consume_offline_flux", secs: 300 });
+            await refreshDrawer();
+          }}
+        >
+          [消耗沙漏加速 5m]
+        </button>
       </div>
+
+      <div className="l3-toolbar">
+        <button
+          className="btn-plain"
+          onClick={async () => {
+            await saveNow();
+            setSaveStatus("已触发异步原子存档");
+          }}
+        >
+          [立即存档]
+        </button>
+        <button
+          className="btn-plain"
+          onClick={async () => {
+            const code = await exportSaveCode();
+            if (code) {
+              setSaveCodeInput(code);
+              setSaveStatus("已导出 Base64 校验存档码");
+            }
+          }}
+        >
+          [导出存档码]
+        </button>
+        <input
+          type="text"
+          value={saveCodeInput}
+          onChange={(e) => setSaveCodeInput(e.target.value)}
+          placeholder="粘贴 G1S1:... 存档码"
+          style={{ flex: 1, minWidth: 220, padding: "4px 6px", fontSize: 11 }}
+        />
+        <button
+          className="btn-plain"
+          onClick={async () => {
+            const restored = await importSaveCode(saveCodeInput);
+            if (restored) {
+              setHud(restored);
+              await refreshDrawer();
+              setSaveStatus("存档导入成功");
+            } else {
+              setSaveStatus("存档导入失败（校验不通过）");
+            }
+          }}
+        >
+          [导入存档码]
+        </button>
+        {saveStatus && <span>{saveStatus}</span>}
+      </div>
+
       <table className="l3-table">
         <thead>
           <tr>
@@ -318,6 +382,15 @@ export function App() {
             <td>专注能量槽（{sensor}）</td>
             <td>活跃充能</td>
             <td>{drawer.hud.focus_pct}%</td>
+          </tr>
+          <tr>
+            <td>离线时间沙漏（Offline Flux）</td>
+            <td>
+              {drawer.last_offline_report
+                ? `最近结算 ${Math.round(drawer.last_offline_report.elapsed_secs)}s`
+                : "待离线积攒"}
+            </td>
+            <td>{drawer.offline_flux_secs}s</td>
           </tr>
           <tr>
             <td>铜钱储备</td>
