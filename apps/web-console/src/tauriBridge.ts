@@ -17,6 +17,8 @@ export interface HudSummary {
   bottle_count: number;
   claimable_tasks: number;
   plots_count: number;
+  weather_label: string;
+  insects_discovered: number;
 }
 
 export interface QuickActionItemDto {
@@ -55,10 +57,24 @@ export interface CropCatalogItemDto {
   id: string;
   name: string;
   category: string;
+  category_label: string;
   grow_secs: number;
   base_yield: number;
   base_price: number;
   asset_key: string;
+}
+
+export interface WeatherViewDto {
+  kind: string;
+  name: string;
+  effect_desc: string;
+  bonus_desc: string;
+  remaining_secs: number;
+  protected: boolean;
+  post_rain_mushroom_secs: number;
+  reservoir_built: boolean;
+  frost_shed_built: boolean;
+  windbreak_built: boolean;
 }
 
 export interface PlotViewDto {
@@ -70,7 +86,17 @@ export interface PlotViewDto {
   ready_count: number;
   fertility_pct: number;
   moisture_pct: number;
+  ph: number;
+  microbe_pct: number;
   rotation_streak: number;
+  terrain: string;
+  terrain_label: string;
+  terrain_desc: string;
+  land_tier: number;
+  land_tier_label: string;
+  upgrade_cost?: number | null;
+  intercrop: string;
+  intercrop_label: string;
 }
 
 export interface FarmingPanelDto {
@@ -79,8 +105,27 @@ export interface FarmingPanelDto {
   solar_effect: string;
   unlock_cost: number;
   can_unlock_more: boolean;
+  weather: WeatherViewDto;
   plots: PlotViewDto[];
   catalog: CropCatalogItemDto[];
+}
+
+export interface InsectViewDto {
+  id: string;
+  name: string;
+  rarity_label: string;
+  desc: string;
+  discovered: boolean;
+}
+
+export interface EcologyPanelDto {
+  discovered_count: number;
+  total_count: number;
+  total_found: number;
+  bonus_mult_pct: number;
+  rice_fish_harvests: number;
+  understory_mushroom_harvests: number;
+  insects: InsectViewDto[];
 }
 
 export interface FishingSpotViewDto {
@@ -185,6 +230,10 @@ export type GameCommand =
   | { cmd: "toggle_item_lock"; item_id: string }
   | { cmd: "upgrade_warehouse" }
   | { cmd: "toggle_auto_sell" }
+  | { cmd: "upgrade_plot_tier"; plot_id: number }
+  | { cmd: "apply_green_manure"; plot_id: number }
+  | { cmd: "set_intercrop"; plot_id: number; intercrop: string }
+  | { cmd: "build_weather_defense"; defense_id: string }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -275,6 +324,11 @@ export async function fetchTasksPanel(): Promise<TasksPanelDto | null> {
 export async function fetchTechPanel(): Promise<TechPanelDto | null> {
   if (isTauriRuntime()) return invoke<TechPanelDto>("get_tech_panel");
   return httpJson<TechPanelDto>("/api/panel/tech");
+}
+
+export async function fetchEcologyPanel(): Promise<EcologyPanelDto | null> {
+  if (isTauriRuntime()) return invoke<EcologyPanelDto>("get_ecology_panel");
+  return httpJson<EcologyPanelDto>("/api/panel/ecology");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

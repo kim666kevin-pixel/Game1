@@ -354,3 +354,40 @@
 .help-tip:focus .help-tip-pop {
   display: block;
 }
+
+.ecology-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.insect-card {
+  background: #ffffff;
+  border: 1px solid #d7e2d7;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.insect-card.undiscovered {
+  background: #f6f8f6;
+  opacity: 0.72;
+}
+
+.insect-title {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  color: #1f2d22;
+}
+
+.insect-rarity {
+  font-size: 10px;
+  color: #2f7d47;
+}
+
+.insect-desc {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #57606a;
+}

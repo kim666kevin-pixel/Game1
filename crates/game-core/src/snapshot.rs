@@ -11,10 +11,12 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::bignum::BigNumber;
+use crate::ecology::EcologyState;
 use crate::farming::PlotState;
 use crate::fishing::FishingState;
 use crate::inventory::InventoryState;
 use crate::progression::{ActiveTaskState, MasteryState};
+use crate::weather::WeatherState;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 const SAVE_CODE_PREFIX: &str = "G1S1:";
@@ -57,6 +59,8 @@ pub struct SaveSnapshot {
     pub inventory: InventoryState,
     pub total_harvests: u64,
     pub completed_tasks: u64,
+    pub weather: WeatherState,
+    pub ecology: EcologyState,
 }
 
 impl Default for SaveSnapshot {
@@ -86,6 +90,8 @@ impl Default for SaveSnapshot {
             inventory: InventoryState::default(),
             total_harvests: 0,
             completed_tasks: 0,
+            weather: WeatherState::default(),
+            ecology: EcologyState::default(),
         }
     }
 }

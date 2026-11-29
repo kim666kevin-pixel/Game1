@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DrawerQuickDto,
+  EcologyPanelDto,
   exportSaveCode,
   FarmingPanelDto,
   fetchDrawerQuick,
+  fetchEcologyPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchHudSummary,
@@ -47,6 +49,8 @@ const DEFAULT_HUD: HudSummary = {
   bottle_count: 0,
   claimable_tasks: 0,
   plots_count: 3,
+  weather_label: "晴朗",
+  insects_discovered: 0,
 };
 
 const DEFAULT_DRAWER: DrawerQuickDto = {
@@ -122,9 +126,10 @@ export function App() {
   const [inventory, setInventory] = useState<InventoryPanelDto | null>(null);
   const [tasksPanel, setTasksPanel] = useState<TasksPanelDto | null>(null);
   const [techPanel, setTechPanel] = useState<TechPanelDto | null>(null);
-  const [l3Tab, setL3Tab] = useState<"farming" | "fishing" | "inventory" | "tasks" | "tech">(
-    "farming",
-  );
+  const [ecologyPanel, setEcologyPanel] = useState<EcologyPanelDto | null>(null);
+  const [l3Tab, setL3Tab] = useState<
+    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology"
+  >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -137,18 +142,20 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const [f, fi, inv, ta, te] = await Promise.all([
+      const [f, fi, inv, ta, te, ec] = await Promise.all([
         fetchFarmingPanel(),
         fetchFishingPanel(),
         fetchInventoryPanel(),
         fetchTasksPanel(),
         fetchTechPanel(),
+        fetchEcologyPanel(),
       ]);
       if (f) setFarming(f);
       if (fi) setFishing(fi);
       if (inv) setInventory(inv);
       if (ta) setTasksPanel(ta);
       if (te) setTechPanel(te);
+      if (ec) setEcologyPanel(ec);
     }
   }, [route]);
 
@@ -244,7 +251,8 @@ export function App() {
         }}
       >
         <span className="l1-left">
-          🌾 {hud.season_label} · 铜钱 {hud.coin_display}
+          🌾 {hud.season_label}
+          {hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · 铜钱 {hud.coin_display}
         </span>
         <span className="l1-right">
           {rightText}
@@ -442,6 +450,12 @@ export function App() {
         >
           05 科技研发
         </button>
+        <button
+          className={`btn-tab ${l3Tab === "ecology" ? "active" : ""}`}
+          onClick={() => setL3Tab("ecology")}
+        >
+          06 昆虫生态 ({drawer.hud.insects_discovered}/40)
+        </button>
       </div>
 
       {l3Tab === "farming" && farming && (
@@ -449,7 +463,7 @@ export function App() {
           <div className="l3-toolbar">
             <strong>
               农田与节气 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）
-              <HelpTip text="每块农田可独立选择作物。成熟后会自动累计「待收轮次」，点击一键收获后进入仓库。豆科作物可固氮提升土壤肥力，切换不同大类作物可触发轮作连击加成。" />
+              <HelpTip text="支持 42 种作物与果树。每块地拥有随机微地形与 5 阶土地品阶（荒地→贡田），改造至熟地后可解锁立体套种。" />
             </strong>
             <button
               className="btn-plain"
@@ -472,58 +486,179 @@ export function App() {
                 >
                   开垦新地块 ({farming.unlock_cost} 铜钱)
                 </button>
-                <HelpTip text="开垦新的农田地块（v0.1 上限 9 块），地块越多，综合产速与可同时种植的作物种类越多。" />
+                <HelpTip text="开垦新的农田地块（上限 9 块），并随机生成向阳坡/低洼湿地/黑钙沃土/砾石滩微地形。" />
               </>
             )}
+          </div>
+          <div className="l3-toolbar">
+            <span>
+              当前气象：<strong>{farming.weather.name}</strong> ({farming.weather.remaining_secs}s)
+              · {farming.weather.effect_desc} · 红利：{farming.weather.bonus_desc}
+              {farming.weather.post_rain_mushroom_secs > 0
+                ? ` · 🌧️ 雨后菌菇x3剩余 ${farming.weather.post_rain_mushroom_secs}s`
+                : ""}
+              <HelpTip text="天气每 5~8 分钟动态轮转。建造蓄水池(防干旱)、防寒草棚(防霜冻/冰雹并收集冰晶)、防风林带(防大风)即可免疫减益并稳享逆向红利。" />
+            </span>
+            <button
+              className="btn-plain"
+              disabled={farming.weather.reservoir_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "reservoir" });
+                await refreshDrawer();
+              }}
+            >
+              {farming.weather.reservoir_built ? "✓ 蓄水池" : "建蓄水池 (600)"}
+            </button>
+            <button
+              className="btn-plain"
+              disabled={farming.weather.frost_shed_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "frost_shed" });
+                await refreshDrawer();
+              }}
+            >
+              {farming.weather.frost_shed_built ? "✓ 防寒草棚" : "建防寒草棚 (1200)"}
+            </button>
+            <button
+              className="btn-plain"
+              disabled={farming.weather.windbreak_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "windbreak" });
+                await refreshDrawer();
+              }}
+            >
+              {farming.weather.windbreak_built ? "✓ 防风林带" : "建防风林带 (2000)"}
+            </button>
           </div>
           <table className="l3-table">
             <thead>
               <tr>
-                <th>地块</th>
-                <th>当前作物</th>
-                <th>生长进度</th>
                 <th>
-                  肥力 / 湿度{" "}
-                  <HelpTip text="肥力与湿度共同影响当前地块的生长速度；种植豆科作物可自动回升肥力，一键灌溉可补满湿度。" />
+                  地块 / 微地形{" "}
+                  <HelpTip text="每块地自带永久微地形词条与土地品阶（荒地→熟地→良田→沃土→贡田），升阶可永久提高该地块产速并解锁立体套种。" />
+                </th>
+                <th>当前作物 (42种)</th>
+                <th>进度 / 待收</th>
+                <th>
+                  四维土壤 (肥/湿/pH/菌){" "}
+                  <HelpTip text="肥力、湿度、酸碱度 pH(6.0~7.5 最佳)、微生物活性共同影响产速。点击「绿肥」可快速恢复微生物与 pH 平衡。" />
+                </th>
+                <th>
+                  立体套种{" "}
+                  <HelpTip text="熟地解锁「稻田养鱼」「林下菌菇」，良田解锁「萤火虫光环」。收获时联动产出河鱼/菌菇或提升昆虫发现率。" />
                 </th>
                 <th>
                   轮作连击{" "}
-                  <HelpTip text="改种与上一茬不同大类的作物（速生菜/谷物/根茎/豆科/多年生）可累积轮作连击（最高 x10），提升产出效率。" />
+                  <HelpTip text="改种与上一茬不同大类的作物可累积轮作连击（最高 x20），黑钙沃土额外 +0.5x。" />
                 </th>
-                <th>待收轮次</th>
               </tr>
             </thead>
             <tbody>
-              {farming.plots.map((p) => (
-                <tr key={p.plot_id}>
-                  <td>#{p.plot_id}</td>
-                  <td>
-                    <select
-                      value={p.crop_id}
-                      onChange={async (e) => {
-                        await sendGameCommand({
-                          cmd: "plant_crop",
-                          plot_id: p.plot_id,
-                          crop_id: e.target.value,
-                        });
-                        await refreshDrawer();
-                      }}
-                    >
-                      {farming.catalog.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.grow_secs}s · 基价{c.base_price})
+              {farming.plots.map((p) => {
+                const groupedCrops = farming.catalog.reduce<Record<string, typeof farming.catalog>>(
+                  (acc, c) => {
+                    (acc[c.category_label] ??= []).push(c);
+                    return acc;
+                  },
+                  {},
+                );
+                return (
+                  <tr key={p.plot_id}>
+                    <td>
+                      <div>
+                        <strong>#{p.plot_id}</strong> · {p.land_tier_label}
+                        {p.upgrade_cost != null && (
+                          <button
+                            className="btn-plain"
+                            style={{ marginLeft: 6, padding: "2px 5px" }}
+                            onClick={async () => {
+                              await sendGameCommand({
+                                cmd: "upgrade_plot_tier",
+                                plot_id: p.plot_id,
+                              });
+                              await refreshDrawer();
+                            }}
+                          >
+                            升阶({p.upgrade_cost})
+                          </button>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 10, color: "#57606a", marginTop: 2 }}>
+                        {p.terrain_label}：{p.terrain_desc}
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        value={p.crop_id}
+                        onChange={async (e) => {
+                          await sendGameCommand({
+                            cmd: "plant_crop",
+                            plot_id: p.plot_id,
+                            crop_id: e.target.value,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {Object.entries(groupedCrops).map(([catLabel, list]) => (
+                          <optgroup key={catLabel} label={catLabel}>
+                            {list.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name} ({c.grow_secs}s · 基价{c.base_price})
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      {p.progress_pct}% / 待收 {p.ready_count}
+                    </td>
+                    <td>
+                      <span>
+                        {p.fertility_pct}% / {p.moisture_pct}% / pH{p.ph} / 菌{p.microbe_pct}%
+                      </span>
+                      <button
+                        className="btn-plain"
+                        style={{ marginLeft: 6, padding: "2px 5px" }}
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "apply_green_manure",
+                            plot_id: p.plot_id,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        绿肥
+                      </button>
+                    </td>
+                    <td>
+                      <select
+                        value={p.intercrop}
+                        onChange={async (e) => {
+                          await sendGameCommand({
+                            cmd: "set_intercrop",
+                            plot_id: p.plot_id,
+                            intercrop: e.target.value,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        <option value="none">无套种</option>
+                        <option value="rice_fish" disabled={p.land_tier < 1}>
+                          稻田养鱼 {p.land_tier < 1 ? "(需熟地)" : ""}
                         </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>{p.progress_pct}%</td>
-                  <td>
-                    {p.fertility_pct}% / {p.moisture_pct}%
-                  </td>
-                  <td>x{p.rotation_streak}</td>
-                  <td>{p.ready_count}</td>
-                </tr>
-              ))}
+                        <option value="understory_mushroom" disabled={p.land_tier < 1}>
+                          林下菌菇 {p.land_tier < 1 ? "(需熟地)" : ""}
+                        </option>
+                        <option value="firefly_aura" disabled={p.land_tier < 2}>
+                          萤火虫光环 {p.land_tier < 2 ? "(需良田)" : ""}
+                        </option>
+                      </select>
+                    </td>
+                    <td>x{p.rotation_streak}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -821,6 +956,39 @@ export function App() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {l3Tab === "ecology" && ecologyPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              昆虫生态与立体共生 · 图鉴 {ecologyPanel.discovered_count}/{ecologyPanel.total_count} ·
+              生态全局倍率 {ecologyPanel.bonus_mult_pct}%
+              <HelpTip text="收获成熟作物时有概率发现田间昆虫（惊蛰节气与萤火虫光环大幅提升发现率）。每点亮新昆虫均会永久提升生态全局产速加成。" />
+            </strong>
+            <span>
+              累计发现 {ecologyPanel.total_found} 次 · 稻田养鱼收获{" "}
+              {ecologyPanel.rice_fish_harvests} 次 · 林下菌菇收获{" "}
+              {ecologyPanel.understory_mushroom_harvests} 次
+            </span>
+          </div>
+          <div className="ecology-grid">
+            {ecologyPanel.insects.map((ins) => (
+              <div
+                key={ins.id}
+                className={`insect-card ${ins.discovered ? "discovered" : "undiscovered"}`}
+              >
+                <div className="insect-title">
+                  <span>{ins.discovered ? ins.name : "？？？"}</span>
+                  <span className="insect-rarity">{ins.rarity_label}</span>
+                </div>
+                <div className="insect-desc">
+                  {ins.discovered ? ins.desc : "继续耕作收获或开启萤火虫光环以解锁图鉴"}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

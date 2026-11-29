@@ -1,0 +1,27 @@
+{
+  "era_id": "era_01_farming",
+  "version": "0.2.0",
+  "crop_count": 42,
+  "micro_terrains": [
+    { "id": "sunny_slope", "name": "向阳坡", "effect": "瓜果与纤维药草产速 +30%" },
+    { "id": "lowland_wetland", "name": "低洼湿地", "effect": "主粮产速 +40%" },
+    { "id": "chernozem", "name": "黑钙沃土", "effect": "轮作连击倍率额外 +0.5x" },
+    { "id": "gravel_bank", "name": "砾石滩", "effect": "收获有概率额外掉落矿屑与奇石" }
+  ],
+  "land_tiers": [
+    { "tier": 0, "name": "荒地", "mult": 1.0, "upgrade_cost": 300 },
+    { "tier": 1, "name": "熟地", "mult": 1.2, "upgrade_cost": 1500, "unlocks": ["rice_fish", "understory_mushroom"] },
+    { "tier": 2, "name": "良田", "mult": 1.45, "upgrade_cost": 8000, "unlocks": ["firefly_aura"] },
+    { "tier": 3, "name": "沃土", "mult": 1.75, "upgrade_cost": 40000 },
+    { "tier": 4, "name": "贡田", "mult": 2.15, "upgrade_cost": null }
+  ],
+  "categories": {
+    "fast_veg": ["radish", "bokchoy", "spinach", "lettuce", "scallion", "chive"],
+    "grain": ["wheat", "early_rice", "late_rice", "corn", "sorghum", "buckwheat"],
+    "root": ["potato", "sweet_potato", "yam", "taro", "carrot", "beet"],
+    "legume": ["soybean", "mungbean", "redbean", "peanut", "broadbean"],
+    "vine_fruit": ["pumpkin", "watermelon", "winter_melon", "cucumber", "tomato", "strawberry"],
+    "fiber_herb": ["cotton", "flax", "sunflower", "mint", "wild_chrysanthemum"],
+    "perennial": ["apple_tree", "pear_tree", "peach_tree", "citrus_tree", "jujube_tree", "mulberry_tree", "tea_tree", "walnut_tree"]
+  }
+}

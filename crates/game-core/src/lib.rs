@@ -1,11 +1,13 @@
 pub mod bignum;
 pub mod command;
+pub mod ecology;
 pub mod farming;
 pub mod fishing;
 pub mod inventory;
 pub mod modifier;
 pub mod progression;
 pub mod snapshot;
+pub mod weather;
 
 use std::collections::{HashMap, VecDeque};
 
@@ -17,11 +19,14 @@ use crate::command::{
     CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
     QuickActionItemDto,
 };
+use crate::ecology::{
+    default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
+};
 use crate::farming::{
-    advance_plot, current_solar_term, default_crops, default_solar_terms, find_crop,
-    next_plot_unlock_cost, starter_plots, switch_plot_crop, CropCatalogItemDto, CropCategory,
-    CropDef, FarmingPanelDto, PlotState, PlotViewDto, SolarTermDef, MAX_PLOTS,
-    SOLAR_TERM_DURATION_SECS,
+    advance_plot, apply_green_manure, current_solar_term, default_crops, default_solar_terms,
+    find_crop, land_tier_label, land_tier_upgrade_cost, next_plot_unlock_cost, starter_plots,
+    switch_plot_crop, CropCatalogItemDto, CropCategory, CropDef, FarmingPanelDto, IntercropKind,
+    MicroTerrain, PlotState, PlotViewDto, SolarTermDef, MAX_PLOTS, SOLAR_TERM_DURATION_SECS,
 };
 use crate::fishing::{
     advance_fishing, default_fish, default_spots, FishDef, FishingPanelDto, FishingSpotDef,
@@ -36,6 +41,9 @@ use crate::progression::{
     ProgressionPanelDto, TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
 };
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
+use crate::weather::{
+    advance_weather, WeatherKind, WeatherState, FROST_SHED_COST, RESERVOIR_COST, WINDBREAK_COST,
+};
 
 const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
 const MAX_OFFLINE_FLUX_SECS: f64 = 57_600.0; // 16 hours cap
@@ -67,6 +75,9 @@ pub struct GameEngine {
     task_seq: u64,
     stats: StatCache,
     inventory: InventoryState,
+    weather: WeatherState,
+    ecology: EcologyState,
+    insects: Vec<InsectDef>,
     total_harvests: u64,
     completed_tasks: u64,
     auto_replant: bool,
@@ -137,6 +148,9 @@ impl GameEngine {
             task_seq,
             stats,
             inventory: snap.inventory,
+            weather: snap.weather,
+            ecology: snap.ecology,
+            insects: default_insects(),
             total_harvests: snap.total_harvests,
             completed_tasks: snap.completed_tasks,
             auto_replant: snap.auto_replant,
@@ -169,6 +183,8 @@ impl GameEngine {
             inventory: self.inventory.clone(),
             total_harvests: self.total_harvests,
             completed_tasks: self.completed_tasks,
+            weather: self.weather.clone(),
+            ecology: self.ecology.clone(),
         }
     }
 
@@ -262,7 +278,8 @@ impl GameEngine {
         let base_rate = self.stats.evaluate("farming", 1.2) * (self.plots.len().max(1) as f64 / 3.0);
         let focus_mult = self.focus_multiplier();
         let mastery_mult = self.mastery.global_multiplier();
-        base_rate * focus_mult * self.perennial_multiplier() * mastery_mult
+        let ecology_mult = self.ecology.bonus_multiplier();
+        base_rate * focus_mult * self.perennial_multiplier() * mastery_mult * ecology_mult
     }
 
     fn advance_task_progress(&mut self, kind: MiniTaskKind, amount: u32) {
@@ -276,6 +293,21 @@ impl GameEngine {
     fn step(&mut self, dt_secs: f64) {
         self.world_time_secs += dt_secs;
         let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
+        if let Some(weather_ev) = advance_weather(&mut self.weather, dt_secs, &mut self.rng) {
+            self.push_event(weather_ev, Some("fx_weather"));
+        }
+
+        let protected = self.weather.defenses.is_protected(self.weather.current);
+        let (weather_speed_mult, weather_moisture_delta, weather_fertility_delta) =
+            match (self.weather.current, protected) {
+                (WeatherKind::Drought, false) => (0.95, -0.25, 0.0),
+                (WeatherKind::Rainstorm, _) => (1.0, 0.5, -0.03),
+                (WeatherKind::Frost, false) => (0.85, 0.0, 0.0),
+                (WeatherKind::Gale, false) => (0.90, -0.05, 0.0),
+                (WeatherKind::DenseFog, _) => (0.92, 0.08, 0.0),
+                (WeatherKind::Hail, false) => (0.80, 0.05, -0.04),
+                _ => (1.0, 0.0, 0.0),
+            };
 
         let rate = self.current_rate_f64();
         let gain = BigNumber::from_f64(rate * dt_secs);
@@ -288,7 +320,16 @@ impl GameEngine {
         let speed_mult = 1.0 + softcap(self.focus_energy / 60.0, 1.5, 0.55);
         for plot in &mut self.plots {
             if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
-                advance_plot(plot, crop, &term, speed_mult, dt_secs);
+                advance_plot(
+                    plot,
+                    crop,
+                    &term,
+                    speed_mult,
+                    weather_speed_mult,
+                    weather_moisture_delta,
+                    weather_fertility_delta,
+                    dt_secs,
+                );
             }
         }
 
@@ -336,11 +377,19 @@ impl GameEngine {
     fn resolve_item_meta(&self, item_id: &str) -> Option<(String, ItemCategory, f64)> {
         if let Some(crop) = find_crop(&self.crops, item_id) {
             let term = current_solar_term(self.world_time_secs, &self.solar_terms);
-            let price_mult = if term.name == "霜降" && crop.category == CropCategory::Root {
+            let mut price_mult: f64 = if term.name == "霜降" && crop.category == CropCategory::Root {
                 2.0
             } else {
                 1.0
             };
+            if self.weather.current == WeatherKind::Frost && crop.category == CropCategory::Root {
+                price_mult = price_mult.max(2.5);
+            }
+            if self.weather.current == WeatherKind::Drought
+                && (crop.id == "sunflower" || crop.id == "sweet_potato")
+            {
+                price_mult *= 2.0;
+            }
             return Some((
                 crop.name.clone(),
                 ItemCategory::Crop,
@@ -355,7 +404,15 @@ impl GameEngine {
             };
             return Some((fish.name.clone(), cat, fish.value));
         }
-        None
+        match item_id {
+            "ore_shard" => Some(("矿屑".to_string(), ItemCategory::Curio, 18.0)),
+            "odd_stone" => Some(("奇石".to_string(), ItemCategory::Curio, 45.0)),
+            "wild_mushroom" => Some(("野生菌菇".to_string(), ItemCategory::Curio, 28.0)),
+            "matsutake" => Some(("松茸".to_string(), ItemCategory::Curio, 95.0)),
+            "pure_ice_crystal" => Some(("纯净冰晶".to_string(), ItemCategory::Curio, 80.0)),
+            "rare_bird_nest" => Some(("珍奇鸟巢".to_string(), ItemCategory::Curio, 120.0)),
+            _ => None,
+        }
     }
 
     fn warehouse_total_value(&self) -> (u64, f64) {
@@ -393,22 +450,45 @@ impl GameEngine {
             GameCommand::HarvestAll { node_group } => {
                 let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
                 let mastery_mult = self.mastery.global_multiplier();
+                let weather_now = self.weather.current;
+                let frost_shed_built = self.weather.defenses.frost_shed_built;
+                let post_rain_mushroom = self.weather.post_rain_mushroom_secs > 0.0;
                 let mut overflow_coins = 0.0f64;
                 let mut total_units = 0u32;
                 let mut stored_qty = 0u64;
+                let mut bonus_items: Vec<(String, u64, f64)> = Vec::new();
+                let mut has_firefly_plot = false;
 
                 for plot in &mut self.plots {
+                    if plot.intercrop == IntercropKind::FireflyAura {
+                        has_firefly_plot = true;
+                    }
                     if plot.ready_count > 0 {
                         if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
                             let units = plot.ready_count;
                             total_units += units;
-                            let price_mult =
+                            let mut price_mult: f64 =
                                 if term.name == "霜降" && crop.category == CropCategory::Root {
                                     2.0
                                 } else {
                                     1.0
                                 };
-                            let yield_val = (units as f64) * crop.base_yield;
+                            if weather_now == WeatherKind::Frost && crop.category == CropCategory::Root {
+                                price_mult = price_mult.max(2.5);
+                            }
+                            if weather_now == WeatherKind::Drought
+                                && (crop.id == "sunflower" || crop.id == "sweet_potato")
+                            {
+                                price_mult *= 2.0;
+                            }
+                            let fog_yield_mult = if weather_now == WeatherKind::DenseFog
+                                && crop.category == CropCategory::FiberHerb
+                            {
+                                1.35
+                            } else {
+                                1.0
+                            };
+                            let yield_val = (units as f64) * crop.base_yield * fog_yield_mult;
                             let qty = yield_val.round().max(1.0) as u64;
                             let res = self
                                 .resources
@@ -422,8 +502,62 @@ impl GameEngine {
                                 overflow_coins +=
                                     (overflow as f64) * crop.base_price * price_mult * mastery_mult;
                             }
+
+                            if plot.terrain == MicroTerrain::GravelBank {
+                                bonus_items.push(("ore_shard".to_string(), 1, 18.0));
+                                if (self.rng.next_u32() % 4) == 0 {
+                                    bonus_items.push(("odd_stone".to_string(), 1, 45.0));
+                                }
+                            }
+                            match plot.intercrop {
+                                IntercropKind::RiceFish => {
+                                    plot.fertility = (plot.fertility + 8.0).min(100.0);
+                                    bonus_items.push(("crucian".to_string(), 1, 3.0));
+                                    self.ecology.rice_fish_harvests += 1;
+                                }
+                                IntercropKind::UnderstoryMushroom => {
+                                    let mult = if post_rain_mushroom { 3 } else { 1 };
+                                    bonus_items.push(("wild_mushroom".to_string(), mult, 28.0));
+                                    if (self.rng.next_u32() % 5) == 0 {
+                                        bonus_items.push(("matsutake".to_string(), mult, 95.0));
+                                    }
+                                    self.ecology.understory_mushroom_harvests += 1;
+                                }
+                                _ => {}
+                            }
+                            if weather_now == WeatherKind::Hail && frost_shed_built {
+                                bonus_items.push(("pure_ice_crystal".to_string(), 1, 80.0));
+                            }
+                            if weather_now == WeatherKind::Gale && (self.rng.next_u32() % 4) == 0 {
+                                bonus_items.push(("rare_bird_nest".to_string(), 1, 120.0));
+                            }
                         }
                         plot.ready_count = 0;
+                    }
+                }
+
+                for (item_id, qty, unit_val) in bonus_items {
+                    let (stored, overflow) = self.inventory.add_item(&item_id, qty);
+                    stored_qty += stored;
+                    if overflow > 0 {
+                        overflow_coins += (overflow as f64) * unit_val * mastery_mult;
+                    }
+                }
+
+                if total_units > 0 {
+                    if let Some((ins, newly)) = try_discover_insect(
+                        &mut self.ecology,
+                        &self.insects,
+                        term.name == "惊蛰",
+                        has_firefly_plot,
+                        &mut self.rng,
+                    ) {
+                        if newly {
+                            self.push_event(
+                                format!("发现新田间昆虫: {}（{}）", ins.name, ins.rarity.label()),
+                                Some("fx_insect"),
+                            );
+                        }
                     }
                 }
 
@@ -446,7 +580,7 @@ impl GameEngine {
                         BigNumber::from_f64(overflow_coins).format_short()
                     )
                 } else if stored_qty > 0 {
-                    format!("收获 {node_group} ({total_units}轮): 已入库 {stored_qty} 件作物")
+                    format!("收获 {node_group} ({total_units}轮): 已入库 {stored_qty} 件物品")
                 } else {
                     format!(
                         "手勤采收 {node_group} ({total_units}轮): +{} 铜钱",
@@ -499,6 +633,7 @@ impl GameEngine {
                         self.resources
                             .insert("coin".to_string(), coin.sub_clamped(cost));
                         let next_id = (self.plots.len() + 1) as u32;
+                        let terrain = MicroTerrain::from_plot_id(next_id);
                         self.plots.push(PlotState {
                             plot_id: next_id,
                             crop_id: "wheat".into(),
@@ -506,10 +641,15 @@ impl GameEngine {
                             ready_count: 0,
                             fertility: 90.0,
                             moisture: 90.0,
+                            ph: 6.8,
+                            microbe: 80.0,
                             last_category: Some(CropCategory::Grain),
                             rotation_streak: 0,
+                            terrain,
+                            land_tier: 0,
+                            intercrop: IntercropKind::None,
                         });
-                        let msg = format!("成功开垦新地块 #{next_id}");
+                        let msg = format!("成功开垦新地块 #{next_id}（{}）", terrain.label());
                         self.push_event(msg.clone(), Some("fx_unlock"));
                         msg
                     } else {
@@ -807,6 +947,143 @@ impl GameEngine {
                 self.push_event(msg.clone(), None);
                 msg
             }
+            GameCommand::UpgradePlotTier { plot_id } => {
+                let Some(idx) = self.plots.iter().position(|p| p.plot_id == plot_id) else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未找到地块 #{plot_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let cur_tier = self.plots[idx].land_tier;
+                let Some(cost_u64) = land_tier_upgrade_cost(cur_tier) else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: "该地块已达最高品阶（贡田）".to_string(),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let cost = BigNumber::from_f64(cost_u64 as f64);
+                let coin = self
+                    .resources
+                    .get("coin")
+                    .copied()
+                    .unwrap_or_else(BigNumber::zero);
+                if coin.gte(cost) {
+                    self.resources
+                        .insert("coin".to_string(), coin.sub_clamped(cost));
+                    self.plots[idx].land_tier += 1;
+                    let next_label = land_tier_label(self.plots[idx].land_tier);
+                    let msg = format!("地块 #{plot_id} 改造为「{next_label}」");
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    msg
+                } else {
+                    ok = false;
+                    format!("改造需要 {} 铜钱", cost.format_short())
+                }
+            }
+            GameCommand::ApplyGreenManure { plot_id } => {
+                if let Some(plot) = self.plots.iter_mut().find(|p| p.plot_id == plot_id) {
+                    apply_green_manure(plot);
+                    let msg = format!(
+                        "地块 #{plot_id} 绿肥翻压完成（pH {:.1} / 微生物 {:.0}%）",
+                        plot.ph, plot.microbe
+                    );
+                    self.push_event(msg.clone(), Some("fx_irrigate"));
+                    msg
+                } else {
+                    ok = false;
+                    format!("未找到地块 #{plot_id}")
+                }
+            }
+            GameCommand::SetIntercrop { plot_id, intercrop } => {
+                let Some(kind) = IntercropKind::from_str_id(&intercrop) else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知套种类型 {intercrop}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let Some(plot) = self.plots.iter_mut().find(|p| p.plot_id == plot_id) else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未找到地块 #{plot_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let req_tier = match kind {
+                    IntercropKind::None => 0,
+                    IntercropKind::RiceFish | IntercropKind::UnderstoryMushroom => 1,
+                    IntercropKind::FireflyAura => 2,
+                };
+                if plot.land_tier < req_tier {
+                    ok = false;
+                    format!("「{}」需将地块改造至「{}」以上", kind.label(), land_tier_label(req_tier))
+                } else {
+                    plot.intercrop = kind;
+                    let msg = format!("地块 #{plot_id} 套种切换为「{}」", kind.label());
+                    self.push_event(msg.clone(), None);
+                    msg
+                }
+            }
+            GameCommand::BuildWeatherDefense { defense_id } => {
+                let (cost_u64, label, already) = match defense_id.as_str() {
+                    "reservoir" => (
+                        RESERVOIR_COST,
+                        "蓄水池",
+                        self.weather.defenses.reservoir_built,
+                    ),
+                    "frost_shed" => (
+                        FROST_SHED_COST,
+                        "防寒草棚",
+                        self.weather.defenses.frost_shed_built,
+                    ),
+                    "windbreak" => (
+                        WINDBREAK_COST,
+                        "防风林带",
+                        self.weather.defenses.windbreak_built,
+                    ),
+                    _ => {
+                        ok = false;
+                        return CommandResult {
+                            ok,
+                            message: format!("未知防灾设施 {defense_id}"),
+                            hud: self.hud_summary(),
+                        };
+                    }
+                };
+                if already {
+                    ok = false;
+                    format!("{label} 已建成")
+                } else {
+                    let cost = BigNumber::from_f64(cost_u64 as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        match defense_id.as_str() {
+                            "reservoir" => self.weather.defenses.reservoir_built = true,
+                            "frost_shed" => self.weather.defenses.frost_shed_built = true,
+                            "windbreak" => self.weather.defenses.windbreak_built = true,
+                            _ => {}
+                        }
+                        let msg = format!("防灾设施「{label}」建成！");
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("建造 {label} 需要 {cost_u64} 铜钱")
+                    }
+                }
+            }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
@@ -912,6 +1189,8 @@ impl GameEngine {
             bottle_count: self.fishing.bottle_count,
             claimable_tasks,
             plots_count: self.plots.len() as u32,
+            weather_label: self.weather.current.name().to_string(),
+            insects_discovered: self.ecology.discovered_insects.len() as u32,
         }
     }
 
@@ -1023,7 +1302,17 @@ impl GameEngine {
                     ready_count: p.ready_count,
                     fertility_pct: p.fertility.round() as u8,
                     moisture_pct: p.moisture.round() as u8,
+                    ph: (p.ph * 10.0).round() / 10.0,
+                    microbe_pct: p.microbe.round() as u8,
                     rotation_streak: p.rotation_streak,
+                    terrain: p.terrain,
+                    terrain_label: p.terrain.label().to_string(),
+                    terrain_desc: p.terrain.desc().to_string(),
+                    land_tier: p.land_tier,
+                    land_tier_label: land_tier_label(p.land_tier).to_string(),
+                    upgrade_cost: land_tier_upgrade_cost(p.land_tier),
+                    intercrop: p.intercrop,
+                    intercrop_label: p.intercrop.label().to_string(),
                 }
             })
             .collect();
@@ -1034,6 +1323,7 @@ impl GameEngine {
                 id: c.id.clone(),
                 name: c.name.clone(),
                 category: c.category,
+                category_label: c.category.label().to_string(),
                 grow_secs: c.grow_secs,
                 base_yield: c.base_yield,
                 base_price: c.base_price,
@@ -1047,8 +1337,33 @@ impl GameEngine {
             solar_effect: term.effect_desc.clone(),
             unlock_cost: next_plot_unlock_cost(self.plots.len()),
             can_unlock_more: self.plots.len() < MAX_PLOTS,
+            weather: self.weather.to_view(),
             plots,
             catalog,
+        }
+    }
+
+    pub fn ecology_panel(&self) -> EcologyPanelDto {
+        let insects = self
+            .insects
+            .iter()
+            .map(|ins| InsectViewDto {
+                id: ins.id.clone(),
+                name: ins.name.clone(),
+                rarity_label: ins.rarity.label().to_string(),
+                desc: ins.desc.clone(),
+                discovered: self.ecology.discovered_insects.contains(&ins.id),
+            })
+            .collect();
+
+        EcologyPanelDto {
+            discovered_count: self.ecology.discovered_insects.len(),
+            total_count: self.insects.len(),
+            total_found: self.ecology.total_insects_found,
+            bonus_mult_pct: (self.ecology.bonus_multiplier() * 100.0).round() as u32,
+            rice_fish_harvests: self.ecology.rice_fish_harvests,
+            understory_mushroom_harvests: self.ecology.understory_mushroom_harvests,
+            insects,
         }
     }
 
@@ -1414,5 +1729,43 @@ mod tests {
         assert_eq!(drawer.recent_events.len(), 5);
         assert!(!drawer.auto_replant);
         assert_eq!(drawer.hud.focus_pct, 100);
+    }
+
+    #[test]
+    fn m1_land_tier_intercrop_weather_defense_and_insects_work() {
+        let mut engine = GameEngine::new(0);
+        assert_eq!(engine.farming_panel().catalog.len(), 42);
+        assert_eq!(engine.ecology_panel().total_count, 40);
+
+        engine.tick(1_200_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        engine.apply_command(GameCommand::SellAll { category: None });
+
+        // Build weather defense & upgrade plot 1 tier to 熟地, then enable 稻田养鱼
+        assert!(engine
+            .apply_command(GameCommand::BuildWeatherDefense {
+                defense_id: "reservoir".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::UpgradePlotTier { plot_id: 1 })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::SetIntercrop {
+                plot_id: 1,
+                intercrop: "rice_fish".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::ApplyGreenManure { plot_id: 1 })
+            .ok);
+
+        engine.tick(1_500_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        assert!(engine.ecology_panel().rice_fish_harvests >= 1);
     }
 }

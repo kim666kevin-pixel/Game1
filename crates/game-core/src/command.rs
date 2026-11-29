@@ -18,6 +18,10 @@ pub enum GameCommand {
     ToggleItemLock { item_id: String },
     UpgradeWarehouse,
     ToggleAutoSell,
+    UpgradePlotTier { plot_id: u32 },
+    ApplyGreenManure { plot_id: u32 },
+    SetIntercrop { plot_id: u32, intercrop: String },
+    BuildWeatherDefense { defense_id: String },
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,
@@ -68,6 +72,8 @@ pub struct HudSummaryDto {
     pub bottle_count: u32,
     pub claimable_tasks: u32,
     pub plots_count: u32,
+    pub weather_label: String,
+    pub insects_discovered: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
