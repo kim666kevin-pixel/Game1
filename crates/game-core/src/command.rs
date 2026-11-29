@@ -1,0 +1,37 @@
+use serde::{Deserialize, Serialize};
+
+/// Standardized JSON Command API shared by PC L1/L2/L3 and future mobile clients.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+pub enum GameCommand {
+    HarvestAll { node_group: String },
+    PulseFocus { active_secs: f64 },
+    ToggleDisguiseSkin { skin_id: String },
+    SetBossHidden { hidden: bool },
+}
+
+/// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "topic", rename_all = "snake_case")]
+pub enum SubscriptionTopic {
+    HudSummary,
+    DrawerQuick,
+    Panel { module_id: String },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HudSummaryDto {
+    pub skin_id: String,
+    pub season_label: String,
+    pub rate_display: String,
+    pub focus_pct: u8,
+    pub pending_count: u32,
+    pub coin_display: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommandResult {
+    pub ok: bool,
+    pub message: String,
+    pub hud: HudSummaryDto,
+}

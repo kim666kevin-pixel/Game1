@@ -1,0 +1,14 @@
+{
+  "name": "game1-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Game1 - 从一亩农田到人类文明 (PC 端高隐蔽性挂机增量游戏)",
+  "scripts": {
+    "dev:web": "npm --prefix apps/web-console run dev",
+    "build:web": "npm --prefix apps/web-console run build",
+    "typecheck:web": "npm --prefix apps/web-console run typecheck",
+    "check:rust": "cargo check --workspace",
+    "test:core": "cargo test -p game-core",
+    "sim": "cargo run -p sim-cli"
+  }
+}

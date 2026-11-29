@@ -1,0 +1,74 @@
+:root {
+  font-family: "Segoe UI", "Consolas", monospace;
+  font-size: 12px;
+  color: #1f2328;
+  background: transparent;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.l1-bar {
+  height: 28px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(246, 248, 250, 0.94);
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.l2-drawer {
+  width: 320px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+
+.l2-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.btn-plain {
+  padding: 4px 6px;
+  font-size: 11px;
+  background: #f6f8fa;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-plain:hover {
+  background: #eaeef2;
+}
+
+.l3-shell {
+  min-height: 100vh;
+  background: #f6f8fa;
+  padding: 16px;
+}
+
+.l3-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  margin-top: 12px;
+}
+
+.l3-table th,
+.l3-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eaeef2;
+}

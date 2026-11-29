@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Game1",
+  "version": "0.1.0",
+  "identifier": "com.game1.desktop",
+  "build": {
+    "beforeDevCommand": "npm --prefix ../../web-console run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm --prefix ../../web-console run build",
+    "frontendDist": "../../web-console/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "l1-bar",
+        "title": "IME Status",
+        "url": "index.html#/l1",
+        "width": 250,
+        "height": 28,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "resizable": false,
+        "skipTaskbar": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all"
+  }
+}

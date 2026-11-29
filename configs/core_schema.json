@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "softcap": {
+    "default_threshold": 100.0,
+    "default_power": 0.55
+  },
+  "offline": {
+    "macro_step_sec": 60,
+    "max_offline_sec": 604800
+  },
+  "era_01_farming": {
+    "resources": [
+      {
+        "id": "coin",
+        "display_name": "铜钱",
+        "tags": ["currency"],
+        "asset_key": "common/res_coin"
+      },
+      {
+        "id": "wheat",
+        "display_name": "小麦",
+        "tags": ["crop", "grain", "biomass"],
+        "asset_key": "farming/crop_wheat"
+      },
+      {
+        "id": "radish",
+        "display_name": "小萝卜",
+        "tags": ["crop", "fast_veg", "biomass"],
+        "asset_key": "farming/crop_radish"
+      },
+      {
+        "id": "focus_dew",
+        "display_name": "催化露",
+        "tags": ["workflow_energy", "rare"],
+        "asset_key": "farming/res_focus_dew"
+      }
+    ]
+  }
+}
