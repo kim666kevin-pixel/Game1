@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  CompanionsPanelDto,
   DrawerQuickDto,
   EcologyPanelDto,
   exportSaveCode,
   FarmingPanelDto,
+  fetchCompanionsPanel,
   fetchDrawerQuick,
   fetchEcologyPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
+  fetchForagingPanel,
   fetchHudSummary,
   fetchInventoryPanel,
   fetchSensorMode,
@@ -15,6 +18,7 @@ import {
   fetchTechPanel,
   FishingPanelDto,
   FocusSensorMode,
+  ForagingPanelDto,
   GameCommand,
   hideL2Drawer,
   HudSummary,
@@ -51,6 +55,8 @@ const DEFAULT_HUD: HudSummary = {
   plots_count: 3,
   weather_label: "晴朗",
   insects_discovered: 0,
+  forage_zone_name: "灌木林",
+  forage_progress_pct: 0,
 };
 
 const DEFAULT_DRAWER: DrawerQuickDto = {
@@ -127,10 +133,12 @@ export function App() {
   const [tasksPanel, setTasksPanel] = useState<TasksPanelDto | null>(null);
   const [techPanel, setTechPanel] = useState<TechPanelDto | null>(null);
   const [ecologyPanel, setEcologyPanel] = useState<EcologyPanelDto | null>(null);
+  const [foragingPanel, setForagingPanel] = useState<ForagingPanelDto | null>(null);
+  const [companionsPanel, setCompanionsPanel] = useState<CompanionsPanelDto | null>(null);
   const [l3Tab, setL3Tab] = useState<
-    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology"
+    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology" | "foraging"
   >("farming");
-  const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "curio">("all");
+  const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef<boolean>(false);
@@ -142,13 +150,15 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const [f, fi, inv, ta, te, ec] = await Promise.all([
+      const [f, fi, inv, ta, te, ec, fo, co] = await Promise.all([
         fetchFarmingPanel(),
         fetchFishingPanel(),
         fetchInventoryPanel(),
         fetchTasksPanel(),
         fetchTechPanel(),
         fetchEcologyPanel(),
+        fetchForagingPanel(),
+        fetchCompanionsPanel(),
       ]);
       if (f) setFarming(f);
       if (fi) setFishing(fi);
@@ -156,6 +166,8 @@ export function App() {
       if (ta) setTasksPanel(ta);
       if (te) setTechPanel(te);
       if (ec) setEcologyPanel(ec);
+      if (fo) setForagingPanel(fo);
+      if (co) setCompanionsPanel(co);
     }
   }, [route]);
 
@@ -456,6 +468,12 @@ export function App() {
         >
           06 昆虫生态 ({drawer.hud.insects_discovered}/40)
         </button>
+        <button
+          className={`btn-tab ${l3Tab === "foraging" ? "active" : ""}`}
+          onClick={() => setL3Tab("foraging")}
+        >
+          07 荒野采集与伴侣
+        </button>
       </div>
 
       {l3Tab === "farming" && farming && (
@@ -669,8 +687,10 @@ export function App() {
           <div className="l3-toolbar">
             <strong>
               溪畔垂钓 · 进度 {fishing.cast_progress_pct}% · 总渔获 {fishing.total_catches} · 图鉴{" "}
-              {fishing.discovered_count}/{fishing.total_fish_count}
-              <HelpTip text="后台全自动抛竿垂钓。钓到的鱼类与奇物会存入背包仓库，有概率额外捞起漂流瓶。" />
+              {fishing.discovered_count}/{fishing.total_fish_count} · 《荒野手记》{" "}
+              {fishing.journal_fragments}/24 (第{fishing.journal_chapters}章 · 全局{" "}
+              {fishing.journal_mult_pct}%)
+              <HelpTip text="覆盖 7 大钓点与 64 种鱼类奇物。拆开漂流瓶除铜钱与沙漏外，还可收集《荒野手记》残片（每 4 片拼齐 1 章永久全局 +8%）。" />
             </strong>
             <button
               className="btn-plain"
@@ -682,7 +702,29 @@ export function App() {
             >
               拆漂流瓶 ({fishing.bottle_count})
             </button>
-            <HelpTip text="每拆开 1 个漂流瓶可获得 60~119 铜钱与 +120s 离线时间沙漏，并推进相关日常任务进度。" />
+            <HelpTip text="每拆开 1 个漂流瓶可获得 60~119 铜钱、+120s 离线时间沙漏与 1 片《荒野手记》残片。" />
+          </div>
+          <div className="l3-toolbar">
+            <span>
+              窝料：
+              {fishing.active_bait_name
+                ? `${fishing.active_bait_name} (剩 ${fishing.bait_remaining_secs}s)`
+                : "未投放"}
+              <HelpTip text="投放自制窝料可持续 30 分钟提升抛竿速度、双倍上钩概率与漂流瓶权重。" />
+            </span>
+            {fishing.baits.map((b) => (
+              <button
+                key={b.id}
+                className={`btn-plain ${b.active ? "btn-active" : ""}`}
+                title={b.desc}
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "apply_bait", bait_id: b.id });
+                  await refreshDrawer();
+                }}
+              >
+                {b.name} ({b.cost})
+              </button>
+            ))}
           </div>
           <table className="l3-table">
             <thead>
@@ -767,6 +809,7 @@ export function App() {
                 ["all", "全部"],
                 ["crop", "农作物"],
                 ["fish", "渔获"],
+                ["forage", "山货草药"],
                 ["curio", "奇物"],
               ] as const
             ).map(([key, label]) => (
@@ -951,6 +994,109 @@ export function App() {
                     >
                       {tech.unlocked ? "已研发" : "研发"}
                     </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {l3Tab === "foraging" && foragingPanel && companionsPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              荒野六区采集 · 进度 {foragingPanel.progress_pct}% · 累计采集{" "}
+              {foragingPanel.total_forages} 次 · 图鉴 {foragingPanel.discovered_count}/
+              {foragingPanel.total_item_count}
+              <HelpTip text="后台自动在选定荒野区域采集 54 种山货与草药，暴雨过后的菌菇爆发期采到菌菇产量直接 x3。" />
+            </strong>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>采集区域</th>
+                <th>周期</th>
+                <th>特产说明</th>
+                <th>解锁条件</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {foragingPanel.zones.map((z) => (
+                <tr key={z.id}>
+                  <td>{z.name}</td>
+                  <td>{z.forage_secs}s</td>
+                  <td>{z.desc}</td>
+                  <td>{z.unlocked ? "已解锁" : `${z.unlock_cost} 铜钱`}</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={z.active}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "select_forage_zone", zone_id: z.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {z.active ? "采集中" : z.unlocked ? "切换" : "解锁并切换"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              田园三伴侣 · 农田 {companionsPanel.farming_bonus_pct}% · 垂钓{" "}
+              {companionsPanel.fishing_bonus_pct}% · 采集 {companionsPanel.foraging_bonus_pct}%
+              <HelpTip text="结识并喂养大黄、狸花与白鹭，可永久提升农田/垂钓/采集速度，并定时衔回山货奇物与铜钱（专注充能越满寻宝越快）。" />
+            </strong>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>伴侣</th>
+                <th>专长</th>
+                <th>说明</th>
+                <th>好感等级 / 寻宝进度</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {companionsPanel.companions.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.name}</td>
+                  <td>{c.role}</td>
+                  <td>{c.desc}</td>
+                  <td>
+                    {c.unlocked
+                      ? `Lv.${c.level}/${c.max_level} · ${c.fetch_progress_pct}% (已寻宝 ${c.total_fetches} 次)`
+                      : `未结识 (需 ${c.unlock_cost} 铜钱)`}
+                  </td>
+                  <td>
+                    {!c.unlocked ? (
+                      <button
+                        className="btn-plain btn-primary"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "unlock_companion", companion_id: c.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        结识 ({c.unlock_cost})
+                      </button>
+                    ) : (
+                      <button
+                        className="btn-plain"
+                        disabled={c.level >= c.max_level}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "feed_companion", companion_id: c.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {c.level >= c.max_level ? "已满级" : `喂养升级 (${c.feed_cost})`}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

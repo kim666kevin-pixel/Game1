@@ -10,9 +10,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
+use game_core::companions::CompanionsPanelDto;
 use game_core::ecology::EcologyPanelDto;
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
+use game_core::foraging::ForagingPanelDto;
 use game_core::inventory::InventoryPanelDto;
 use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
 use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
@@ -196,6 +198,22 @@ fn get_ecology_panel(state: tauri::State<'_, EngineState>) -> Result<EcologyPane
 }
 
 #[tauri::command]
+fn get_foraging_panel(state: tauri::State<'_, EngineState>) -> Result<ForagingPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.foraging_panel())
+}
+
+#[tauri::command]
+fn get_companions_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<CompanionsPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.companions_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -322,6 +340,8 @@ pub fn run() {
             get_tasks_panel,
             get_tech_panel,
             get_ecology_panel,
+            get_foraging_panel,
+            get_companions_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

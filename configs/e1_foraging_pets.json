@@ -1,0 +1,18 @@
+{
+  "era_id": "era_01_farming",
+  "version": "0.2.0",
+  "forage_zones": [
+    { "id": "bushwood", "name": "灌木林", "unlock_cost": 0, "forage_secs": 35 },
+    { "id": "bamboo_stream", "name": "竹溪", "unlock_cost": 2500, "forage_secs": 50 },
+    { "id": "rolling_hills", "name": "青翠丘陵", "unlock_cost": 15000, "forage_secs": 65 },
+    { "id": "herb_valley", "name": "幽深药谷", "unlock_cost": 80000, "forage_secs": 80 },
+    { "id": "ancient_pine", "name": "古松林", "unlock_cost": 300000, "forage_secs": 95 },
+    { "id": "shingle_beach", "name": "碎石滩", "unlock_cost": 800000, "forage_secs": 110 }
+  ],
+  "total_forage_items": 54,
+  "companions": [
+    { "id": "farm_dog", "name": "大黄（田园土狗）", "unlock_cost": 500, "interval_secs": 180 },
+    { "id": "barn_cat", "name": "狸花（护仓狸猫）", "unlock_cost": 3000, "interval_secs": 240 },
+    { "id": "crane", "name": "白鹭（溪畔灵禽）", "unlock_cost": 15000, "interval_secs": 300 }
+  ]
+}

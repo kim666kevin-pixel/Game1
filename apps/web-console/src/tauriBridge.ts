@@ -19,6 +19,8 @@ export interface HudSummary {
   plots_count: number;
   weather_label: string;
   insects_discovered: number;
+  forage_zone_name: string;
+  forage_progress_pct: number;
 }
 
 export interface QuickActionItemDto {
@@ -137,6 +139,14 @@ export interface FishingSpotViewDto {
   active: boolean;
 }
 
+export interface BaitViewDto {
+  id: string;
+  name: string;
+  cost: number;
+  desc: string;
+  active: boolean;
+}
+
 export interface FishingPanelDto {
   active_spot_id: string;
   cast_progress_pct: number;
@@ -144,7 +154,53 @@ export interface FishingPanelDto {
   total_catches: number;
   discovered_count: number;
   total_fish_count: number;
+  active_bait_name?: string | null;
+  bait_remaining_secs: number;
+  journal_fragments: number;
+  journal_chapters: number;
+  journal_mult_pct: number;
   spots: FishingSpotViewDto[];
+  baits: BaitViewDto[];
+}
+
+export interface ForageZoneViewDto {
+  id: string;
+  name: string;
+  unlock_cost: number;
+  forage_secs: number;
+  desc: string;
+  unlocked: boolean;
+  active: boolean;
+}
+
+export interface ForagingPanelDto {
+  active_zone_id: string;
+  progress_pct: number;
+  total_forages: number;
+  discovered_count: number;
+  total_item_count: number;
+  zones: ForageZoneViewDto[];
+}
+
+export interface CompanionViewDto {
+  id: string;
+  name: string;
+  role: string;
+  desc: string;
+  unlocked: boolean;
+  unlock_cost: number;
+  level: number;
+  max_level: number;
+  feed_cost: number;
+  fetch_progress_pct: number;
+  total_fetches: number;
+}
+
+export interface CompanionsPanelDto {
+  farming_bonus_pct: number;
+  fishing_bonus_pct: number;
+  foraging_bonus_pct: number;
+  companions: CompanionViewDto[];
 }
 
 export interface TaskViewDto {
@@ -174,7 +230,7 @@ export interface ProgressionPanelDto {
   techs: TechViewDto[];
 }
 
-export type ItemCategory = "crop" | "fish" | "curio";
+export type ItemCategory = "crop" | "fish" | "forage" | "curio";
 
 export interface InventoryItemViewDto {
   item_id: string;
@@ -234,6 +290,10 @@ export type GameCommand =
   | { cmd: "apply_green_manure"; plot_id: number }
   | { cmd: "set_intercrop"; plot_id: number; intercrop: string }
   | { cmd: "build_weather_defense"; defense_id: string }
+  | { cmd: "apply_bait"; bait_id: string }
+  | { cmd: "select_forage_zone"; zone_id: string }
+  | { cmd: "unlock_companion"; companion_id: string }
+  | { cmd: "feed_companion"; companion_id: string }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -329,6 +389,16 @@ export async function fetchTechPanel(): Promise<TechPanelDto | null> {
 export async function fetchEcologyPanel(): Promise<EcologyPanelDto | null> {
   if (isTauriRuntime()) return invoke<EcologyPanelDto>("get_ecology_panel");
   return httpJson<EcologyPanelDto>("/api/panel/ecology");
+}
+
+export async function fetchForagingPanel(): Promise<ForagingPanelDto | null> {
+  if (isTauriRuntime()) return invoke<ForagingPanelDto>("get_foraging_panel");
+  return httpJson<ForagingPanelDto>("/api/panel/foraging");
+}
+
+export async function fetchCompanionsPanel(): Promise<CompanionsPanelDto | null> {
+  if (isTauriRuntime()) return invoke<CompanionsPanelDto>("get_companions_panel");
+  return httpJson<CompanionsPanelDto>("/api/panel/companions");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

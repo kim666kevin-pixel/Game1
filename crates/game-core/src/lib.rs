@@ -1,8 +1,10 @@
 pub mod bignum;
 pub mod command;
+pub mod companions;
 pub mod ecology;
 pub mod farming;
 pub mod fishing;
+pub mod foraging;
 pub mod inventory;
 pub mod modifier;
 pub mod progression;
@@ -19,6 +21,10 @@ use crate::command::{
     CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
     QuickActionItemDto,
 };
+use crate::companions::{
+    advance_companions, companion_feed_cost, default_companions, CompanionDef, CompanionViewDto,
+    CompanionsPanelDto, CompanionsState, MAX_COMPANION_LEVEL,
+};
 use crate::ecology::{
     default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
 };
@@ -29,8 +35,13 @@ use crate::farming::{
     MicroTerrain, PlotState, PlotViewDto, SolarTermDef, MAX_PLOTS, SOLAR_TERM_DURATION_SECS,
 };
 use crate::fishing::{
-    advance_fishing, default_fish, default_spots, FishDef, FishingPanelDto, FishingSpotDef,
-    FishingSpotViewDto, FishingState,
+    advance_fishing, default_baits, default_fish, default_spots, BaitDef, BaitViewDto, FishDef,
+    FishingPanelDto, FishingSpotDef, FishingSpotViewDto, FishingState, BAIT_DURATION_SECS,
+    JOURNAL_TOTAL_FRAGMENTS,
+};
+use crate::foraging::{
+    advance_foraging, default_forage_items, default_forage_zones, ForageItemDef, ForageZoneDef,
+    ForageZoneViewDto, ForagingPanelDto, ForagingState,
 };
 use crate::inventory::{
     InventoryItemViewDto, InventoryPanelDto, InventoryState, ItemCategory, WAREHOUSE_UPGRADE_STEP,
@@ -68,6 +79,12 @@ pub struct GameEngine {
     fishing: FishingState,
     spots: Vec<FishingSpotDef>,
     fish: Vec<FishDef>,
+    baits: Vec<BaitDef>,
+    foraging: ForagingState,
+    forage_zones: Vec<ForageZoneDef>,
+    forage_items: Vec<ForageItemDef>,
+    companions_state: CompanionsState,
+    companion_defs: Vec<CompanionDef>,
     techs: Vec<TechDef>,
     unlocked_techs: Vec<String>,
     mastery: MasteryState,
@@ -124,6 +141,9 @@ impl GameEngine {
             task_seq += 1;
         }
 
+        let mut companions_state = snap.companions;
+        companions_state.ensure_all();
+
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -141,6 +161,12 @@ impl GameEngine {
             fishing: snap.fishing,
             spots: default_spots(),
             fish: default_fish(),
+            baits: default_baits(),
+            foraging: snap.foraging,
+            forage_zones: default_forage_zones(),
+            forage_items: default_forage_items(),
+            companions_state,
+            companion_defs: default_companions(),
             techs,
             unlocked_techs: snap.unlocked_techs,
             mastery: snap.mastery,
@@ -185,6 +211,8 @@ impl GameEngine {
             completed_tasks: self.completed_tasks,
             weather: self.weather.clone(),
             ecology: self.ecology.clone(),
+            foraging: self.foraging.clone(),
+            companions: self.companions_state.clone(),
         }
     }
 
@@ -279,7 +307,15 @@ impl GameEngine {
         let focus_mult = self.focus_multiplier();
         let mastery_mult = self.mastery.global_multiplier();
         let ecology_mult = self.ecology.bonus_multiplier();
-        base_rate * focus_mult * self.perennial_multiplier() * mastery_mult * ecology_mult
+        let journal_mult = self.fishing.journal_multiplier();
+        let companion_mult = self.companions_state.farming_multiplier();
+        base_rate
+            * focus_mult
+            * self.perennial_multiplier()
+            * mastery_mult
+            * ecology_mult
+            * journal_mult
+            * companion_mult
     }
 
     fn advance_task_progress(&mut self, kind: MiniTaskKind, amount: u32) {
@@ -333,12 +369,25 @@ impl GameEngine {
             }
         }
 
-        let fish_speed = self.stats.evaluate("fishing", 1.0);
+        let fish_speed =
+            self.stats.evaluate("fishing", 1.0) * self.companions_state.fishing_multiplier();
+        let spot_env_mult = match self.fishing.active_spot_id.as_str() {
+            "storm_rapids" if self.weather.current == WeatherKind::Rainstorm => 1.8,
+            "foggy_river"
+                if self.weather.current == WeatherKind::DenseFog || term.season == "冬" =>
+            {
+                1.6
+            }
+            "underground_river" if term.name == "大雪" => 1.4,
+            _ => 1.0,
+        };
         let catches = advance_fishing(
             &mut self.fishing,
             &self.spots,
             &self.fish,
+            &self.baits,
             fish_speed,
+            spot_env_mult,
             self.focus_energy,
             dt_secs,
             &mut self.rng,
@@ -368,6 +417,66 @@ impl GameEngine {
                 *coin = coin.add(BigNumber::from_f64(overflow_coins));
             }
             self.advance_task_progress(MiniTaskKind::FishCount, catches.len() as u32);
+        }
+
+        let forage_speed = self.companions_state.foraging_multiplier()
+            * (1.0 + 0.35 * (self.focus_energy / 100.0));
+        let post_rain = self.weather.post_rain_mushroom_secs > 0.0;
+        let forage_drops = advance_foraging(
+            &mut self.foraging,
+            &self.forage_zones,
+            &self.forage_items,
+            forage_speed,
+            post_rain,
+            dt_secs,
+            &mut self.rng,
+        );
+        if !forage_drops.is_empty() {
+            let mastery_mult = self.mastery.global_multiplier();
+            let mut overflow_coins = 0.0;
+            for d in &forage_drops {
+                self.mastery.add_xp(&d.item_id, 10.0);
+                let (_stored, overflow) = self.inventory.add_item(&d.item_id, d.qty);
+                if overflow > 0 {
+                    overflow_coins += (overflow as f64) * d.value * mastery_mult;
+                }
+                if d.newly_discovered {
+                    self.push_event(format!("荒野采集发现: {}", d.item_name), Some("fx_forage"));
+                }
+            }
+            if overflow_coins > 0.0 {
+                let coin = self
+                    .resources
+                    .entry("coin".to_string())
+                    .or_insert_with(BigNumber::zero);
+                *coin = coin.add(BigNumber::from_f64(overflow_coins));
+            }
+        }
+
+        let comp_fetches = advance_companions(
+            &mut self.companions_state,
+            &self.companion_defs,
+            self.focus_energy,
+            dt_secs,
+            &mut self.rng,
+        );
+        if !comp_fetches.is_empty() {
+            let mut total_comp_coins = 0.0;
+            for f in &comp_fetches {
+                let (_stored, overflow) = self.inventory.add_item(&f.item_id, 1);
+                total_comp_coins += f.coins_bonus + if overflow > 0 { 25.0 } else { 0.0 };
+                self.push_event(
+                    format!("{} 衔回 {} (+{:.0}铜钱)", f.companion_name, f.item_name, f.coins_bonus),
+                    Some("fx_companion"),
+                );
+            }
+            if total_comp_coins > 0.0 {
+                let coin = self
+                    .resources
+                    .entry("coin".to_string())
+                    .or_insert_with(BigNumber::zero);
+                *coin = coin.add(BigNumber::from_f64(total_comp_coins));
+            }
         }
 
         self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
@@ -403,6 +512,9 @@ impl GameEngine {
                 ItemCategory::Fish
             };
             return Some((fish.name.clone(), cat, fish.value));
+        }
+        if let Some(forage) = self.forage_items.iter().find(|f| f.id == item_id) {
+            return Some((forage.name.clone(), ItemCategory::Forage, forage.value));
         }
         match item_id {
             "ore_shard" => Some(("矿屑".to_string(), ItemCategory::Curio, 18.0)),
@@ -707,7 +819,20 @@ impl GameEngine {
                     self.offline_flux_secs =
                         (self.offline_flux_secs + 120.0).min(MAX_OFFLINE_FLUX_SECS);
                     self.advance_task_progress(MiniTaskKind::OpenBottleCount, 1);
-                    let msg = format!("拆开漂流瓶: +{coin_bonus:.0} 铜钱, +120s 沙漏");
+                    let mut frag_note = String::new();
+                    if self.fishing.journal_fragments < JOURNAL_TOTAL_FRAGMENTS {
+                        self.fishing.journal_fragments += 1;
+                        let frags = self.fishing.journal_fragments;
+                        if frags % 4 == 0 {
+                            frag_note = format!(
+                                "，拼齐《荒野手记》第{}章 (全局+8%)",
+                                frags / 4
+                            );
+                        } else {
+                            frag_note = format!("，得《荒野手记》残片 ({frags}/{JOURNAL_TOTAL_FRAGMENTS})");
+                        }
+                    }
+                    let msg = format!("拆开漂流瓶: +{coin_bonus:.0} 铜钱, +120s 沙漏{frag_note}");
                     self.push_event(msg.clone(), Some("fx_bottle"));
                     msg
                 }
@@ -1084,6 +1209,176 @@ impl GameEngine {
                     }
                 }
             }
+            GameCommand::ApplyBait { bait_id } => {
+                if let Some(bait) = self.baits.iter().find(|b| b.id == bait_id).cloned() {
+                    let cost = BigNumber::from_f64(bait.cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.fishing.active_bait_id = Some(bait.id.clone());
+                        self.fishing.bait_remaining_secs = BAIT_DURATION_SECS;
+                        let msg = format!("投放窝料「{}」（持续 30 分钟）", bait.name);
+                        self.push_event(msg.clone(), Some("fx_fish"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("投放 {} 需要 {} 铜钱", bait.name, bait.cost)
+                    }
+                } else {
+                    ok = false;
+                    format!("未知窝料 {bait_id}")
+                }
+            }
+            GameCommand::SelectForageZone { zone_id } => {
+                if let Some(zone) = self.forage_zones.iter().find(|z| z.id == zone_id).cloned() {
+                    if self.foraging.unlocked_zones.contains(&zone.id) {
+                        self.foraging.active_zone_id = zone.id.clone();
+                        self.foraging.progress_secs = 0.0;
+                        let msg = format!("切换采集区至「{}」", zone.name);
+                        self.push_event(msg.clone(), None);
+                        msg
+                    } else {
+                        let cost = BigNumber::from_f64(zone.unlock_cost as f64);
+                        let coin = self
+                            .resources
+                            .get("coin")
+                            .copied()
+                            .unwrap_or_else(BigNumber::zero);
+                        if coin.gte(cost) {
+                            self.resources
+                                .insert("coin".to_string(), coin.sub_clamped(cost));
+                            self.foraging.unlocked_zones.push(zone.id.clone());
+                            self.foraging.active_zone_id = zone.id.clone();
+                            self.foraging.progress_secs = 0.0;
+                            let msg = format!("解锁并前往采集区「{}」", zone.name);
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        } else {
+                            ok = false;
+                            format!("解锁 {} 需要 {} 铜钱", zone.name, zone.unlock_cost)
+                        }
+                    }
+                } else {
+                    ok = false;
+                    format!("未知采集区 {zone_id}")
+                }
+            }
+            GameCommand::UnlockCompanion { companion_id } => {
+                let Some(def) = self
+                    .companion_defs
+                    .iter()
+                    .find(|d| d.id == companion_id)
+                    .cloned()
+                else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知伴侣 {companion_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let already = self
+                    .companions_state
+                    .companions
+                    .iter()
+                    .any(|c| c.id == companion_id && c.unlocked);
+                if already {
+                    ok = false;
+                    format!("{} 已入驻", def.name)
+                } else {
+                    let cost = BigNumber::from_f64(def.unlock_cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        if let Some(prog) = self
+                            .companions_state
+                            .companions
+                            .iter_mut()
+                            .find(|c| c.id == companion_id)
+                        {
+                            prog.unlocked = true;
+                        }
+                        let msg = format!("结识田园伴侣「{}」!", def.name);
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("结识 {} 需要 {} 铜钱", def.name, def.unlock_cost)
+                    }
+                }
+            }
+            GameCommand::FeedCompanion { companion_id } => {
+                let Some(def) = self
+                    .companion_defs
+                    .iter()
+                    .find(|d| d.id == companion_id)
+                    .cloned()
+                else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知伴侣 {companion_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                let Some((unlocked, level)) = self
+                    .companions_state
+                    .companions
+                    .iter()
+                    .find(|c| c.id == companion_id)
+                    .map(|c| (c.unlocked, c.level))
+                else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: "伴侣状态异常".to_string(),
+                        hud: self.hud_summary(),
+                    };
+                };
+                if !unlocked {
+                    ok = false;
+                    format!("请先结识 {}", def.name)
+                } else if level >= MAX_COMPANION_LEVEL {
+                    ok = false;
+                    format!("{} 已达最高好感 Lv.{}", def.name, MAX_COMPANION_LEVEL)
+                } else {
+                    let cost_u64 = companion_feed_cost(level);
+                    let cost = BigNumber::from_f64(cost_u64 as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        if let Some(prog) = self
+                            .companions_state
+                            .companions
+                            .iter_mut()
+                            .find(|c| c.id == companion_id)
+                        {
+                            prog.level += 1;
+                        }
+                        let msg = format!("喂养 {} 升至 Lv.{}", def.name, level + 1);
+                        self.push_event(msg.clone(), Some("fx_companion"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("喂养升级需要 {cost_u64} 铜钱")
+                    }
+                }
+            }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
@@ -1173,6 +1468,17 @@ impl GameEngine {
             .filter(|t| t.progress >= t.target)
             .count() as u32;
 
+        let active_zone = self
+            .forage_zones
+            .iter()
+            .find(|z| z.id == self.foraging.active_zone_id);
+        let forage_zone_name = active_zone
+            .map(|z| z.name.clone())
+            .unwrap_or_else(|| "灌木林".to_string());
+        let active_forage_secs = active_zone.map(|z| z.forage_secs).unwrap_or(35.0);
+        let forage_progress_pct =
+            ((self.foraging.progress_secs / active_forage_secs) * 100.0).clamp(0.0, 100.0) as u8;
+
         HudSummaryDto {
             skin_id: self.skin_id.clone(),
             season_label: term.name.clone(),
@@ -1191,6 +1497,8 @@ impl GameEngine {
             plots_count: self.plots.len() as u32,
             weather_label: self.weather.current.name().to_string(),
             insects_discovered: self.ecology.discovered_insects.len() as u32,
+            forage_zone_name,
+            forage_progress_pct,
         }
     }
 
@@ -1389,6 +1697,25 @@ impl GameEngine {
             })
             .collect();
 
+        let active_bait_name = self
+            .fishing
+            .active_bait_id
+            .as_ref()
+            .and_then(|bid| self.baits.iter().find(|b| &b.id == bid))
+            .map(|b| b.name.clone());
+        let baits = self
+            .baits
+            .iter()
+            .map(|b| BaitViewDto {
+                id: b.id.clone(),
+                name: b.name.clone(),
+                cost: b.cost,
+                desc: b.desc.clone(),
+                active: self.fishing.active_bait_id.as_deref() == Some(b.id.as_str())
+                    && self.fishing.bait_remaining_secs > 0.0,
+            })
+            .collect();
+
         FishingPanelDto {
             active_spot_id: self.fishing.active_spot_id.clone(),
             cast_progress_pct,
@@ -1396,7 +1723,85 @@ impl GameEngine {
             total_catches: self.fishing.total_catches,
             discovered_count: self.fishing.discovered_fish.len(),
             total_fish_count: self.fish.len(),
+            active_bait_name,
+            bait_remaining_secs: self.fishing.bait_remaining_secs.max(0.0).ceil() as u32,
+            journal_fragments: self.fishing.journal_fragments,
+            journal_chapters: self.fishing.journal_chapters(),
+            journal_mult_pct: (self.fishing.journal_multiplier() * 100.0).round() as u32,
             spots,
+            baits,
+        }
+    }
+
+    pub fn foraging_panel(&self) -> ForagingPanelDto {
+        let active_secs = self
+            .forage_zones
+            .iter()
+            .find(|z| z.id == self.foraging.active_zone_id)
+            .map(|z| z.forage_secs)
+            .unwrap_or(35.0);
+        let progress_pct =
+            ((self.foraging.progress_secs / active_secs) * 100.0).clamp(0.0, 100.0) as u8;
+        let zones = self
+            .forage_zones
+            .iter()
+            .map(|z| ForageZoneViewDto {
+                id: z.id.clone(),
+                name: z.name.clone(),
+                unlock_cost: z.unlock_cost,
+                forage_secs: z.forage_secs,
+                desc: z.desc.clone(),
+                unlocked: self.foraging.unlocked_zones.contains(&z.id),
+                active: self.foraging.active_zone_id == z.id,
+            })
+            .collect();
+
+        ForagingPanelDto {
+            active_zone_id: self.foraging.active_zone_id.clone(),
+            progress_pct,
+            total_forages: self.foraging.total_forages,
+            discovered_count: self.foraging.discovered_items.len(),
+            total_item_count: self.forage_items.len(),
+            zones,
+        }
+    }
+
+    pub fn companions_panel(&self) -> CompanionsPanelDto {
+        let companions = self
+            .companion_defs
+            .iter()
+            .map(|def| {
+                let prog = self
+                    .companions_state
+                    .companions
+                    .iter()
+                    .find(|c| c.id == def.id);
+                let (unlocked, level, fetch_progress_secs, total_fetches) = prog
+                    .map(|p| (p.unlocked, p.level, p.fetch_progress_secs, p.total_fetches))
+                    .unwrap_or((false, 1, 0.0, 0));
+                let pct = ((fetch_progress_secs / def.fetch_interval_secs) * 100.0)
+                    .clamp(0.0, 100.0) as u8;
+                CompanionViewDto {
+                    id: def.id.clone(),
+                    name: def.name.clone(),
+                    role: def.role.clone(),
+                    desc: def.desc.clone(),
+                    unlocked,
+                    unlock_cost: def.unlock_cost,
+                    level,
+                    max_level: MAX_COMPANION_LEVEL,
+                    feed_cost: companion_feed_cost(level),
+                    fetch_progress_pct: pct,
+                    total_fetches,
+                }
+            })
+            .collect();
+
+        CompanionsPanelDto {
+            farming_bonus_pct: (self.companions_state.farming_multiplier() * 100.0).round() as u32,
+            fishing_bonus_pct: (self.companions_state.fishing_multiplier() * 100.0).round() as u32,
+            foraging_bonus_pct: (self.companions_state.foraging_multiplier() * 100.0).round() as u32,
+            companions,
         }
     }
 
@@ -1767,5 +2172,40 @@ mod tests {
             node_group: "farming".into(),
         });
         assert!(engine.ecology_panel().rice_fish_harvests >= 1);
+    }
+
+    #[test]
+    fn m2_baits_foraging_and_companions_work_end_to_end() {
+        let mut engine = GameEngine::new(0);
+        assert_eq!(engine.fishing_panel().spots.len(), 7);
+        assert_eq!(engine.fishing_panel().total_fish_count, 64);
+        assert_eq!(engine.fishing_panel().baits.len(), 10);
+        assert_eq!(engine.foraging_panel().zones.len(), 6);
+        assert_eq!(engine.foraging_panel().total_item_count, 54);
+        assert_eq!(engine.companions_panel().companions.len(), 3);
+
+        engine.tick(1_200_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        engine.apply_command(GameCommand::SellAll { category: None });
+
+        assert!(engine
+            .apply_command(GameCommand::ApplyBait {
+                bait_id: "corn_mash".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::UnlockCompanion {
+                companion_id: "farm_dog".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::FeedCompanion {
+                companion_id: "farm_dog".into(),
+            })
+            .ok);
+        assert!(engine.foraging_panel().total_forages > 0);
+        assert_eq!(engine.companions_panel().companions[0].level, 2);
     }
 }

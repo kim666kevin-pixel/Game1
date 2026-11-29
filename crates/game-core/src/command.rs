@@ -22,6 +22,10 @@ pub enum GameCommand {
     ApplyGreenManure { plot_id: u32 },
     SetIntercrop { plot_id: u32, intercrop: String },
     BuildWeatherDefense { defense_id: String },
+    ApplyBait { bait_id: String },
+    SelectForageZone { zone_id: String },
+    UnlockCompanion { companion_id: String },
+    FeedCompanion { companion_id: String },
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,
@@ -74,6 +78,8 @@ pub struct HudSummaryDto {
     pub plots_count: u32,
     pub weather_label: String,
     pub insects_discovered: u32,
+    pub forage_zone_name: String,
+    pub forage_progress_pct: u8,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

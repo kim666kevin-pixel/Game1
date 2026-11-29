@@ -207,6 +207,22 @@ pub fn spawn_local_server(
                         }
                         Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
                     },
+                    (Method::Get, "/api/panel/foraging") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.foraging_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/companions") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.companions_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
                     (Method::Post, "/api/command") => {
                         let mut body = String::new();
                         let _ = req.as_reader().read_to_string(&mut body);

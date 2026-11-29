@@ -11,9 +11,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::bignum::BigNumber;
+use crate::companions::CompanionsState;
 use crate::ecology::EcologyState;
 use crate::farming::PlotState;
 use crate::fishing::FishingState;
+use crate::foraging::ForagingState;
 use crate::inventory::InventoryState;
 use crate::progression::{ActiveTaskState, MasteryState};
 use crate::weather::WeatherState;
@@ -61,6 +63,8 @@ pub struct SaveSnapshot {
     pub completed_tasks: u64,
     pub weather: WeatherState,
     pub ecology: EcologyState,
+    pub foraging: ForagingState,
+    pub companions: CompanionsState,
 }
 
 impl Default for SaveSnapshot {
@@ -92,6 +96,8 @@ impl Default for SaveSnapshot {
             completed_tasks: 0,
             weather: WeatherState::default(),
             ecology: EcologyState::default(),
+            foraging: ForagingState::default(),
+            companions: CompanionsState::default(),
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "era_id": "era_01_farming",
+  "version": "0.2.0",
+  "spots": [
+    { "id": "creek", "name": "浅滩小溪", "unlock_cost": 0, "cast_secs": 45 },
+    { "id": "reed_pond", "name": "芦苇浅塘", "unlock_cost": 12000, "cast_secs": 75 },
+    { "id": "deep_pool", "name": "柳荫深潭", "unlock_cost": 250000, "cast_secs": 120 },
+    { "id": "waterfall_pool", "name": "瀑布水潭", "unlock_cost": 600000, "cast_secs": 135 },
+    { "id": "storm_rapids", "name": "雨夜激流", "unlock_cost": 900000, "cast_secs": 110, "weather_bonus": "rainstorm" },
+    { "id": "foggy_river", "name": "雾锁寒江", "unlock_cost": 1500000, "cast_secs": 140, "weather_bonus": "dense_fog" },
+    { "id": "underground_river", "name": "地下暗河口", "unlock_cost": 2500000, "cast_secs": 160, "term_bonus": "大雪" }
+  ],
+  "total_fish_curios": 64,
+  "bait_count": 10,
+  "journal_fragments": 24,
+  "journal_chapters": 6
+}

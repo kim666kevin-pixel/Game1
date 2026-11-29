@@ -10,6 +10,7 @@ pub const WAREHOUSE_UPGRADE_STEP: u64 = 200;
 pub enum ItemCategory {
     Crop,
     Fish,
+    Forage,
     Curio,
 }
 
@@ -18,6 +19,7 @@ impl ItemCategory {
         match self {
             Self::Crop => "农作物",
             Self::Fish => "渔获",
+            Self::Forage => "山货草药",
             Self::Curio => "奇物",
         }
     }
@@ -26,6 +28,7 @@ impl ItemCategory {
         match filter {
             "crop" => self == Self::Crop,
             "fish" => self == Self::Fish,
+            "forage" => self == Self::Forage,
             "curio" => self == Self::Curio,
             _ => true,
         }
