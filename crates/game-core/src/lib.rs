@@ -244,7 +244,7 @@ impl GameEngine {
     }
 
     fn current_rate_f64(&mut self) -> f64 {
-        let base_rate = self.stats.evaluate("farming", 1.2);
+        let base_rate = self.stats.evaluate("farming", 1.2) * (self.plots.len().max(1) as f64 / 3.0);
         let focus_mult = self.focus_multiplier();
         let mastery_mult = self.mastery.global_multiplier();
         base_rate * focus_mult * self.perennial_multiplier() * mastery_mult
@@ -801,12 +801,12 @@ mod tests {
     #[test]
     fn farming_unlock_and_harvest_work_end_to_end() {
         let mut engine = GameEngine::new(0);
-        engine.tick(120_000);
+        engine.tick(300_000);
         let res = engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
         assert!(res.ok);
-        assert!(engine.export_snapshot().resources["coin"].to_f64_clamped() >= 50.0);
+        assert!(engine.export_snapshot().resources["coin"].to_f64_clamped() >= 150.0);
         let unlock = engine.apply_command(GameCommand::UnlockPlot);
         assert!(unlock.ok);
         assert_eq!(engine.farming_panel().plots.len(), 4);
@@ -825,6 +825,68 @@ mod tests {
         assert!(tech.ok);
         assert_eq!(engine.progression_panel().unlocked_tech_count, 1);
         assert!(engine.fishing_panel().total_catches > 0);
+    }
+
+    #[test]
+    fn offline_48h_performance_under_250ms() {
+        let mut engine = GameEngine::new(0);
+        let start = std::time::Instant::now();
+        engine.tick(48 * 3600 * 1000);
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed.as_millis() < 250,
+            "48h offline simulation took too long: {elapsed:?}"
+        );
+    }
+
+    #[test]
+    fn balance_14_day_curve_stays_within_target_band() {
+        let mut engine = GameEngine::new(0);
+        let mut now_ms: i64 = 0;
+        let mut day1_techs = 0usize;
+
+        for day in 1..=14 {
+            for _ in 0..8 {
+                engine.apply_command(GameCommand::PulseFocus { active_secs: 60.0 });
+                now_ms += 3_600 * 1000;
+                engine.tick(now_ms);
+                engine.apply_command(GameCommand::HarvestAll {
+                    node_group: "farming".into(),
+                });
+                engine.apply_command(GameCommand::IrrigateAll);
+                engine.apply_command(GameCommand::OpenBottle);
+                for t in engine.progression_panel().tasks {
+                    if t.claimable {
+                        engine.apply_command(GameCommand::ClaimTask { task_id: t.task_id });
+                    }
+                }
+                if engine.farming_panel().can_unlock_more {
+                    engine.apply_command(GameCommand::UnlockPlot);
+                }
+                for s in engine.fishing_panel().spots {
+                    if !s.unlocked {
+                        engine.apply_command(GameCommand::SelectFishingSpot { spot_id: s.id });
+                    }
+                }
+                for tech in engine.progression_panel().techs {
+                    if !tech.unlocked {
+                        engine.apply_command(GameCommand::UnlockTech { tech_id: tech.id });
+                    }
+                }
+            }
+            now_ms += 16 * 3_600 * 1000;
+            engine.tick(now_ms);
+            engine.apply_command(GameCommand::ConsumeOfflineFlux { secs: 1800.0 });
+            if day == 1 {
+                day1_techs = engine.progression_panel().unlocked_tech_count;
+            }
+        }
+
+        let prog = engine.progression_panel();
+        let rate = engine.current_rate_f64();
+        assert!(day1_techs < 24, "Day 1 should not finish all 24 techs: {day1_techs}");
+        assert!(rate.is_finite() && rate >= 500.0 && rate <= 500_000.0, "unexpected Day 14 rate: {rate}");
+        assert!(prog.mastery_global_level >= 5 && prog.mastery_global_level <= 95, "unexpected mastery lv: {}", prog.mastery_global_level);
     }
 
     #[test]

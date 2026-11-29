@@ -244,10 +244,10 @@ pub fn advance_plot(
 
 pub fn next_plot_unlock_cost(current_plot_count: usize) -> u64 {
     if current_plot_count < 3 {
-        return 50;
+        return 150;
     }
-    let exp = (current_plot_count - 3).min(10) as u32;
-    50u64.saturating_mul(2u64.pow(exp))
+    let exp = (current_plot_count - 3).min(8) as u32;
+    150u64.saturating_mul(4u64.pow(exp))
 }
 
 #[cfg(test)]

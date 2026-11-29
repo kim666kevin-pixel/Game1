@@ -76,6 +76,14 @@
       "driveName": "v0.1 垂直切片研发方案与排期计划",
       "mimeType": "application/vnd.google-apps.document",
       "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/CHANGELOG_v0.1.md",
+      "fileId": "1vB5vWJeUaA5Ba1jfpZC_5gUAMPT8QBDrQiDxjcTfbXg",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "Game1 v0.1 发布说明与验收报告",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
     }
   ]
 }

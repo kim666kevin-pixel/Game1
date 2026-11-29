@@ -4,6 +4,8 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::RngCore;
 use serde::{Deserialize, Serialize};
 
+use crate::bignum::softcap;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FishingSpotDef {
     pub id: String,
@@ -80,32 +82,32 @@ pub struct FishingPanelDto {
 
 pub fn default_spots() -> Vec<FishingSpotDef> {
     vec![
-        FishingSpotDef { id: "creek".into(), name: "浅滩小溪".into(), unlock_cost: 0, cast_secs: 25.0, asset_key: "fishing/spot_creek".into() },
-        FishingSpotDef { id: "reed_pond".into(), name: "芦苇浅塘".into(), unlock_cost: 400, cast_secs: 35.0, asset_key: "fishing/spot_reed_pond".into() },
-        FishingSpotDef { id: "deep_pool".into(), name: "柳荫深潭".into(), unlock_cost: 2500, cast_secs: 50.0, asset_key: "fishing/spot_deep_pool".into() },
+        FishingSpotDef { id: "creek".into(), name: "浅滩小溪".into(), unlock_cost: 0, cast_secs: 45.0, asset_key: "fishing/spot_creek".into() },
+        FishingSpotDef { id: "reed_pond".into(), name: "芦苇浅塘".into(), unlock_cost: 12_000, cast_secs: 75.0, asset_key: "fishing/spot_reed_pond".into() },
+        FishingSpotDef { id: "deep_pool".into(), name: "柳荫深潭".into(), unlock_cost: 250_000, cast_secs: 120.0, asset_key: "fishing/spot_deep_pool".into() },
     ]
 }
 
 pub fn default_fish() -> Vec<FishDef> {
     vec![
-        FishDef { id: "crucian".into(), name: "鲫鱼".into(), spot_id: "creek".into(), weight: 35, value: 8.0, is_bottle: false, asset_key: "fishing/fish_crucian".into() },
-        FishDef { id: "chub".into(), name: "溪哥".into(), spot_id: "creek".into(), weight: 30, value: 10.0, is_bottle: false, asset_key: "fishing/fish_chub".into() },
-        FishDef { id: "river_shrimp".into(), name: "河虾".into(), spot_id: "creek".into(), weight: 18, value: 14.0, is_bottle: false, asset_key: "fishing/fish_shrimp".into() },
-        FishDef { id: "river_mussel".into(), name: "河蚌".into(), spot_id: "creek".into(), weight: 10, value: 20.0, is_bottle: false, asset_key: "fishing/fish_mussel".into() },
-        FishDef { id: "loach".into(), name: "花泥鳅".into(), spot_id: "creek".into(), weight: 5, value: 28.0, is_bottle: false, asset_key: "fishing/fish_loach".into() },
-        FishDef { id: "creek_bottle".into(), name: "溪流漂流瓶".into(), spot_id: "creek".into(), weight: 2, value: 15.0, is_bottle: true, asset_key: "fishing/curio_bottle".into() },
+        FishDef { id: "crucian".into(), name: "鲫鱼".into(), spot_id: "creek".into(), weight: 35, value: 3.0, is_bottle: false, asset_key: "fishing/fish_crucian".into() },
+        FishDef { id: "chub".into(), name: "溪哥".into(), spot_id: "creek".into(), weight: 30, value: 4.0, is_bottle: false, asset_key: "fishing/fish_chub".into() },
+        FishDef { id: "river_shrimp".into(), name: "河虾".into(), spot_id: "creek".into(), weight: 18, value: 6.0, is_bottle: false, asset_key: "fishing/fish_shrimp".into() },
+        FishDef { id: "river_mussel".into(), name: "河蚌".into(), spot_id: "creek".into(), weight: 10, value: 8.0, is_bottle: false, asset_key: "fishing/fish_mussel".into() },
+        FishDef { id: "loach".into(), name: "花泥鳅".into(), spot_id: "creek".into(), weight: 5, value: 10.0, is_bottle: false, asset_key: "fishing/fish_loach".into() },
+        FishDef { id: "creek_bottle".into(), name: "溪流漂流瓶".into(), spot_id: "creek".into(), weight: 2, value: 8.0, is_bottle: true, asset_key: "fishing/curio_bottle".into() },
 
-        FishDef { id: "carp".into(), name: "鲤鱼".into(), spot_id: "reed_pond".into(), weight: 32, value: 24.0, is_bottle: false, asset_key: "fishing/fish_carp".into() },
-        FishDef { id: "hairy_crab".into(), name: "大闸蟹".into(), spot_id: "reed_pond".into(), weight: 24, value: 36.0, is_bottle: false, asset_key: "fishing/fish_crab".into() },
-        FishDef { id: "pond_snail".into(), name: "田螺".into(), spot_id: "reed_pond".into(), weight: 20, value: 28.0, is_bottle: false, asset_key: "fishing/fish_snail".into() },
-        FishDef { id: "grass_carp".into(), name: "草鱼".into(), spot_id: "reed_pond".into(), weight: 12, value: 45.0, is_bottle: false, asset_key: "fishing/fish_grass_carp".into() },
-        FishDef { id: "old_wood_box".into(), name: "水底旧木箱".into(), spot_id: "reed_pond".into(), weight: 7, value: 85.0, is_bottle: false, asset_key: "fishing/curio_wood_box".into() },
-        FishDef { id: "pond_bottle".into(), name: "芦塘漂流瓶".into(), spot_id: "reed_pond".into(), weight: 5, value: 40.0, is_bottle: true, asset_key: "fishing/curio_bottle".into() },
+        FishDef { id: "carp".into(), name: "鲤鱼".into(), spot_id: "reed_pond".into(), weight: 32, value: 15.0, is_bottle: false, asset_key: "fishing/fish_carp".into() },
+        FishDef { id: "hairy_crab".into(), name: "大闸蟹".into(), spot_id: "reed_pond".into(), weight: 24, value: 25.0, is_bottle: false, asset_key: "fishing/fish_crab".into() },
+        FishDef { id: "pond_snail".into(), name: "田螺".into(), spot_id: "reed_pond".into(), weight: 20, value: 18.0, is_bottle: false, asset_key: "fishing/fish_snail".into() },
+        FishDef { id: "grass_carp".into(), name: "草鱼".into(), spot_id: "reed_pond".into(), weight: 12, value: 32.0, is_bottle: false, asset_key: "fishing/fish_grass_carp".into() },
+        FishDef { id: "old_wood_box".into(), name: "水底旧木箱".into(), spot_id: "reed_pond".into(), weight: 7, value: 55.0, is_bottle: false, asset_key: "fishing/curio_wood_box".into() },
+        FishDef { id: "pond_bottle".into(), name: "芦塘漂流瓶".into(), spot_id: "reed_pond".into(), weight: 5, value: 25.0, is_bottle: true, asset_key: "fishing/curio_bottle".into() },
 
-        FishDef { id: "mandarin_fish".into(), name: "鳜鱼".into(), spot_id: "deep_pool".into(), weight: 30, value: 75.0, is_bottle: false, asset_key: "fishing/fish_mandarin".into() },
-        FishDef { id: "snakehead".into(), name: "黑鱼".into(), spot_id: "deep_pool".into(), weight: 25, value: 90.0, is_bottle: false, asset_key: "fishing/fish_snakehead".into() },
-        FishDef { id: "pearl_mussel".into(), name: "珍珠蚌".into(), spot_id: "deep_pool".into(), weight: 18, value: 140.0, is_bottle: false, asset_key: "fishing/curio_pearl_mussel".into() },
-        FishDef { id: "century_turtle".into(), name: "百年老龟".into(), spot_id: "deep_pool".into(), weight: 12, value: 220.0, is_bottle: false, asset_key: "fishing/curio_turtle".into() },
+        FishDef { id: "mandarin_fish".into(), name: "鳜鱼".into(), spot_id: "deep_pool".into(), weight: 30, value: 80.0, is_bottle: false, asset_key: "fishing/fish_mandarin".into() },
+        FishDef { id: "snakehead".into(), name: "黑鱼".into(), spot_id: "deep_pool".into(), weight: 25, value: 110.0, is_bottle: false, asset_key: "fishing/fish_snakehead".into() },
+        FishDef { id: "pearl_mussel".into(), name: "珍珠蚌".into(), spot_id: "deep_pool".into(), weight: 18, value: 160.0, is_bottle: false, asset_key: "fishing/curio_pearl_mussel".into() },
+        FishDef { id: "century_turtle".into(), name: "百年老龟".into(), spot_id: "deep_pool".into(), weight: 12, value: 240.0, is_bottle: false, asset_key: "fishing/curio_turtle".into() },
         FishDef { id: "jade_stone".into(), name: "天然玉髓石".into(), spot_id: "deep_pool".into(), weight: 8, value: 320.0, is_bottle: false, asset_key: "fishing/curio_jade".into() },
         FishDef { id: "deep_bottle".into(), name: "深潭漂流瓶".into(), spot_id: "deep_pool".into(), weight: 7, value: 120.0, is_bottle: true, asset_key: "fishing/curio_bottle".into() },
     ]
@@ -129,7 +131,8 @@ pub fn advance_fishing(
     }
 
     let focus_bonus = 1.0 + 0.5 * (focus_pct / 100.0);
-    state.cast_progress_secs += dt_secs * speed_mult * focus_bonus;
+    let capped_speed = softcap(speed_mult, 2.5, 0.5);
+    state.cast_progress_secs += dt_secs * capped_speed * focus_bonus;
 
     let mut catches = Vec::new();
     let total_weight: u32 = pool.iter().map(|f| f.weight).sum();

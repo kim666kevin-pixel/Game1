@@ -129,4 +129,30 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn stress_100_atomic_saves_zero_corruption() {
+        let unique = format!(
+            "game1_stress100_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let dir = std::env::temp_dir().join(unique);
+        let store = SaveStore::new(dir.clone());
+
+        for rev in 1..=100u64 {
+            let mut snap = SaveSnapshot::default();
+            snap.revision = rev;
+            store.save_atomic(&snap).expect("save 100x must succeed");
+        }
+
+        fs::write(dir.join(LATEST_FILE), b"power_loss_mid_write").unwrap();
+        let recovered = store.load_best().expect("must recover rev 99");
+        assert_eq!(recovered.revision, 99);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
