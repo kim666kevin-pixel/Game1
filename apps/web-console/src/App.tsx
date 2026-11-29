@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
+import {
+  fetchHudSummary,
+  HudSummary,
+  sendGameCommand,
+  setCaptureExcluded,
+  startL1DragAndSnap,
+} from "./tauriBridge";
 
-interface HudSummary {
-  skin_id: string;
-  season_label: string;
-  rate_display: string;
-  focus_pct: number;
-  pending_count: number;
-  coin_display: string;
-}
+const SKINS = ["ime", "monitor", "ide"] as const;
+type SkinId = (typeof SKINS)[number];
+const OPACITIES = [1.0, 0.85, 0.65] as const;
 
 const DEFAULT_HUD: HudSummary = {
   skin_id: "ime",
@@ -25,9 +27,33 @@ function getRoute(): "l1" | "l2" | "l3" {
   return "l3";
 }
 
+function formatL1Text(hud: HudSummary, skin: SkinId, tickerTick: number): [string, string] {
+  const showPendingHint = hud.pending_count > 0 && tickerTick % 4 === 3;
+  if (skin === "monitor") {
+    return [
+      `CPU ${hud.rate_display} | MEM ${hud.focus_pct}%`,
+      showPendingHint ? `IO(${hud.pending_count})` : `${hud.coin_display}B`,
+    ];
+  }
+  if (skin === "ide") {
+    return [
+      `main* | UTF-8 | ${hud.rate_display}`,
+      showPendingHint ? `Tasks(${hud.pending_count})` : `${hud.focus_pct}%`,
+    ];
+  }
+  return [
+    `拼 | ${hud.season_label} · ${hud.rate_display}`,
+    showPendingHint ? `待收(${hud.pending_count})` : `充能 ${hud.focus_pct}%`,
+  ];
+}
+
 export function App() {
   const [route, setRoute] = useState<"l1" | "l2" | "l3">(getRoute);
-  const [hud] = useState<HudSummary>(DEFAULT_HUD);
+  const [hud, setHud] = useState<HudSummary>(DEFAULT_HUD);
+  const [skin, setSkin] = useState<SkinId>("ime");
+  const [opacityIdx, setOpacityIdx] = useState<number>(0);
+  const [tickerTick, setTickerTick] = useState<number>(0);
+  const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
 
   useEffect(() => {
     const onHashChange = () => setRoute(getRoute());
@@ -35,11 +61,45 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setInterval(async () => {
+      setTickerTick((t) => t + 1);
+      const next = await fetchHudSummary();
+      if (next) setHud(next);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const cycleSkin = async () => {
+    const next = SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length];
+    setSkin(next);
+    await sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: next });
+  };
+
   if (route === "l1") {
+    const [left, right] = formatL1Text(hud, skin, tickerTick);
     return (
-      <div className="l1-bar">
-        <span>拼 | {hud.season_label} · {hud.rate_display}</span>
-        <span>充能 {hud.focus_pct}% · 待收({hud.pending_count})</span>
+      <div
+        className={`l1-bar l1-skin-${skin}`}
+        style={{ opacity: OPACITIES[opacityIdx] }}
+        title="左键拖拽吸附边缘 | 右键切换伪装皮肤 | Alt+点击调节透明度"
+        onMouseDown={(e) => {
+          if (e.button === 0 && !e.altKey) {
+            void startL1DragAndSnap();
+          }
+        }}
+        onClick={(e) => {
+          if (e.altKey) {
+            setOpacityIdx((i) => (i + 1) % OPACITIES.length);
+          }
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          void cycleSkin();
+        }}
+      >
+        <span className="l1-left">{left}</span>
+        <span className="l1-right">{right}</span>
       </div>
     );
   }
@@ -48,22 +108,72 @@ export function App() {
     return (
       <div className="l2-drawer">
         <div className="l2-actions">
-          <button className="btn-plain">[一键收种]</button>
+          <button
+            className="btn-plain"
+            onClick={async () => {
+              const res = await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+              if (res) setHud(res.hud);
+            }}
+          >
+            [一键收种]
+          </button>
           <button className="btn-plain">[补种队列]</button>
           <button className="btn-plain">[专注过载]</button>
           <button className="btn-plain">[溪畔垂钓]</button>
           <button className="btn-plain">[迷你任务]</button>
-          <button className="btn-plain">[切换皮肤]</button>
+          <button className="btn-plain" onClick={() => void cycleSkin()}>
+            [切换皮肤]
+          </button>
         </div>
-        <div>铜钱: {hud.coin_display} | 产率: {hud.rate_display} | 专注: {hud.focus_pct}%</div>
+        <div>
+          铜钱: {hud.coin_display} | 产率: {hud.rate_display} | 专注: {hud.focus_pct}%
+        </div>
       </div>
     );
   }
 
   return (
     <div className="l3-shell">
-      <h2>Ops Telemetry Console (v0.1 Skeleton)</h2>
-      <p>Local-First BI 伪装控制台占位页（#/l1 浮条 · #/l2 抽屉 · #/l3 控制台）</p>
+      <h2>Ops Telemetry Console (v0.1 · V02 Stealth)</h2>
+      <p>Local-First BI 伪装控制台（#/l1 浮条 · #/l2 抽屉 · #/l3 控制台）</p>
+      <div className="l3-toolbar">
+        <label>
+          伪装皮肤：
+          <select
+            value={skin}
+            onChange={(e) => {
+              const val = e.target.value as SkinId;
+              setSkin(val);
+              void sendGameCommand({ cmd: "toggle_disguise_skin", skin_id: val });
+            }}
+          >
+            <option value="ime">输入法浮条 (ime)</option>
+            <option value="monitor">硬件监控条 (monitor)</option>
+            <option value="ide">IDE 状态栏 (ide)</option>
+          </select>
+        </label>
+        <label>
+          透明度：{Math.round(OPACITIES[opacityIdx] * 100)}%{" "}
+          <button
+            className="btn-plain"
+            onClick={() => setOpacityIdx((i) => (i + 1) % OPACITIES.length)}
+          >
+            切换透明度
+          </button>
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={captureExcluded}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setCaptureExcludedState(next);
+              void setCaptureExcluded(next);
+            }}
+          />{" "}
+          防截屏/投屏隐身 (WDA_EXCLUDEFROMCAPTURE)
+        </label>
+      </div>
       <table className="l3-table">
         <thead>
           <tr>

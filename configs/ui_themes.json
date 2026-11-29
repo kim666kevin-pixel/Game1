@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "disguise_skins": [
+    {
+      "id": "ime",
+      "label": "输入法状态条",
+      "badge": "拼",
+      "asset_key": "ui/skin_ime"
+    },
+    {
+      "id": "monitor",
+      "label": "系统硬件监控条",
+      "badge": "CPU",
+      "asset_key": "ui/skin_monitor"
+    },
+    {
+      "id": "ide",
+      "label": "IDE 状态栏",
+      "badge": "main*",
+      "asset_key": "ui/skin_ide"
+    }
+  ],
+  "opacity_presets": [1.0, 0.85, 0.65]
+}

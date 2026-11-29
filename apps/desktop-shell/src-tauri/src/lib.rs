@@ -1,3 +1,5 @@
+mod win32_stealth;
+
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -33,6 +35,22 @@ fn dispatch_command(
     Ok(engine.apply_command(cmd))
 }
 
+#[tauri::command]
+fn set_capture_excluded(app: tauri::AppHandle, excluded: bool) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("l1-bar") {
+        win32_stealth::set_capture_excluded(&win, excluded)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn snap_l1_to_edge(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("l1-bar") {
+        win32_stealth::snap_to_nearest_edge(&win)?;
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let engine = GameEngine::new(current_epoch_ms());
@@ -47,9 +65,18 @@ pub fn run() {
         .manage(EngineState {
             engine: Mutex::new(engine),
         })
-        .invoke_handler(tauri::generate_handler![get_hud_summary, dispatch_command])
-        .setup(|_app| {
-            // V02 will attach Windows WS_EX_NOACTIVATE and WDA_EXCLUDEFROMCAPTURE here.
+        .invoke_handler(tauri::generate_handler![
+            get_hud_summary,
+            dispatch_command,
+            set_capture_excluded,
+            snap_l1_to_edge
+        ])
+        .setup(|app| {
+            if let Some(win) = app.get_webview_window("l1-bar") {
+                let _ = win32_stealth::apply_no_activate_and_toolwindow(&win);
+                let _ = win32_stealth::set_capture_excluded(&win, true);
+                let _ = win32_stealth::position_default_bottom_right(&win);
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -15,13 +15,14 @@
         "label": "l1-bar",
         "title": "IME Status",
         "url": "index.html#/l1",
-        "width": 250,
+        "width": 260,
         "height": 28,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,
         "resizable": false,
-        "skipTaskbar": true
+        "skipTaskbar": true,
+        "focus": false
       }
     ],
     "security": {
@@ -30,6 +31,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ]
   }
 }
