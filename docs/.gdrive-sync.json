@@ -84,6 +84,14 @@
       "driveName": "Game1 v0.1 发布说明与验收报告",
       "mimeType": "application/vnd.google-apps.document",
       "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/CHANGELOG_v0.2.md",
+      "fileId": "1pwCKTiRV-iV7Vr7V1aCadvRFsjq_GgorWjW1rTLdLkg",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "Game1 v0.2 发布说明与验收报告",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
     }
   ]
 }

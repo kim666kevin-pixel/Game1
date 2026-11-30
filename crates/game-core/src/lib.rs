@@ -3351,4 +3351,47 @@ mod tests {
             .any(|i| i.id == "insp_first_harvest" && i.unlocked));
         assert!(engine.apply_command(GameCommand::ClaimAllMilestones).ok);
     }
+
+    #[test]
+    fn v01_minimal_snapshot_migrates_cleanly_to_v02() {
+        let legacy_json = r#"{
+            "schema_version": 1,
+            "revision": 12,
+            "last_tick_ms": 100000,
+            "focus_energy": 45.0,
+            "offline_flux_secs": 300.0,
+            "auto_replant": true,
+            "skin_id": "ime",
+            "unlocked_techs": ["t_farm_1"],
+            "resources": {}
+        }"#;
+        let snap: SaveSnapshot = serde_json::from_str(legacy_json).expect("legacy v0.1 json parses");
+        let mut engine = GameEngine::from_snapshot(snap).expect("legacy snapshot loads");
+        engine.tick(160_000);
+        assert_eq!(engine.tech_panel().unlocked_tech_count, 1);
+        assert_eq!(engine.farming_panel().catalog.len(), 42);
+    }
+
+    #[test]
+    fn all_six_era1_config_files_exist_and_parse() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("configs");
+        let files = [
+            "e1_crops_trees.json",
+            "e1_fishing.json",
+            "e1_foraging_pets.json",
+            "e1_tools_totems_tea.json",
+            "e1_tasks_events.json",
+            "e1_tech_compendium.json",
+        ];
+        for f in files {
+            let text = std::fs::read_to_string(root.join(f))
+                .unwrap_or_else(|e| panic!("missing config {f}: {e}"));
+            let parsed: serde_json::Value =
+                serde_json::from_str(&text).unwrap_or_else(|e| panic!("invalid json {f}: {e}"));
+            assert!(parsed.is_object(), "{f} must be a JSON object");
+        }
+    }
 }

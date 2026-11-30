@@ -33,6 +33,7 @@ fn main() {
                     engine.apply_command(GameCommand::ClaimTask { task_id: t.task_id });
                 }
             }
+            engine.apply_command(GameCommand::ClaimAllMilestones);
             if engine.farming_panel().can_unlock_more {
                 engine.apply_command(GameCommand::UnlockPlot);
             }
@@ -55,25 +56,32 @@ fn main() {
         let hud = engine.hud_summary();
         let plots = engine.farming_panel().plots.len();
         let fish = engine.fishing_panel();
-        let prog = engine.progression_panel();
+        let forage = engine.foraging_panel();
+        let tech = engine.tech_panel();
+        let comp = engine.compendium_endgame_panel().compendium;
 
         println!(
-            "Day {day:02} | rate={} | coins={} | plots={} | techs={}/{} | fish={} | mastery=Lv.{}",
+            "Day {day:02} | rate={} | coins={} | plots={} | techs={}/{} | insp={}/20 | comp={}/{} | fish={} | forage={} | mastery=Lv.{}",
             hud.rate_display,
             hud.coin_display,
             plots,
-            prog.unlocked_tech_count,
-            prog.total_tech_count,
+            tech.unlocked_tech_count,
+            tech.total_tech_count,
+            tech.unlocked_inspirations_count,
+            comp.discovered_total,
+            comp.total_entries,
             fish.total_catches,
-            prog.mastery_global_level
+            forage.total_forages,
+            tech.mastery_global_level
         );
         csv_lines.push(format!(
-            "{day},{},{},{plots},{},{},{}",
+            "{day},{},{},{plots},{},{},{},{}",
             hud.rate_display,
             hud.coin_display,
-            prog.unlocked_tech_count,
+            tech.unlocked_tech_count,
             fish.total_catches,
-            prog.mastery_global_level
+            forage.total_forages,
+            tech.mastery_global_level
         ));
     }
 

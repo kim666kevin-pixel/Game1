@@ -438,6 +438,7 @@ pub fn run() {
 
             let static_dir = resolve_web_dist_dir(app.handle());
             let server_handle = local_server::spawn_local_server(
+                app.handle().clone(),
                 Arc::clone(&engine),
                 Arc::clone(&sensor_mode),
                 saver.clone(),

@@ -7,6 +7,7 @@ use game_core::command::GameCommand;
 use game_core::snapshot::{export_save_code, import_save_code};
 use game_core::GameEngine;
 use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager};
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 use crate::activity::FocusSensorMode;
@@ -90,6 +91,7 @@ fn json_response(status: u16, body: String) -> Response<std::io::Cursor<Vec<u8>>
 }
 
 pub fn spawn_local_server(
+    app_handle: AppHandle,
     engine: Arc<Mutex<GameEngine>>,
     sensor_mode: Arc<Mutex<FocusSensorMode>>,
     saver: AsyncSaveHandle,
@@ -343,8 +345,21 @@ pub fn spawn_local_server(
                 continue;
             }
 
-            let served = resolve_safe_static_path(&static_dir, path_only)
-                .and_then(|p| fs::read(&p).ok().map(|bytes| (p, bytes)));
+            let served = resolve_safe_static_path(&static_dir, path_only).and_then(|p| {
+                if let Ok(bytes) = fs::read(&p) {
+                    return Some((p, bytes));
+                }
+                let clean = path_only.split('?').next().unwrap_or("/");
+                let rel = if clean == "/" {
+                    "index.html"
+                } else {
+                    clean.trim_start_matches('/')
+                };
+                app_handle
+                    .asset_resolver()
+                    .get(rel.to_string())
+                    .map(|asset| (PathBuf::from(rel), asset.bytes.to_vec()))
+            });
             if let Some((file_path, bytes)) = served {
                 let mut resp = Response::from_data(bytes).with_status_code(StatusCode(200));
                 if let Ok(h) = Header::from_bytes("Content-Type", content_type_for(&file_path)) {
