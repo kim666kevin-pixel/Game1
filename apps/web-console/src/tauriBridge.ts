@@ -139,12 +139,27 @@ export interface PlotViewDto {
   intercrop_label: string;
 }
 
+export interface ReclaimViewDto {
+  target_plot_id: number;
+  progress_pct: number;
+  remaining_secs: number;
+}
+
 export interface FarmingPanelDto {
   solar_term: string;
   season: string;
   solar_effect: string;
   unlock_cost: number;
   can_unlock_more: boolean;
+  max_plots: number;
+  irrigation_tier: number;
+  irrigation_label: string;
+  next_irrigation_cost?: number | null;
+  next_irrigation_desc?: string | null;
+  reclaim_active?: ReclaimViewDto | null;
+  reclaim_next_duration_secs?: number | null;
+  reclaim_gate_desc?: string | null;
+  reclaim_gate_met: boolean;
   weather: WeatherViewDto;
   plots: PlotViewDto[];
   catalog: CropCatalogItemDto[];
@@ -430,6 +445,14 @@ export interface ProgressionPanelDto {
 
 export type ItemCategory = "crop" | "fish" | "forage" | "curio";
 
+export interface SeedStockViewDto {
+  crop_id: string;
+  name: string;
+  count: number;
+  buy_cost_per_seed: number;
+  is_perennial: boolean;
+}
+
 export interface InventoryItemViewDto {
   item_id: string;
   name: string;
@@ -439,6 +462,8 @@ export interface InventoryItemViewDto {
   unit_price: number;
   total_value: number;
   locked: boolean;
+  price_mult_pct: number;
+  sluggish: boolean;
 }
 
 export interface InventoryPanelDto {
@@ -448,6 +473,10 @@ export interface InventoryPanelDto {
   upgrade_cost: number;
   auto_sell: boolean;
   total_value_display: string;
+  saturation_active: boolean;
+  sapling_stock: number;
+  sapling_restock_secs: number;
+  seeds: SeedStockViewDto[];
   items: InventoryItemViewDto[];
 }
 
@@ -496,7 +525,9 @@ export type GameCommand =
   | { cmd: "harvest_all"; node_group: string }
   | { cmd: "plant_crop"; plot_id: number; crop_id: string }
   | { cmd: "irrigate_all" }
+  | { cmd: "upgrade_irrigation" }
   | { cmd: "unlock_plot" }
+  | { cmd: "buy_seed"; crop_id: string; qty: number }
   | { cmd: "select_fishing_spot"; spot_id: string }
   | { cmd: "open_bottle" }
   | { cmd: "unlock_tech"; tech_id: string }

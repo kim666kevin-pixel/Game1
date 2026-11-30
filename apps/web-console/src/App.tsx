@@ -120,6 +120,60 @@ function HelpTip({ text }: { text: string }) {
   );
 }
 
+function InPlaceWorkforceBar({
+  nodeId,
+  label,
+  drawer,
+  onDone,
+}: {
+  nodeId: string;
+  label: string;
+  drawer: DrawerQuickDto;
+  onDone: () => Promise<void>;
+}) {
+  const info = drawer.workforce.allocations.find((a) => a.node_id === nodeId);
+  const allocated = info?.allocated ?? 0;
+  const cap = info?.cap ?? 16;
+  const idle = drawer.hud.workforce_idle;
+  return (
+    <span className="inplace-wf-bar">
+      <span>
+        👥 {label}: <strong>{allocated}</strong>/{cap}
+      </span>
+      <button
+        className="btn-plain"
+        disabled={allocated <= 0}
+        onClick={async () => {
+          await sendGameCommand({ cmd: "allocate_workforce", node_id: nodeId, delta: -1 });
+          await onDone();
+        }}
+      >
+        -
+      </button>
+      <button
+        className="btn-plain"
+        disabled={idle <= 0 || allocated >= cap}
+        onClick={async () => {
+          await sendGameCommand({ cmd: "allocate_workforce", node_id: nodeId, delta: 1 });
+          await onDone();
+        }}
+      >
+        +
+      </button>
+      <button
+        className="btn-plain"
+        disabled={idle <= 0 || allocated >= cap}
+        onClick={async () => {
+          await sendGameCommand({ cmd: "fill_workforce", node_id: nodeId });
+          await onDone();
+        }}
+      >
+        满编
+      </button>
+    </span>
+  );
+}
+
 function getRoute(): "l1" | "l2" | "l3" {
   const hash = window.location.hash.split("?")[0].replace(/^#\/?/, "");
   if (hash === "l1") return "l1";
@@ -719,9 +773,16 @@ export function App() {
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
-              农田与节气 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）
-              <HelpTip text="支持 42 种作物与果树。每块地拥有随机微地形与 5 阶土地品阶（荒地→贡田），改造至熟地后可解锁立体套种。" />
+              农田与节气 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）·
+              地块 {farming.plots.length}/{farming.max_plots}
+              <HelpTip text="支持 42 种作物与果树，最高 16 块农田。每块地拥有随机微地形与 5 阶土地品阶（荒地→贡田），改造至熟地后可解锁立体套种。" />
             </strong>
+            <InPlaceWorkforceBar
+              nodeId="farming"
+              label="农田耕作"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
             <button
               className="btn-plain"
               onClick={async () => {
@@ -729,22 +790,65 @@ export function App() {
                 await refreshDrawer();
               }}
             >
-              一键灌溉
+              手动灌溉(+40%)
             </button>
-            <HelpTip text="将所有地块的土壤湿度恢复至 100%，避免因缺水导致作物生长减速。" />
-            {farming.can_unlock_more && (
-              <>
-                <button
-                  className="btn-plain"
-                  onClick={async () => {
-                    await sendGameCommand({ cmd: "unlock_plot" });
-                    await refreshDrawer();
-                  }}
-                >
-                  开垦新地块 ({farming.unlock_cost} 铜钱)
-                </button>
-                <HelpTip text="开垦新的农田地块（上限 9 块），并随机生成向阳坡/低洼湿地/黑钙沃土/砾石滩微地形。" />
-              </>
+            <HelpTip text="免费提水补水 +40%，无人口占用。湿度 <30% 减速 50%，70–100% 提速 +25% 且产量 +10%。" />
+          </div>
+          <div className="l3-toolbar">
+            <span>
+              水利设施：<strong>{farming.irrigation_label}</strong>
+              {farming.next_irrigation_cost != null && (
+                <>
+                  {" "}
+                  <button
+                    className="btn-plain"
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "upgrade_irrigation" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    升级水利 ({farming.next_irrigation_cost} 铜钱)
+                  </button>
+                  <HelpTip text={farming.next_irrigation_desc ?? "四阶水利自动维持农田湿度"} />
+                </>
+              )}
+            </span>
+            {farming.reclaim_active ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <strong>
+                  开垦地块 #{farming.reclaim_active.target_plot_id} 进度{" "}
+                  {farming.reclaim_active.progress_pct}% (剩{" "}
+                  {farming.reclaim_active.remaining_secs}s)
+                </strong>
+                <InPlaceWorkforceBar
+                  nodeId="reclaim"
+                  label="开垦作业"
+                  drawer={drawer}
+                  onDone={refreshDrawer}
+                />
+              </span>
+            ) : (
+              farming.can_unlock_more && (
+                <>
+                  <button
+                    className="btn-plain"
+                    disabled={!farming.reclaim_gate_met}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "unlock_plot" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    开垦第 {farming.plots.length + 1} 块地 ({farming.unlock_cost} 铜钱 ·{" "}
+                    {farming.reclaim_next_duration_secs}s)
+                  </button>
+                  <HelpTip
+                    text={`开垦需派驻人力按耗时推进（2 人合力耗时 ×0.6，中断保留进度）。${farming.reclaim_gate_desc ?? ""}`}
+                  />
+                  {!farming.reclaim_gate_met && farming.reclaim_gate_desc && (
+                    <span className="badge-warn">{farming.reclaim_gate_desc}</span>
+                  )}
+                </>
+              )
             )}
           </div>
           <div className="l3-toolbar">
@@ -931,6 +1035,12 @@ export function App() {
               {fishing.journal_mult_pct}%)
               <HelpTip text="覆盖 7 大钓点与 64 种鱼类奇物。拆开漂流瓶除铜钱与沙漏外，还可收集《荒野手记》残片（每 4 片拼齐 1 章永久全局 +8%）。" />
             </strong>
+            <InPlaceWorkforceBar
+              nodeId="fishing"
+              label="垂钓人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
             <button
               className="btn-plain"
               disabled={fishing.bottle_count === 0}
@@ -1007,6 +1117,11 @@ export function App() {
               {inventory.total_value_display} 铜钱
               <HelpTip text="存放所有已收获的农作物、渔获与奇物。可按分类筛选、单独锁定重要物品防止误售，或开启「入库自动直卖」。" />
             </strong>
+            <span className={inventory.saturation_active ? "badge-warn" : "muted"} style={{ fontSize: 12 }}>
+              {inventory.saturation_active
+                ? "动态物价已开启（同品连卖降价，多品类出售/换节气回暖）"
+                : "新手保护期（100% 原价收购，4 块地或 4 种作物后开启动态物价）"}
+            </span>
             <button
               className="btn-plain btn-primary"
               disabled={inventory.items.every((i) => i.locked || i.quantity === 0)}
@@ -1091,7 +1206,20 @@ export function App() {
                     </td>
                     <td>{item.category_label}</td>
                     <td>{item.quantity}</td>
-                    <td>{item.unit_price}</td>
+                    <td>
+                      {item.unit_price}{" "}
+                      <span
+                        className={
+                          item.sluggish
+                            ? "badge-sluggish"
+                            : item.price_mult_pct < 85
+                              ? "badge-warn"
+                              : "muted"
+                        }
+                      >
+                        ({item.price_mult_pct}%{item.sluggish ? " 滞销" : ""})
+                      </span>
+                    </td>
                     <td>{item.total_value}</td>
                     <td className="action-cell">
                       <button
@@ -1126,6 +1254,34 @@ export function App() {
               )}
             </tbody>
           </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              种子库与集市购种 · 稀有果苗补货 {inventory.sapling_stock}/5 (剩{" "}
+              {inventory.sapling_restock_secs}s)
+              <HelpTip text="小萝卜永久免费兜底（归零自动补 5 颗）。收获时基础 35% 概率留种，也可在此用铜钱直购或从漂流瓶/采集/旅人获得。" />
+            </strong>
+          </div>
+          <div className="seed-grid">
+            {inventory.seeds.slice(0, 18).map((s) => (
+              <div key={s.crop_id} className="seed-chip">
+                <span>
+                  {s.name}：<strong>{s.count}</strong>
+                </span>
+                <button
+                  className="btn-plain"
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "buy_seed", crop_id: s.crop_id, qty: 5 });
+                    await refreshDrawer();
+                  }}
+                >
+                  {s.buy_cost_per_seed === 0
+                    ? "免费领×5"
+                    : `买×5 (${s.buy_cost_per_seed * 5}钱)`}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -1342,6 +1498,12 @@ export function App() {
               {foragingPanel.total_item_count}
               <HelpTip text="后台自动在选定荒野区域采集 54 种山货与草药，暴雨过后的菌菇爆发期采到菌菇产量直接 x3。" />
             </strong>
+            <InPlaceWorkforceBar
+              nodeId="foraging"
+              label="采集人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
           </div>
           <table className="l3-table">
             <thead>

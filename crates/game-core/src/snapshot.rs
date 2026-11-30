@@ -16,7 +16,7 @@ use crate::companions::CompanionsState;
 use crate::ecology::EcologyState;
 use crate::endgame::EndgameState;
 use crate::events::EventsState;
-use crate::farming::PlotState;
+use crate::farming::{PlotState, ReclaimQueueState};
 use crate::fishing::FishingState;
 use crate::foraging::ForagingState;
 use crate::genetics::GeneticsState;
@@ -89,6 +89,9 @@ pub struct SaveSnapshot {
     pub overdrive_secs: f64,
     pub tool_enchant_secs: f64,
     pub breeding_catalyst_active: bool,
+    pub irrigation_tier: u8,
+    pub reclaim_queue: ReclaimQueueState,
+    pub last_solar_index: usize,
 }
 
 impl Default for SaveSnapshot {
@@ -138,6 +141,9 @@ impl Default for SaveSnapshot {
             overdrive_secs: 0.0,
             tool_enchant_secs: 0.0,
             breeding_catalyst_active: false,
+            irrigation_tier: 0,
+            reclaim_queue: ReclaimQueueState::default(),
+            last_solar_index: 0,
         }
     }
 }

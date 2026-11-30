@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::weather::WeatherViewDto;
 
 pub const SOLAR_TERM_DURATION_SECS: f64 = 240.0;
-pub const MAX_PLOTS: usize = 9;
+pub const MAX_PLOTS: usize = 16;
 const MAX_ROTATION_STREAK: u32 = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -235,12 +235,100 @@ pub struct PlotViewDto {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ActiveReclaim {
+    pub target_plot_id: u32,
+    pub elapsed_secs: f64,
+    pub duration_secs: f64,
+}
+
+impl Default for ActiveReclaim {
+    fn default() -> Self {
+        Self {
+            target_plot_id: 4,
+            elapsed_secs: 0.0,
+            duration_secs: 300.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ReclaimQueueState {
+    pub active: Option<ActiveReclaim>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReclaimViewDto {
+    pub target_plot_id: u32,
+    pub progress_pct: u8,
+    pub remaining_secs: u32,
+}
+
+/// Returns `(coin_cost, duration_secs, min_hoe_tier)` for unlocking `target_plot_id` (4..=16).
+pub fn reclaim_plot_spec(target_plot_id: u32) -> (u64, f64, u8) {
+    match target_plot_id {
+        1..=3 => (0, 10.0, 0),
+        4 => (400, 300.0, 0),
+        5 => (1_500, 900.0, 1),
+        6 => (4_000, 1_800.0, 1),
+        7 => (10_000, 3_600.0, 2),
+        8 => (18_000, 4_800.0, 2),
+        9 => (28_000, 6_000.0, 2),
+        10 => (40_000, 7_200.0, 2),
+        11 => (100_000, 10_800.0, 3),
+        12 => (160_000, 14_400.0, 3),
+        13 => (230_000, 18_000.0, 3),
+        14 => (310_000, 21_600.0, 3),
+        15 => (400_000, 25_200.0, 3),
+        _ => (500_000, 28_800.0, 3),
+    }
+}
+
+pub fn irrigation_tier_label(tier: u8) -> &'static str {
+    match tier {
+        0 => "手动提水",
+        1 => "水井挑水",
+        2 => "自流沟渠",
+        _ => "木制水车",
+    }
+}
+
+/// Returns `(coin_cost, min_plots_required, desc)` for upgrading irrigation from `current_tier`.
+pub fn irrigation_upgrade_spec(current_tier: u8) -> Option<(u64, usize, &'static str)> {
+    match current_tier {
+        0 => Some((600, 3, "水井挑水：在岗农田效率 ×0.85，自动维持湿度 ≥65%")),
+        1 => Some((3_500, 4, "自流沟渠：不占人口，恒定湿度 ≥75% 且干旱蒸发减半")),
+        2 => Some((18_000, 6, "木制水车：不占人口，永久锁 95% 湿度且免疫普通干旱")),
+        _ => None,
+    }
+}
+
+pub fn apply_irrigation_tier_to_plot(plot: &mut PlotState, irrigation_tier: u8) {
+    match irrigation_tier {
+        1 => plot.moisture = plot.moisture.max(65.0),
+        2 => plot.moisture = plot.moisture.max(75.0),
+        3 => plot.moisture = plot.moisture.max(95.0),
+        _ => {}
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FarmingPanelDto {
     pub solar_term: String,
     pub season: String,
     pub solar_effect: String,
     pub unlock_cost: u64,
     pub can_unlock_more: bool,
+    pub max_plots: usize,
+    pub irrigation_tier: u8,
+    pub irrigation_label: String,
+    pub next_irrigation_cost: Option<u64>,
+    pub next_irrigation_desc: Option<String>,
+    pub reclaim_active: Option<ReclaimViewDto>,
+    pub reclaim_next_duration_secs: Option<u32>,
+    pub reclaim_gate_desc: Option<String>,
+    pub reclaim_gate_met: bool,
     pub weather: WeatherViewDto,
     pub plots: Vec<PlotViewDto>,
     pub catalog: Vec<CropCatalogItemDto>,
@@ -472,7 +560,13 @@ pub fn advance_plot(
     };
 
     let fertility_mult = 0.5 + 0.5 * (plot.fertility / 100.0);
-    let moisture_mult = 0.5 + 0.5 * (plot.moisture / 100.0);
+    let moisture_mult = if plot.moisture < 30.0 {
+        0.50
+    } else if plot.moisture < 70.0 {
+        1.0
+    } else {
+        1.25
+    };
     let ph_deviation = (plot.ph - 6.8).abs();
     let ph_mult = if ph_deviation <= 0.7 {
         1.0
@@ -526,11 +620,8 @@ pub fn advance_plot(
 }
 
 pub fn next_plot_unlock_cost(current_plot_count: usize) -> u64 {
-    if current_plot_count < 3 {
-        return 150;
-    }
-    let exp = (current_plot_count - 3).min(8) as u32;
-    150u64.saturating_mul(4u64.pow(exp))
+    let target_id = (current_plot_count + 1) as u32;
+    reclaim_plot_spec(target_id).0
 }
 
 #[cfg(test)]
@@ -591,5 +682,19 @@ mod tests {
         let mut plot = starter_plots()[0].clone();
         advance_plot(&mut plot, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 30.0);
         assert!(plot.ready_count >= 1);
+    }
+
+    #[test]
+    fn reclaim_specs_and_irrigation_tiers_cover_16_plots() {
+        assert_eq!(MAX_PLOTS, 16);
+        let (c4, d4, t4) = reclaim_plot_spec(4);
+        assert_eq!((c4, d4, t4), (400, 300.0, 0));
+        let (c16, d16, t16) = reclaim_plot_spec(16);
+        assert_eq!((c16, d16, t16), (500_000, 28_800.0, 3));
+
+        let mut p = starter_plots()[0].clone();
+        p.moisture = 20.0;
+        apply_irrigation_tier_to_plot(&mut p, 3);
+        assert!(p.moisture >= 95.0);
     }
 }
