@@ -137,6 +137,7 @@ export interface PlotViewDto {
   upgrade_cost?: number | null;
   intercrop: string;
   intercrop_label: string;
+  tended: boolean;
 }
 
 export interface ReclaimViewDto {
@@ -163,6 +164,9 @@ export interface FarmingPanelDto {
   weather: WeatherViewDto;
   plots: PlotViewDto[];
   catalog: CropCatalogItemDto[];
+  tended_plots_count: number;
+  tend_capacity: number;
+  auto_harvest_secs_per_plot: number;
 }
 
 export interface InsectViewDto {

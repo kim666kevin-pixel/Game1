@@ -205,6 +205,7 @@ pub struct GameEngine {
     reclaim_queue: ReclaimQueueState,
     last_solar_index: usize,
     compendium_state: CompendiumState,
+    farm_auto_harvest_accum_secs: f64,
 }
 
 impl GameEngine {
@@ -328,6 +329,7 @@ impl GameEngine {
             reclaim_queue: snap.reclaim_queue,
             last_solar_index: snap.last_solar_index,
             compendium_state: snap.compendium_state,
+            farm_auto_harvest_accum_secs: 0.0,
         })
     }
 
@@ -815,7 +817,8 @@ impl GameEngine {
             (WeatherKind::Drought, 3) => 0.0,
             _ => weather_moisture_delta,
         };
-        for plot in &mut self.plots {
+        let tend_cap = self.farm_tend_capacity();
+        for (idx, plot) in self.plots.iter_mut().enumerate() {
             if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
                 advance_plot(
                     plot,
@@ -826,9 +829,32 @@ impl GameEngine {
                     eff_weather_moisture,
                     weather_fertility_delta,
                     dt_secs,
+                    idx < tend_cap,
                 );
                 apply_irrigation_tier_to_plot(plot, self.irrigation_tier);
             }
+        }
+        if tend_cap > 0 {
+            let secs_per_plot = self.auto_harvest_secs_per_plot();
+            self.farm_auto_harvest_accum_secs += dt_secs;
+            while self.farm_auto_harvest_accum_secs >= secs_per_plot {
+                let ready_plot_id = self
+                    .plots
+                    .iter()
+                    .take(tend_cap)
+                    .find(|p| p.ready_count > 0)
+                    .map(|p| p.plot_id);
+                if let Some(pid) = ready_plot_id {
+                    self.farm_auto_harvest_accum_secs -= secs_per_plot;
+                    let _ = self.harvest_plots_internal(Some(pid), &format!("自动收割#{pid}"), false);
+                } else {
+                    self.farm_auto_harvest_accum_secs =
+                        self.farm_auto_harvest_accum_secs.min(secs_per_plot);
+                    break;
+                }
+            }
+        } else {
+            self.farm_auto_harvest_accum_secs = 0.0;
         }
 
         if let Some(mut reclaim) = self.reclaim_queue.active.take() {
@@ -1243,7 +1269,59 @@ impl GameEngine {
         });
     }
 
+    fn plots_per_farm_worker(&self) -> usize {
+        if self.unlocked_techs.len() >= 4 {
+            4
+        } else {
+            2
+        }
+    }
+
+    fn farm_tend_capacity(&self) -> usize {
+        if self.endgame.farm_manager_enabled {
+            MAX_PLOTS
+        } else {
+            (self.workforce.allocated_on("farming") as usize) * self.plots_per_farm_worker()
+        }
+    }
+
+    fn sickle_harvest_secs(&self) -> f64 {
+        let tier = self
+            .tools
+            .tools
+            .iter()
+            .find(|t| t.id == "sickle")
+            .map(|t| t.tier)
+            .unwrap_or(0);
+        match tier {
+            0 => 3.0,
+            1 => 2.2,
+            2 => 1.5,
+            3 => 1.0,
+            _ => 0.5,
+        }
+    }
+
+    fn auto_harvest_secs_per_plot(&self) -> f64 {
+        let workers = self.workforce.allocated_on("farming");
+        let coop = if workers > 0 {
+            WorkforcePool::coop_speed_multiplier(workers)
+        } else {
+            1.0
+        };
+        (self.sickle_harvest_secs() / coop).max(0.25)
+    }
+
     fn harvest_plots(&mut self, only_plot_id: Option<u32>, node_group: &str) -> (bool, String) {
+        self.harvest_plots_internal(only_plot_id, node_group, true)
+    }
+
+    fn harvest_plots_internal(
+        &mut self,
+        only_plot_id: Option<u32>,
+        node_group: &str,
+        emit_event: bool,
+    ) -> (bool, String) {
         if let Some(pid) = only_plot_id {
             if !self.plots.iter().any(|p| p.plot_id == pid) {
                 return (false, format!("未找到地块 #{pid}"));
@@ -1413,7 +1491,9 @@ impl GameEngine {
                 BigNumber::from_f64(overflow_coins).format_short()
             )
         };
-        self.push_event(msg.clone(), Some("fx_harvest"));
+        if emit_event {
+            self.push_event(msg.clone(), Some("fx_harvest"));
+        }
         (true, msg)
     }
 
@@ -3367,10 +3447,12 @@ impl GameEngine {
 
     pub fn farming_panel(&self) -> FarmingPanelDto {
         let term = current_solar_term(self.world_time_secs, &self.solar_terms);
-        let plots = self
+        let tend_cap = self.farm_tend_capacity();
+        let plots: Vec<PlotViewDto> = self
             .plots
             .iter()
-            .map(|p| {
+            .enumerate()
+            .map(|(idx, p)| {
                 let crop = find_crop(&self.crops, &p.crop_id);
                 let (crop_name, category, grow_secs) = crop
                     .map(|c| (c.name.clone(), c.category, c.grow_secs))
@@ -3396,6 +3478,7 @@ impl GameEngine {
                     upgrade_cost: land_tier_upgrade_cost(p.land_tier),
                     intercrop: p.intercrop,
                     intercrop_label: p.intercrop.label().to_string(),
+                    tended: idx < tend_cap,
                 }
             })
             .collect();
@@ -3446,6 +3529,9 @@ impl GameEngine {
             reclaim_gate_desc: can_more.then(|| reclaim_gate.describe()),
             reclaim_gate_met,
             weather: self.weather.to_view(),
+            tended_plots_count: tend_cap.min(plots.len()),
+            tend_capacity: tend_cap,
+            auto_harvest_secs_per_plot: (self.auto_harvest_secs_per_plot() * 100.0).round() / 100.0,
             plots,
             catalog,
         }
@@ -4274,9 +4360,14 @@ mod tests {
             node_id: "fishing".into(),
         });
         engine.apply_command(GameCommand::FillWorkforce {
-            node_id: "fishing".into(),
+            node_id: "farming".into(),
         });
         engine.tick(300_000);
+        engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
+        engine.tick(600_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -4304,9 +4395,14 @@ mod tests {
         );
 
         engine.apply_command(GameCommand::FillWorkforce {
-            node_id: "fishing".into(),
+            node_id: "farming".into(),
         });
         engine.tick(300_000);
+        engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
+        engine.tick(600_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -4361,6 +4457,10 @@ mod tests {
 
         for day in 1..=14 {
             for _ in 0..8 {
+                engine.apply_command(GameCommand::UpgradeHousing);
+                engine.apply_command(GameCommand::FillWorkforce {
+                    node_id: "farming".into(),
+                });
                 engine.apply_command(GameCommand::PulseFocus { active_secs: 60.0 });
                 now_ms += 3_600 * 1000;
                 engine.tick(now_ms);
@@ -4426,6 +4526,9 @@ mod tests {
         assert_eq!(engine.farming_panel().catalog.len(), 42);
         assert_eq!(engine.ecology_panel().total_count, 40);
 
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "farming".into(),
+        });
         engine.tick(1_200_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
@@ -4469,6 +4572,11 @@ mod tests {
         assert_eq!(engine.companions_panel().companions.len(), 3);
 
         engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "farming".into(),
+        });
+        engine.tick(600_000);
+        engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+        engine.apply_command(GameCommand::FillWorkforce {
             node_id: "foraging".into(),
         });
         engine.tick(1_200_000);
@@ -4504,11 +4612,18 @@ mod tests {
         assert_eq!(craft0.totem_grid.totems.len(), 12);
         assert_eq!(craft0.tea.teas.len(), 16);
 
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "farming".into(),
+        });
         engine.tick(3_600_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
         engine.apply_command(GameCommand::SellAll { category: None });
+        engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "forging".into(),
+        });
 
         assert!(engine
             .apply_command(GameCommand::UpgradeTool {
@@ -4623,9 +4738,14 @@ mod tests {
         assert_eq!(engine.compendium_endgame_panel().compendium.total_entries, 264);
 
         engine.apply_command(GameCommand::FillWorkforce {
-            node_id: "fishing".into(),
+            node_id: "farming".into(),
         });
         engine.tick(300_000);
+        engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
+        engine.tick(600_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -4928,5 +5048,43 @@ mod tests {
             .next_unlock_hint
             .as_deref()
             .is_some_and(|h| h.contains("农学科技")));
+    }
+
+    #[test]
+    fn farming_workforce_tending_and_auto_harvest_work() {
+        let mut engine = GameEngine::new(0);
+        // 0 workers on farming: plots grow 1 cycle and stop at ready_count == 1 waiting for manual harvest.
+        engine.tick(300_000);
+        let f0 = engine.farming_panel();
+        assert_eq!(f0.tend_capacity, 0);
+        assert_eq!(f0.tended_plots_count, 0);
+        for p in &f0.plots {
+            assert_eq!(p.ready_count, 1);
+            assert_eq!(p.progress_pct, 0);
+            assert!(!p.tended);
+        }
+
+        // Manual harvest works instantly with 0 workers and resets only plot #1.
+        assert!(engine.apply_command(GameCommand::HarvestPlot { plot_id: 1 }).ok);
+        assert_eq!(engine.farming_panel().plots[0].ready_count, 0);
+        assert_eq!(engine.farming_panel().plots[1].ready_count, 1);
+
+        // Allocate 1 worker to farming -> tends 2 plots (#1 & #2) and auto-harvests them over time.
+        assert!(engine
+            .apply_command(GameCommand::AllocateWorkforce {
+                node_id: "farming".into(),
+                delta: 1,
+            })
+            .ok);
+        let f1 = engine.farming_panel();
+        assert_eq!(f1.tend_capacity, 2);
+        assert_eq!(f1.tended_plots_count, 2);
+        assert!(f1.plots[0].tended && f1.plots[1].tended && !f1.plots[2].tended);
+
+        let used_before = engine.inventory_panel().used_count;
+        engine.tick(480_000);
+        assert!(engine.inventory_panel().used_count > used_before);
+        // Plot #3 remains untended and capped at ready_count == 1.
+        assert_eq!(engine.farming_panel().plots[2].ready_count, 1);
     }
 }

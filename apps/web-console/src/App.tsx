@@ -853,6 +853,13 @@ export function App() {
               drawer={drawer}
               onDone={refreshDrawer}
             />
+            <span className="muted" style={{ fontSize: 11 }}>
+              照料 {farming.tended_plots_count}/{farming.plots.length} 块 · 自动收割{" "}
+              {farming.tend_capacity > 0
+                ? `${farming.auto_harvest_secs_per_plot.toFixed(1)}s/块`
+                : "无人（熟后停产待手收）"}
+            </span>
+            <HelpTip text="每名农田人口初期照料 2 块地（4 项科技后 4 块/人，农田管家托管全田），按 3.0s→0.5s/块（随镰刀升阶缩短）自动收割续种。无人照料的地块成熟 1 轮后暂停，需手动点击收获。" />
             <button
               className="btn-plain"
               onClick={async () => {
@@ -1016,6 +1023,9 @@ export function App() {
                     <td>
                       <div>
                         <strong>#{p.plot_id}</strong> · {p.land_tier_label}
+                        <span className="muted" style={{ fontSize: 10, marginLeft: 4 }}>
+                          {p.tended ? "· 专人照料" : "· 待手收"}
+                        </span>
                         {p.upgrade_cost != null && (
                           <button
                             className="btn-plain"

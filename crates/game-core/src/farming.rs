@@ -232,6 +232,7 @@ pub struct PlotViewDto {
     pub upgrade_cost: Option<u64>,
     pub intercrop: IntercropKind,
     pub intercrop_label: String,
+    pub tended: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -332,6 +333,9 @@ pub struct FarmingPanelDto {
     pub weather: WeatherViewDto,
     pub plots: Vec<PlotViewDto>,
     pub catalog: Vec<CropCatalogItemDto>,
+    pub tended_plots_count: usize,
+    pub tend_capacity: usize,
+    pub auto_harvest_secs_per_plot: f64,
 }
 
 /// Complete 42 Era 1 crops & perennial trees across 7 categories.
@@ -524,6 +528,7 @@ pub fn advance_plot(
     weather_moisture_delta: f64,
     weather_fertility_delta: f64,
     dt_secs: f64,
+    tended: bool,
 ) {
     if term.name == "谷雨" || term.name == "雨水" {
         plot.moisture = (plot.moisture + 0.3 * dt_secs).min(100.0);
@@ -590,6 +595,11 @@ pub fn advance_plot(
         1.0
     };
 
+    if !tended && plot.ready_count >= 1 {
+        plot.progress_secs = 0.0;
+        return;
+    }
+
     let effective_dt = dt_secs
         * speed_mult
         * weather_speed_mult
@@ -615,6 +625,11 @@ pub fn advance_plot(
             plot.fertility = (plot.fertility - 6.0).max(20.0);
             plot.microbe = (plot.microbe - 2.0).max(15.0);
             plot.ph = (plot.ph - 0.04).max(4.8);
+        }
+        if !tended {
+            plot.ready_count = 1;
+            plot.progress_secs = 0.0;
+            break;
         }
     }
 }
@@ -657,7 +672,7 @@ mod tests {
         switch_plot_crop(&mut plot, soybean);
         assert_eq!(plot.rotation_streak, 2);
 
-        advance_plot(&mut plot, soybean, &terms[0], 1.0, 1.0, 0.0, 0.0, 60.0);
+        advance_plot(&mut plot, soybean, &terms[0], 1.0, 1.0, 0.0, 0.0, 60.0, true);
         assert!(plot.ready_count >= 1);
         assert!(plot.fertility > 50.0);
     }
@@ -680,8 +695,14 @@ mod tests {
         let terms = default_solar_terms();
         let radish = find_crop(&crops, "radish").unwrap();
         let mut plot = starter_plots()[0].clone();
-        advance_plot(&mut plot, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 30.0);
+        advance_plot(&mut plot, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 30.0, true);
         assert!(plot.ready_count >= 1);
+
+        // Untended plot caps at ready_count == 1 waiting for manual harvest.
+        let mut untended = starter_plots()[0].clone();
+        advance_plot(&mut untended, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 120.0, false);
+        assert_eq!(untended.ready_count, 1);
+        assert_eq!(untended.progress_secs, 0.0);
     }
 
     #[test]
