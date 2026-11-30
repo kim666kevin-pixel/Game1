@@ -30,22 +30,27 @@ fn main() {
             engine.apply_command(GameCommand::IrrigateAll);
             engine.apply_command(GameCommand::OpenBottle);
 
-            // Housing & Workforce allocation
+            // Housing & Workforce allocation: prioritize reclaim when unlocking plots, keep 1+ on fishing/foraging
             engine.apply_command(GameCommand::UpgradeHousing);
-            engine.apply_command(GameCommand::FillWorkforce {
-                node_id: "reclaim".into(),
+            if engine.farming_panel().plots.len() < 12 {
+                engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+                engine.apply_command(GameCommand::FillWorkforce {
+                    node_id: "reclaim".into(),
+                });
+            }
+            engine.apply_command(GameCommand::AllocateWorkforce {
+                node_id: "fishing".into(),
+                delta: 1,
+            });
+            engine.apply_command(GameCommand::AllocateWorkforce {
+                node_id: "foraging".into(),
+                delta: 1,
             });
             engine.apply_command(GameCommand::FillWorkforce {
                 node_id: "forging".into(),
             });
             engine.apply_command(GameCommand::FillWorkforce {
                 node_id: "farming".into(),
-            });
-            engine.apply_command(GameCommand::FillWorkforce {
-                node_id: "fishing".into(),
-            });
-            engine.apply_command(GameCommand::FillWorkforce {
-                node_id: "foraging".into(),
             });
 
             // Upgrade tools (hoe first for plot reclaim), irrigation & plots

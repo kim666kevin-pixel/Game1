@@ -24,14 +24,16 @@ import {
   FocusSensorMode,
   ForagingPanelDto,
   GameCommand,
+  getL1Position,
   hideL2Drawer,
   HudSummary,
   InventoryPanelDto,
+  moveL1To,
   openL3Console,
   sendGameCommand,
   setCaptureExcluded,
   setSensorMode,
-  startL1DragAndSnap,
+  snapL1ToEdge,
   TasksPanelDto,
   TechPanelDto,
   toggleL2Drawer,
@@ -87,6 +89,7 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
     { id: "sell_warehouse", label: "出售仓库", badge: null, enabled: false },
   ],
   next_unlock_hint: "完成首次收获解锁「领取任务」",
+  unlocked_tabs: ["farming", "inventory"],
   workforce: {
     pool_id: "era1_labor",
     display_name: "垦荒人力",
@@ -256,8 +259,14 @@ export function App() {
   >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const didDragRef = useRef<boolean>(false);
+  const dragRef = useRef<{
+    pointerId: number;
+    startScreenX: number;
+    startScreenY: number;
+    winX: number | null;
+    winY: number | null;
+    didDrag: boolean;
+  } | null>(null);
 
   const refreshDrawer = useCallback(async () => {
     const next = await fetchDrawerQuick();
@@ -357,28 +366,65 @@ export function App() {
         className="l1-bar"
         style={{ opacity: OPACITIES[opacityIdx] }}
         title="单击展开快捷操作栏 | 双击打开游戏控制台 | 拖拽吸附边缘 | Alt+单击调节透明度"
-        onMouseDown={(e) => {
+        onPointerDown={(e) => {
           if (e.button === 0 && !e.altKey) {
-            dragStartRef.current = { x: e.clientX, y: e.clientY };
-            didDragRef.current = false;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const state = {
+              pointerId: e.pointerId,
+              startScreenX: e.screenX,
+              startScreenY: e.screenY,
+              winX: null as number | null,
+              winY: null as number | null,
+              didDrag: false,
+            };
+            dragRef.current = state;
+            void getL1Position().then((pos) => {
+              if (pos && dragRef.current === state) {
+                state.winX = pos[0];
+                state.winY = pos[1];
+              }
+            });
           }
         }}
-        onMouseMove={(e) => {
-          if (dragStartRef.current && !didDragRef.current) {
-            const dx = Math.abs(e.clientX - dragStartRef.current.x);
-            const dy = Math.abs(e.clientY - dragStartRef.current.y);
-            if (dx > 4 || dy > 4) {
-              didDragRef.current = true;
-              dragStartRef.current = null;
-              void startL1DragAndSnap();
-            }
+        onPointerMove={(e) => {
+          const st = dragRef.current;
+          if (!st || st.pointerId !== e.pointerId) return;
+          const dx = e.screenX - st.startScreenX;
+          const dy = e.screenY - st.startScreenY;
+          if (!st.didDrag && Math.hypot(dx, dy) > 4) {
+            st.didDrag = true;
+          }
+          if (st.didDrag && st.winX != null && st.winY != null) {
+            const dpr = window.devicePixelRatio || 1;
+            const nx = Math.round(st.winX + dx * dpr);
+            const ny = Math.round(st.winY + dy * dpr);
+            void moveL1To(nx, ny);
           }
         }}
-        onMouseUp={(e) => {
-          if (e.button === 0 && dragStartRef.current && !didDragRef.current && !e.altKey) {
+        onPointerUp={(e) => {
+          const st = dragRef.current;
+          if (!st || st.pointerId !== e.pointerId) return;
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+          dragRef.current = null;
+          if (st.didDrag) {
+            void snapL1ToEdge();
+          } else if (e.button === 0 && !e.altKey) {
             void toggleL2Drawer();
           }
-          dragStartRef.current = null;
+        }}
+        onPointerCancel={(e) => {
+          const st = dragRef.current;
+          if (st && st.pointerId === e.pointerId) {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+            dragRef.current = null;
+            if (st.didDrag) {
+              void snapL1ToEdge();
+            }
+          }
         }}
         onDoubleClick={() => void openL3Console()}
         onClick={(e) => {
@@ -445,6 +491,13 @@ export function App() {
         </div>
       </div>
     );
+  }
+
+  const unlockedTabs = drawer.unlocked_tabs?.length ? drawer.unlocked_tabs : ["farming", "inventory"];
+  const activeTab = unlockedTabs.includes(l3Tab) ? l3Tab : "farming";
+  const seedCountMap: Record<string, number> = {};
+  for (const s of inventory?.seeds ?? []) {
+    seedCountMap[s.crop_id] = s.count;
   }
 
   const filteredItems =
@@ -705,65 +758,88 @@ export function App() {
       </div>
 
       <div className="l3-tabs">
-        <button
-          className={`btn-tab ${l3Tab === "farming" ? "active" : ""}`}
-          onClick={() => setL3Tab("farming")}
-        >
-          01 农田与节气
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "fishing" ? "active" : ""}`}
-          onClick={() => setL3Tab("fishing")}
-        >
-          02 溪畔垂钓
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "foraging" ? "active" : ""}`}
-          onClick={() => setL3Tab("foraging")}
-        >
-          03 荒野采集与伴侣
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "inventory" ? "active" : ""}`}
-          onClick={() => setL3Tab("inventory")}
-        >
-          04 背包集市与物价 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "craft" ? "active" : ""}`}
-          onClick={() => setL3Tab("craft")}
-        >
-          05 工具晒茶与生态 ({drawer.hud.insects_discovered}/40)
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "tasks" ? "active" : ""}`}
-          onClick={() => setL3Tab("tasks")}
-        >
-          06 任务旅人与竞猜
-          {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
-          {drawer.hud.has_traveler ? " (!)" : ""}
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "wonder" ? "active" : ""}`}
-          onClick={() => setL3Tab("wonder")}
-        >
-          07 育种嫁接与盆景
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "tech" ? "active" : ""}`}
-          onClick={() => setL3Tab("tech")}
-        >
-          08 农学科技
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "compendium" ? "active" : ""}`}
-          onClick={() => setL3Tab("compendium")}
-        >
-          09 线索图鉴与丰收祭
-        </button>
+        {unlockedTabs.includes("farming") && (
+          <button
+            className={`btn-tab ${activeTab === "farming" ? "active" : ""}`}
+            onClick={() => setL3Tab("farming")}
+          >
+            01 农田与节气
+          </button>
+        )}
+        {unlockedTabs.includes("fishing") && (
+          <button
+            className={`btn-tab ${activeTab === "fishing" ? "active" : ""}`}
+            onClick={() => setL3Tab("fishing")}
+          >
+            02 溪畔垂钓
+          </button>
+        )}
+        {unlockedTabs.includes("foraging") && (
+          <button
+            className={`btn-tab ${activeTab === "foraging" ? "active" : ""}`}
+            onClick={() => setL3Tab("foraging")}
+          >
+            03 荒野采集与伴侣
+          </button>
+        )}
+        {unlockedTabs.includes("inventory") && (
+          <button
+            className={`btn-tab ${activeTab === "inventory" ? "active" : ""}`}
+            onClick={() => setL3Tab("inventory")}
+          >
+            04 背包集市与物价 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
+          </button>
+        )}
+        {unlockedTabs.includes("craft") && (
+          <button
+            className={`btn-tab ${activeTab === "craft" ? "active" : ""}`}
+            onClick={() => setL3Tab("craft")}
+          >
+            05 工具晒茶与生态 ({drawer.hud.insects_discovered}/40)
+          </button>
+        )}
+        {unlockedTabs.includes("tasks") && (
+          <button
+            className={`btn-tab ${activeTab === "tasks" ? "active" : ""}`}
+            onClick={() => setL3Tab("tasks")}
+          >
+            06 任务旅人与竞猜
+            {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
+            {drawer.hud.has_traveler ? " (!)" : ""}
+          </button>
+        )}
+        {unlockedTabs.includes("wonder") && (
+          <button
+            className={`btn-tab ${activeTab === "wonder" ? "active" : ""}`}
+            onClick={() => setL3Tab("wonder")}
+          >
+            07 育种嫁接与盆景
+          </button>
+        )}
+        {unlockedTabs.includes("tech") && (
+          <button
+            className={`btn-tab ${activeTab === "tech" ? "active" : ""}`}
+            onClick={() => setL3Tab("tech")}
+          >
+            08 农学科技
+          </button>
+        )}
+        {unlockedTabs.includes("compendium") && (
+          <button
+            className={`btn-tab ${activeTab === "compendium" ? "active" : ""}`}
+            onClick={() => setL3Tab("compendium")}
+          >
+            09 线索图鉴与丰收祭
+          </button>
+        )}
+        {drawer.next_unlock_hint && (
+          <span className="muted" style={{ fontSize: 11, alignSelf: "center", marginLeft: 6 }}>
+            🔒 下项解锁：{drawer.next_unlock_hint}
+          </span>
+        )}
       </div>
 
-      {l3Tab === "farming" && farming && (
+      {activeTab === "farming" && farming && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -892,8 +968,23 @@ export function App() {
                   地块 / 微地形{" "}
                   <HelpTip text="每块地自带永久微地形词条与土地品阶（荒地→熟地→良田→沃土→贡田），升阶可永久提高该地块产速并解锁立体套种。" />
                 </th>
-                <th>当前作物 (42种)</th>
-                <th>进度 / 待收</th>
+                <th>
+                  当前作物{" "}
+                  <HelpTip text="仅显示当前拥有种子或正在种植的作物；前往「背包集市与物价」购买更多种子，或通过收获/垂钓/采集获取新作物种子。" />
+                </th>
+                <th>
+                  进度 / 待收{" "}
+                  <button
+                    className="btn-plain btn-primary"
+                    style={{ marginLeft: 4, padding: "2px 6px" }}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    一键收获
+                  </button>
+                </th>
                 <th>
                   四维土壤 (肥/湿/pH/菌){" "}
                   <HelpTip text="肥力、湿度、酸碱度 pH(6.0~7.5 最佳)、微生物活性共同影响产速。点击「绿肥」可快速恢复微生物与 pH 平衡。" />
@@ -910,7 +1001,10 @@ export function App() {
             </thead>
             <tbody>
               {farming.plots.map((p) => {
-                const groupedCrops = farming.catalog.reduce<Record<string, typeof farming.catalog>>(
+                const plantableCatalog = farming.catalog.filter(
+                  (c) => (seedCountMap[c.id] ?? 0) > 0 || c.id === p.crop_id,
+                );
+                const groupedCrops = plantableCatalog.reduce<Record<string, typeof farming.catalog>>(
                   (acc, c) => {
                     (acc[c.category_label] ??= []).push(c);
                     return acc;
@@ -958,7 +1052,7 @@ export function App() {
                           <optgroup key={catLabel} label={catLabel}>
                             {list.map((c) => (
                               <option key={c.id} value={c.id}>
-                                {c.name} ({c.grow_secs}s · 基价{c.base_price})
+                                {c.name} (种子×{seedCountMap[c.id] ?? 0} · {c.grow_secs}s · 基价{c.base_price})
                               </option>
                             ))}
                           </optgroup>
@@ -966,7 +1060,20 @@ export function App() {
                       </select>
                     </td>
                     <td>
-                      {p.progress_pct}% / 待收 {p.ready_count}
+                      <span>
+                        {p.progress_pct}% / 待收 {p.ready_count}
+                      </span>
+                      <button
+                        className="btn-plain"
+                        style={{ marginLeft: 6, padding: "2px 6px" }}
+                        disabled={p.ready_count === 0}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "harvest_plot", plot_id: p.plot_id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        收获
+                      </button>
                     </td>
                     <td>
                       <span>
@@ -1019,7 +1126,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "fishing" && fishing && (
+      {activeTab === "fishing" && fishing && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1103,7 +1210,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "inventory" && inventory && (
+      {activeTab === "inventory" && inventory && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1279,7 +1386,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "tasks" && tasksPanel && (
+      {activeTab === "tasks" && tasksPanel && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1490,7 +1597,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "tech" && techPanel && (
+      {activeTab === "tech" && techPanel && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1573,7 +1680,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "compendium" && compendiumPanel && (
+      {activeTab === "compendium" && compendiumPanel && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1668,7 +1775,7 @@ export function App() {
 
               <div className="l3-toolbar" style={{ marginTop: 14 }}>
                 <strong>
-                  Day 14 终局大考：【十里丰收祭】·{" "}
+                  终局大考：【十里丰收祭】·{" "}
                   {compendiumPanel.endgame.festival_completed
                     ? "✓ 已举办完成 (全局产率 130% · 时代 2 已就绪)"
                     : `筹备费用 ${compendiumPanel.endgame.festival_coin_cost} 铜钱`}
@@ -1730,7 +1837,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "foraging" && foragingPanel && companionsPanel && (
+      {activeTab === "foraging" && foragingPanel && companionsPanel && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1842,7 +1949,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "craft" && craftPanel && (
+      {activeTab === "craft" && craftPanel && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -2143,7 +2250,7 @@ export function App() {
         </div>
       )}
 
-      {l3Tab === "wonder" && wonderPanel && (
+      {activeTab === "wonder" && wonderPanel && (
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>

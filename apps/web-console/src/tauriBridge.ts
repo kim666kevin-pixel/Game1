@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export interface HudSummary {
   skin_id: string;
@@ -88,6 +87,7 @@ export interface DrawerQuickDto {
   last_offline_report?: OfflineReportDto | null;
   quick_actions: QuickActionItemDto[];
   next_unlock_hint?: string | null;
+  unlocked_tabs: string[];
   workforce: WorkforceOverviewDto;
   tool_enchant_secs: number;
   breeding_catalyst_active: boolean;
@@ -587,6 +587,7 @@ export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
 
 export type GameCommand =
   | { cmd: "harvest_all"; node_group: string }
+  | { cmd: "harvest_plot"; plot_id: number }
   | { cmd: "plant_crop"; plot_id: number; crop_id: string }
   | { cmd: "irrigate_all" }
   | { cmd: "upgrade_irrigation" }
@@ -789,9 +790,18 @@ export async function setCaptureExcluded(excluded: boolean): Promise<void> {
   await invoke("set_capture_excluded", { excluded });
 }
 
-export async function startL1DragAndSnap(): Promise<void> {
+export async function getL1Position(): Promise<[number, number] | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<[number, number]>("get_l1_position");
+}
+
+export async function moveL1To(x: number, y: number): Promise<void> {
   if (!isTauriRuntime()) return;
-  await getCurrentWindow().startDragging();
+  await invoke("move_l1_to", { x, y });
+}
+
+export async function snapL1ToEdge(): Promise<void> {
+  if (!isTauriRuntime()) return;
   await invoke("snap_l1_to_edge");
 }
 

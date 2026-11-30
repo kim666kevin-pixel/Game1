@@ -7,6 +7,7 @@ use crate::workforce::WorkforceOverviewDto;
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum GameCommand {
     HarvestAll { node_group: String },
+    HarvestPlot { plot_id: u32 },
     PlantCrop { plot_id: u32, crop_id: String },
     IrrigateAll,
     UpgradeIrrigation,
@@ -145,6 +146,7 @@ pub struct DrawerQuickDto {
     pub last_offline_report: Option<OfflineReportDto>,
     pub quick_actions: Vec<QuickActionItemDto>,
     pub next_unlock_hint: Option<String>,
+    pub unlocked_tabs: Vec<String>,
     pub workforce: WorkforceOverviewDto,
     pub tool_enchant_secs: u32,
     pub breeding_catalyst_active: bool,

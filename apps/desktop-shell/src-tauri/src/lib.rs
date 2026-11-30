@@ -271,6 +271,24 @@ fn set_capture_excluded(app: tauri::AppHandle, excluded: bool) -> Result<(), Str
 }
 
 #[tauri::command]
+fn get_l1_position(app: tauri::AppHandle) -> Result<(i32, i32), String> {
+    let win = app
+        .get_webview_window("l1-bar")
+        .ok_or_else(|| "l1-bar not found".to_string())?;
+    let pos = win.outer_position().map_err(|e| e.to_string())?;
+    Ok((pos.x, pos.y))
+}
+
+#[tauri::command]
+fn move_l1_to(app: tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("l1-bar") {
+        win.set_position(tauri::Position::Physical(tauri::PhysicalPosition::new(x, y)))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn snap_l1_to_edge(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window("l1-bar") {
         win32_stealth::snap_to_nearest_edge(&win)?;
@@ -345,6 +363,8 @@ pub fn run() {
             get_sensor_mode,
             set_sensor_mode,
             set_capture_excluded,
+            get_l1_position,
+            move_l1_to,
             snap_l1_to_edge,
             toggle_l2_drawer,
             hide_l2_drawer,

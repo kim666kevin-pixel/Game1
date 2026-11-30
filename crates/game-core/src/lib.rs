@@ -944,96 +944,114 @@ impl GameEngine {
         let (_, tea_fish_mult, tea_forage_mult, _) =
             active_tea_multipliers(&self.tea, &self.tea_defs);
 
-        let fish_speed = self.stats.evaluate("fishing", 1.0)
-            * self.companions_state.fishing_multiplier()
-            * self.tools.fishing_multiplier(&self.affixes)
-            * totem_bonus.fishing_mult
-            * tea_fish_mult;
-        let spot_env_mult = match self.fishing.active_spot_id.as_str() {
-            "storm_rapids" if self.weather.current == WeatherKind::Rainstorm => 1.8,
-            "foggy_river"
-                if self.weather.current == WeatherKind::DenseFog || term.season == "冬" =>
-            {
-                1.6
-            }
-            "underground_river" if term.name == "大雪" => 1.4,
-            _ => 1.0,
-        };
-        let catches = advance_fishing(
-            &mut self.fishing,
-            &self.spots,
-            &self.fish,
-            &self.baits,
-            fish_speed,
-            spot_env_mult,
-            self.focus_energy,
-            dt_secs,
-            &mut self.rng,
-        );
-        if !catches.is_empty() {
-            let mastery_mult = self.mastery.global_multiplier();
-            let mut overflow_coins = 0.0;
-            for c in &catches {
-                self.mastery.add_xp(&c.fish_id, 15.0);
-                if !c.is_bottle {
-                    let (_stored, overflow) = self.inventory.add_item(&c.fish_id, 1);
-                    if overflow > 0 {
-                        overflow_coins += (overflow as f64) * c.value * mastery_mult;
+        let fish_workers = self.workforce.allocated_on("fishing");
+        if fish_workers > 0 || self.endgame.farm_manager_enabled {
+            let fish_coop = if fish_workers > 0 {
+                WorkforcePool::coop_speed_multiplier(fish_workers)
+            } else {
+                1.0
+            };
+            let fish_speed = self.stats.evaluate("fishing", 1.0)
+                * self.companions_state.fishing_multiplier()
+                * self.tools.fishing_multiplier(&self.affixes)
+                * totem_bonus.fishing_mult
+                * tea_fish_mult
+                * fish_coop;
+            let spot_env_mult = match self.fishing.active_spot_id.as_str() {
+                "storm_rapids" if self.weather.current == WeatherKind::Rainstorm => 1.8,
+                "foggy_river"
+                    if self.weather.current == WeatherKind::DenseFog || term.season == "冬" =>
+                {
+                    1.6
+                }
+                "underground_river" if term.name == "大雪" => 1.4,
+                _ => 1.0,
+            };
+            let catches = advance_fishing(
+                &mut self.fishing,
+                &self.spots,
+                &self.fish,
+                &self.baits,
+                fish_speed,
+                spot_env_mult,
+                self.focus_energy,
+                dt_secs,
+                &mut self.rng,
+            );
+            if !catches.is_empty() {
+                let mastery_mult = self.mastery.global_multiplier();
+                let mut overflow_coins = 0.0;
+                for c in &catches {
+                    self.mastery.add_xp(&c.fish_id, 15.0);
+                    if !c.is_bottle {
+                        let (_stored, overflow) = self.inventory.add_item(&c.fish_id, 1);
+                        if overflow > 0 {
+                            overflow_coins += (overflow as f64) * c.value * mastery_mult;
+                        }
+                    } else {
+                        overflow_coins += c.value * mastery_mult;
                     }
-                } else {
-                    overflow_coins += c.value * mastery_mult;
+                    if c.newly_discovered {
+                        self.push_event(format!("垂钓解锁新图鉴: {}", c.fish_name), Some("fx_fish"));
+                    }
                 }
-                if c.newly_discovered {
-                    self.push_event(format!("垂钓解锁新图鉴: {}", c.fish_name), Some("fx_fish"));
+                if overflow_coins > 0.0 {
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(overflow_coins));
                 }
+                self.advance_task_progress(MiniTaskKind::FishCount, catches.len() as u32);
             }
-            if overflow_coins > 0.0 {
-                let coin = self
-                    .resources
-                    .entry("coin".to_string())
-                    .or_insert_with(BigNumber::zero);
-                *coin = coin.add(BigNumber::from_f64(overflow_coins));
-            }
-            self.advance_task_progress(MiniTaskKind::FishCount, catches.len() as u32);
         }
 
-        let forage_speed = self.companions_state.foraging_multiplier()
-            * self.tools.foraging_multiplier(&self.affixes)
-            * totem_bonus.foraging_mult
-            * tea_forage_mult
-            * (1.0 + 0.35 * (self.focus_energy / 100.0));
-        let post_rain = self.weather.post_rain_mushroom_secs > 0.0;
-        let forage_drops = advance_foraging(
-            &mut self.foraging,
-            &self.forage_zones,
-            &self.forage_items,
-            forage_speed,
-            post_rain,
-            dt_secs,
-            &mut self.rng,
-        );
-        if !forage_drops.is_empty() {
-            let mastery_mult = self.mastery.global_multiplier();
-            let mut overflow_coins = 0.0;
-            for d in &forage_drops {
-                self.mastery.add_xp(&d.item_id, 10.0);
-                let (_stored, overflow) = self.inventory.add_item(&d.item_id, d.qty);
-                if overflow > 0 {
-                    overflow_coins += (overflow as f64) * d.value * mastery_mult;
+        let forage_workers = self.workforce.allocated_on("foraging");
+        if forage_workers > 0 || self.endgame.farm_manager_enabled {
+            let forage_coop = if forage_workers > 0 {
+                WorkforcePool::coop_speed_multiplier(forage_workers)
+            } else {
+                1.0
+            };
+            let forage_speed = self.companions_state.foraging_multiplier()
+                * self.tools.foraging_multiplier(&self.affixes)
+                * totem_bonus.foraging_mult
+                * tea_forage_mult
+                * forage_coop
+                * (1.0 + 0.35 * (self.focus_energy / 100.0));
+            let post_rain = self.weather.post_rain_mushroom_secs > 0.0;
+            let forage_drops = advance_foraging(
+                &mut self.foraging,
+                &self.forage_zones,
+                &self.forage_items,
+                forage_speed,
+                post_rain,
+                dt_secs,
+                &mut self.rng,
+            );
+            if !forage_drops.is_empty() {
+                let mastery_mult = self.mastery.global_multiplier();
+                let mut overflow_coins = 0.0;
+                for d in &forage_drops {
+                    self.mastery.add_xp(&d.item_id, 10.0);
+                    let (_stored, overflow) = self.inventory.add_item(&d.item_id, d.qty);
+                    if overflow > 0 {
+                        overflow_coins += (overflow as f64) * d.value * mastery_mult;
+                    }
+                    if d.newly_discovered {
+                        self.push_event(format!("荒野采集发现: {}", d.item_name), Some("fx_forage"));
+                    }
                 }
-                if d.newly_discovered {
-                    self.push_event(format!("荒野采集发现: {}", d.item_name), Some("fx_forage"));
+                if (self.rng.next_u32() % 100) < 15 {
+                    self.compendium_state.add_clue("clue_forage", 1);
                 }
-            }
-            if (self.rng.next_u32() % 100) < 15 {
-                self.compendium_state.add_clue("clue_forage", 1);
-            }
-            if overflow_coins > 0.0 {
-                let coin = self
-                    .resources
-                    .entry("coin".to_string())
-                    .or_insert_with(BigNumber::zero);
-                *coin = coin.add(BigNumber::from_f64(overflow_coins));
+                if overflow_coins > 0.0 {
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(overflow_coins));
+                }
             }
         }
 
@@ -1225,169 +1243,191 @@ impl GameEngine {
         });
     }
 
+    fn harvest_plots(&mut self, only_plot_id: Option<u32>, node_group: &str) -> (bool, String) {
+        if let Some(pid) = only_plot_id {
+            if !self.plots.iter().any(|p| p.plot_id == pid) {
+                return (false, format!("未找到地块 #{pid}"));
+            }
+        }
+        let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
+        let mastery_mult = self.mastery.global_multiplier();
+        let weather_now = self.weather.current;
+        let frost_shed_built = self.weather.defenses.frost_shed_built;
+        let post_rain_mushroom = self.weather.post_rain_mushroom_secs > 0.0;
+        let mut overflow_coins = 0.0f64;
+        let mut total_units = 0u32;
+        let mut stored_qty = 0u64;
+        let mut bonus_items: Vec<(String, u64, f64)> = Vec::new();
+        let mut has_firefly_plot = false;
+
+        let sat_active = self.market_saturation_active();
+        for plot in &mut self.plots {
+            if only_plot_id.is_some_and(|pid| plot.plot_id != pid) {
+                continue;
+            }
+            if plot.intercrop == IntercropKind::FireflyAura {
+                has_firefly_plot = true;
+            }
+            if plot.ready_count > 0 {
+                if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
+                    if !self.discovered_crops.contains(&crop.id) {
+                        self.discovered_crops.push(crop.id.clone());
+                    }
+                    let units = plot.ready_count;
+                    total_units += units;
+                    let mut price_mult: f64 =
+                        if term.name == "霜降" && crop.category == CropCategory::Root {
+                            2.0
+                        } else {
+                            1.0
+                        };
+                    if weather_now == WeatherKind::Frost && crop.category == CropCategory::Root {
+                        price_mult = price_mult.max(2.5);
+                    }
+                    if weather_now == WeatherKind::Drought
+                        && (crop.id == "sunflower" || crop.id == "sweet_potato")
+                    {
+                        price_mult *= 2.0;
+                    }
+                    let fog_yield_mult = if weather_now == WeatherKind::DenseFog
+                        && crop.category == CropCategory::FiberHerb
+                    {
+                        1.35
+                    } else {
+                        1.0
+                    };
+                    let moisture_yield_mult = if plot.moisture >= 70.0 { 1.10 } else { 1.0 };
+                    let yield_val =
+                        (units as f64) * crop.base_yield * fog_yield_mult * moisture_yield_mult;
+                    let qty = yield_val.round().max(1.0) as u64;
+                    let res = self
+                        .resources
+                        .entry(crop.id.clone())
+                        .or_insert_with(BigNumber::zero);
+                    *res = res.add(BigNumber::from_f64(yield_val));
+                    self.mastery.add_xp(&crop.id, (units as f64) * 12.0);
+                    let seed_rate =
+                        (0.35 + 0.02 * (self.mastery.global_level() as f64)).min(1.10);
+                    let roll = ((self.rng.next_u32() % 100) as f64) / 100.0;
+                    if roll < seed_rate {
+                        self.inventory.add_seed(&crop.id, 1);
+                    }
+                    let (stored, overflow) = self.inventory.add_item(&crop.id, qty);
+                    stored_qty += stored;
+                    if overflow > 0 {
+                        let sat_mult = self
+                            .inventory
+                            .saturation_multiplier(&crop.id, sat_active);
+                        overflow_coins += (overflow as f64)
+                            * crop.base_price
+                            * price_mult
+                            * sat_mult
+                            * mastery_mult;
+                    }
+
+                    if plot.terrain == MicroTerrain::GravelBank {
+                        bonus_items.push(("ore_shard".to_string(), 1, 18.0));
+                        if (self.rng.next_u32() % 4) == 0 {
+                            bonus_items.push(("odd_stone".to_string(), 1, 45.0));
+                        }
+                    }
+                    match plot.intercrop {
+                        IntercropKind::RiceFish => {
+                            plot.fertility = (plot.fertility + 8.0).min(100.0);
+                            bonus_items.push(("crucian".to_string(), 1, 3.0));
+                            self.ecology.rice_fish_harvests += 1;
+                        }
+                        IntercropKind::UnderstoryMushroom => {
+                            let mult = if post_rain_mushroom { 3 } else { 1 };
+                            bonus_items.push(("wild_mushroom".to_string(), mult, 28.0));
+                            if (self.rng.next_u32() % 5) == 0 {
+                                bonus_items.push(("matsutake".to_string(), mult, 95.0));
+                            }
+                            self.ecology.understory_mushroom_harvests += 1;
+                        }
+                        _ => {}
+                    }
+                    if weather_now == WeatherKind::Hail && frost_shed_built {
+                        bonus_items.push(("pure_ice_crystal".to_string(), 1, 80.0));
+                    }
+                    if weather_now == WeatherKind::Gale && (self.rng.next_u32() % 4) == 0 {
+                        bonus_items.push(("rare_bird_nest".to_string(), 1, 120.0));
+                    }
+                }
+                plot.ready_count = 0;
+            }
+        }
+
+        if only_plot_id.is_some() && total_units == 0 {
+            return (false, format!("{node_group} 暂无待收作物"));
+        }
+
+        for (item_id, qty, unit_val) in bonus_items {
+            let (stored, overflow) = self.inventory.add_item(&item_id, qty);
+            stored_qty += stored;
+            if overflow > 0 {
+                overflow_coins += (overflow as f64) * unit_val * mastery_mult;
+            }
+        }
+
+        if total_units > 0 {
+            if let Some((ins, newly)) = try_discover_insect(
+                &mut self.ecology,
+                &self.insects,
+                term.name == "惊蛰",
+                has_firefly_plot,
+                &mut self.rng,
+            ) {
+                if newly {
+                    self.push_event(
+                        format!("发现新田间昆虫: {}（{}）", ins.name, ins.rarity.label()),
+                        Some("fx_insect"),
+                    );
+                }
+            }
+        }
+
+        if total_units == 0 {
+            overflow_coins = (8.0 + (self.rng.next_u32() % 5) as f64) * mastery_mult;
+        }
+        if overflow_coins > 0.0 {
+            let bonus = BigNumber::from_f64(overflow_coins);
+            let coin = self
+                .resources
+                .entry("coin".to_string())
+                .or_insert_with(BigNumber::zero);
+            *coin = coin.add(bonus);
+        }
+        self.total_harvests += 1;
+        self.advance_task_progress(MiniTaskKind::HarvestCount, 1);
+        let msg = if overflow_coins > 0.0 && stored_qty > 0 {
+            format!(
+                "收获 {node_group} ({total_units}轮): 入库 {stored_qty}，溢出直卖 +{} 铜钱",
+                BigNumber::from_f64(overflow_coins).format_short()
+            )
+        } else if stored_qty > 0 {
+            format!("收获 {node_group} ({total_units}轮): 已入库 {stored_qty} 件物品")
+        } else {
+            format!(
+                "手勤采收 {node_group} ({total_units}轮): +{} 铜钱",
+                BigNumber::from_f64(overflow_coins).format_short()
+            )
+        };
+        self.push_event(msg.clone(), Some("fx_harvest"));
+        (true, msg)
+    }
+
     pub fn apply_command(&mut self, cmd: GameCommand) -> CommandResult {
         let mut ok = true;
         let message = match cmd {
             GameCommand::HarvestAll { node_group } => {
-                let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
-                let mastery_mult = self.mastery.global_multiplier();
-                let weather_now = self.weather.current;
-                let frost_shed_built = self.weather.defenses.frost_shed_built;
-                let post_rain_mushroom = self.weather.post_rain_mushroom_secs > 0.0;
-                let mut overflow_coins = 0.0f64;
-                let mut total_units = 0u32;
-                let mut stored_qty = 0u64;
-                let mut bonus_items: Vec<(String, u64, f64)> = Vec::new();
-                let mut has_firefly_plot = false;
-
-                let sat_active = self.market_saturation_active();
-                for plot in &mut self.plots {
-                    if plot.intercrop == IntercropKind::FireflyAura {
-                        has_firefly_plot = true;
-                    }
-                    if plot.ready_count > 0 {
-                        if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
-                            if !self.discovered_crops.contains(&crop.id) {
-                                self.discovered_crops.push(crop.id.clone());
-                            }
-                            let units = plot.ready_count;
-                            total_units += units;
-                            let mut price_mult: f64 =
-                                if term.name == "霜降" && crop.category == CropCategory::Root {
-                                    2.0
-                                } else {
-                                    1.0
-                                };
-                            if weather_now == WeatherKind::Frost && crop.category == CropCategory::Root {
-                                price_mult = price_mult.max(2.5);
-                            }
-                            if weather_now == WeatherKind::Drought
-                                && (crop.id == "sunflower" || crop.id == "sweet_potato")
-                            {
-                                price_mult *= 2.0;
-                            }
-                            let fog_yield_mult = if weather_now == WeatherKind::DenseFog
-                                && crop.category == CropCategory::FiberHerb
-                            {
-                                1.35
-                            } else {
-                                1.0
-                            };
-                            let moisture_yield_mult = if plot.moisture >= 70.0 { 1.10 } else { 1.0 };
-                            let yield_val =
-                                (units as f64) * crop.base_yield * fog_yield_mult * moisture_yield_mult;
-                            let qty = yield_val.round().max(1.0) as u64;
-                            let res = self
-                                .resources
-                                .entry(crop.id.clone())
-                                .or_insert_with(BigNumber::zero);
-                            *res = res.add(BigNumber::from_f64(yield_val));
-                            self.mastery.add_xp(&crop.id, (units as f64) * 12.0);
-                            // 收获留种（基础 35%，随科技与熟练度最高 110%）
-                            let seed_rate =
-                                (0.35 + 0.02 * (self.mastery.global_level() as f64)).min(1.10);
-                            let roll = ((self.rng.next_u32() % 100) as f64) / 100.0;
-                            if roll < seed_rate {
-                                self.inventory.add_seed(&crop.id, 1);
-                            }
-                            let (stored, overflow) = self.inventory.add_item(&crop.id, qty);
-                            stored_qty += stored;
-                            if overflow > 0 {
-                                let sat_mult = self
-                                    .inventory
-                                    .saturation_multiplier(&crop.id, sat_active);
-                                overflow_coins += (overflow as f64)
-                                    * crop.base_price
-                                    * price_mult
-                                    * sat_mult
-                                    * mastery_mult;
-                            }
-
-                            if plot.terrain == MicroTerrain::GravelBank {
-                                bonus_items.push(("ore_shard".to_string(), 1, 18.0));
-                                if (self.rng.next_u32() % 4) == 0 {
-                                    bonus_items.push(("odd_stone".to_string(), 1, 45.0));
-                                }
-                            }
-                            match plot.intercrop {
-                                IntercropKind::RiceFish => {
-                                    plot.fertility = (plot.fertility + 8.0).min(100.0);
-                                    bonus_items.push(("crucian".to_string(), 1, 3.0));
-                                    self.ecology.rice_fish_harvests += 1;
-                                }
-                                IntercropKind::UnderstoryMushroom => {
-                                    let mult = if post_rain_mushroom { 3 } else { 1 };
-                                    bonus_items.push(("wild_mushroom".to_string(), mult, 28.0));
-                                    if (self.rng.next_u32() % 5) == 0 {
-                                        bonus_items.push(("matsutake".to_string(), mult, 95.0));
-                                    }
-                                    self.ecology.understory_mushroom_harvests += 1;
-                                }
-                                _ => {}
-                            }
-                            if weather_now == WeatherKind::Hail && frost_shed_built {
-                                bonus_items.push(("pure_ice_crystal".to_string(), 1, 80.0));
-                            }
-                            if weather_now == WeatherKind::Gale && (self.rng.next_u32() % 4) == 0 {
-                                bonus_items.push(("rare_bird_nest".to_string(), 1, 120.0));
-                            }
-                        }
-                        plot.ready_count = 0;
-                    }
-                }
-
-                for (item_id, qty, unit_val) in bonus_items {
-                    let (stored, overflow) = self.inventory.add_item(&item_id, qty);
-                    stored_qty += stored;
-                    if overflow > 0 {
-                        overflow_coins += (overflow as f64) * unit_val * mastery_mult;
-                    }
-                }
-
-                if total_units > 0 {
-                    if let Some((ins, newly)) = try_discover_insect(
-                        &mut self.ecology,
-                        &self.insects,
-                        term.name == "惊蛰",
-                        has_firefly_plot,
-                        &mut self.rng,
-                    ) {
-                        if newly {
-                            self.push_event(
-                                format!("发现新田间昆虫: {}（{}）", ins.name, ins.rarity.label()),
-                                Some("fx_insect"),
-                            );
-                        }
-                    }
-                }
-
-                if total_units == 0 {
-                    overflow_coins = (8.0 + (self.rng.next_u32() % 5) as f64) * mastery_mult;
-                }
-                if overflow_coins > 0.0 {
-                    let bonus = BigNumber::from_f64(overflow_coins);
-                    let coin = self
-                        .resources
-                        .entry("coin".to_string())
-                        .or_insert_with(BigNumber::zero);
-                    *coin = coin.add(bonus);
-                }
-                self.total_harvests += 1;
-                self.advance_task_progress(MiniTaskKind::HarvestCount, 1);
-                let msg = if overflow_coins > 0.0 && stored_qty > 0 {
-                    format!(
-                        "收获 {node_group} ({total_units}轮): 入库 {stored_qty}，溢出直卖 +{} 铜钱",
-                        BigNumber::from_f64(overflow_coins).format_short()
-                    )
-                } else if stored_qty > 0 {
-                    format!("收获 {node_group} ({total_units}轮): 已入库 {stored_qty} 件物品")
-                } else {
-                    format!(
-                        "手勤采收 {node_group} ({total_units}轮): +{} 铜钱",
-                        BigNumber::from_f64(overflow_coins).format_short()
-                    )
-                };
-                self.push_event(msg.clone(), Some("fx_harvest"));
+                let (h_ok, msg) = self.harvest_plots(None, &node_group);
+                ok = h_ok;
+                msg
+            }
+            GameCommand::HarvestPlot { plot_id } => {
+                let (h_ok, msg) = self.harvest_plots(Some(plot_id), &format!("地块#{plot_id}"));
+                ok = h_ok;
                 msg
             }
             GameCommand::PlantCrop { plot_id, crop_id } => {
@@ -3249,6 +3289,58 @@ impl GameEngine {
             });
         }
 
+        let coin_f64 = self
+            .resources
+            .get("coin")
+            .copied()
+            .unwrap_or_else(BigNumber::zero)
+            .to_f64_clamped();
+        let mut unlocked_tabs = vec!["farming".to_string(), "inventory".to_string()];
+        if self.total_harvests >= 1 || self.completed_tasks >= 1 {
+            unlocked_tabs.push("tasks".to_string());
+        }
+        if self.total_harvests >= 2
+            || coin_f64 >= 60.0
+            || self.fishing.total_catches > 0
+            || self.workforce.allocated_on("fishing") > 0
+        {
+            unlocked_tabs.push("fishing".to_string());
+        }
+        if self.total_harvests >= 4 || !self.unlocked_techs.is_empty() || self.plots.len() >= 4 {
+            unlocked_tabs.push("tech".to_string());
+        }
+        if self.unlocked_techs.len() >= 2
+            || self.workforce.housing_level >= 1
+            || self.foraging.total_forages > 0
+            || self.workforce.allocated_on("foraging") > 0
+        {
+            unlocked_tabs.push("foraging".to_string());
+        }
+        if self.unlocked_techs.len() >= 3
+            || self.plots.len() >= 4
+            || self.tools.tools.iter().any(|t| t.tier > 0)
+        {
+            unlocked_tabs.push("craft".to_string());
+        }
+        if self.compendium_discovered_total() >= 5 || self.unlocked_techs.len() >= 3 {
+            unlocked_tabs.push("compendium".to_string());
+        }
+        if self.unlocked_techs.len() >= 6 || self.plots.len() >= 6 {
+            unlocked_tabs.push("wonder".to_string());
+        }
+
+        if next_unlock_hint.is_none() {
+            if !unlocked_tabs.iter().any(|t| t == "tech") {
+                next_unlock_hint = Some("收获满 4 次解锁「农学科技」页签".to_string());
+            } else if !unlocked_tabs.iter().any(|t| t == "foraging") {
+                next_unlock_hint = Some("研发 2 项科技或扩建居所解锁「荒野采集与伴侣」".to_string());
+            } else if !unlocked_tabs.iter().any(|t| t == "craft") {
+                next_unlock_hint = Some("研发 3 项科技或开垦第 4 块地解锁「工具晒茶与生态」".to_string());
+            } else if !unlocked_tabs.iter().any(|t| t == "wonder") {
+                next_unlock_hint = Some("研发 6 项科技或开垦第 6 块地解锁「育种嫁接与盆景」".to_string());
+            }
+        }
+
         let has_supply = self.has_morale_supply();
         DrawerQuickDto {
             hud,
@@ -3259,6 +3351,7 @@ impl GameEngine {
             last_offline_report: self.last_offline_report.clone(),
             quick_actions,
             next_unlock_hint,
+            unlocked_tabs,
             workforce: self.workforce.to_overview(has_supply),
             tool_enchant_secs: self.tool_enchant_secs.ceil() as u32,
             breeding_catalyst_active: self.breeding_catalyst_active,
@@ -4170,6 +4263,12 @@ mod tests {
     #[test]
     fn tech_unlock_fishing_and_task_claim_work_end_to_end() {
         let mut engine = GameEngine::new(0);
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
         engine.tick(300_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
@@ -4197,6 +4296,9 @@ mod tests {
             vec!["harvest_all", "irrigate_all", "sell_warehouse"]
         );
 
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
         engine.tick(300_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
@@ -4359,6 +4461,9 @@ mod tests {
         assert_eq!(engine.foraging_panel().total_item_count, 54);
         assert_eq!(engine.companions_panel().companions.len(), 3);
 
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "foraging".into(),
+        });
         engine.tick(1_200_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
@@ -4510,6 +4615,9 @@ mod tests {
         assert_eq!(engine.tasks_panel().milestones.len(), 80);
         assert_eq!(engine.compendium_endgame_panel().compendium.total_entries, 264);
 
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
         engine.tick(300_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
@@ -4743,5 +4851,64 @@ mod tests {
             })
             .ok);
         assert_eq!(engine.inventory_panel().sapling_stock, 3);
+    }
+
+    #[test]
+    fn fishing_and_foraging_require_allocated_workforce() {
+        let mut engine = GameEngine::new(0);
+        // 0 workers allocated to fishing/foraging: ticking 600s produces no progress or drops.
+        engine.tick(600_000);
+        assert_eq!(engine.fishing_panel().total_catches, 0);
+        assert_eq!(engine.fishing_panel().cast_progress_pct, 0);
+        assert_eq!(engine.foraging_panel().total_forages, 0);
+        assert_eq!(engine.foraging_panel().progress_pct, 0);
+
+        // Allocate 1 worker to fishing -> advances & catches fish.
+        assert!(engine
+            .apply_command(GameCommand::AllocateWorkforce {
+                node_id: "fishing".into(),
+                delta: 1,
+            })
+            .ok);
+        engine.tick(1_200_000);
+        assert!(engine.fishing_panel().total_catches > 0);
+        assert_eq!(engine.foraging_panel().total_forages, 0);
+
+        // Reclaim & allocate 1 worker to foraging -> advances & gathers items.
+        engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+        assert!(engine
+            .apply_command(GameCommand::AllocateWorkforce {
+                node_id: "foraging".into(),
+                delta: 1,
+            })
+            .ok);
+        engine.tick(1_800_000);
+        assert!(engine.foraging_panel().total_forages > 0);
+    }
+
+    #[test]
+    fn harvest_plot_and_progressive_tabs_work() {
+        let mut engine = GameEngine::new(0);
+        let d0 = engine.drawer_quick();
+        assert_eq!(d0.unlocked_tabs, vec!["farming", "inventory"]);
+
+        engine.apply_command(GameCommand::FillWorkforce {
+            node_id: "fishing".into(),
+        });
+        engine.tick(300_000);
+        let farm0 = engine.farming_panel();
+        assert!(farm0.plots[0].ready_count > 0);
+        assert!(farm0.plots[1].ready_count > 0);
+
+        // Harvest only plot #1; plot #2 remains ready.
+        assert!(engine.apply_command(GameCommand::HarvestPlot { plot_id: 1 }).ok);
+        let farm1 = engine.farming_panel();
+        assert_eq!(farm1.plots[0].ready_count, 0);
+        assert!(farm1.plots[1].ready_count > 0);
+
+        // After 1st harvest, "tasks" unlocks; after 2nd harvest, "fishing" unlocks.
+        assert!(engine.drawer_quick().unlocked_tabs.contains(&"tasks".to_string()));
+        assert!(engine.apply_command(GameCommand::HarvestPlot { plot_id: 2 }).ok);
+        assert!(engine.drawer_quick().unlocked_tabs.contains(&"fishing".to_string()));
     }
 }
