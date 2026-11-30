@@ -5,7 +5,6 @@ import {
   CraftPanelDto,
   DrawerQuickDto,
   EcologyPanelDto,
-  exportSaveCode,
   FarmingPanelDto,
   fetchCompanionsPanel,
   fetchCompendiumPanel,
@@ -27,10 +26,8 @@ import {
   GameCommand,
   hideL2Drawer,
   HudSummary,
-  importSaveCode,
   InventoryPanelDto,
   openL3Console,
-  saveNow,
   sendGameCommand,
   setCaptureExcluded,
   setSensorMode,
@@ -226,8 +223,6 @@ export function App() {
   const [tickerTick, setTickerTick] = useState<number>(0);
   const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
   const [sensor, setSensor] = useState<FocusSensorMode>("activity_poll");
-  const [saveCodeInput, setSaveCodeInput] = useState<string>("");
-  const [saveStatus, setSaveStatus] = useState<string>("");
   const [farming, setFarming] = useState<FarmingPanelDto | null>(null);
   const [fishing, setFishing] = useState<FishingPanelDto | null>(null);
   const [inventory, setInventory] = useState<InventoryPanelDto | null>(null);
@@ -257,6 +252,7 @@ export function App() {
     | "tasks"
     | "wonder"
     | "tech"
+    | "compendium"
   >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
@@ -462,7 +458,7 @@ export function App() {
         <div>
           <h2>
             一亩农田 · 游戏控制台{" "}
-            <HelpTip text="游戏主管理界面（8 大核心页签）：农田与节气、溪畔垂钓、荒野采集与伴侣、背包集市与物价、工具晒茶与生态、任务旅人与竞猜、育种嫁接与盆景、科技与线索图鉴。日常挂机只需关注桌面小浮条（L1）和快捷操作栏（L2）。" />
+            <HelpTip text="游戏主管理界面（9 大核心页签）：农田与节气、溪畔垂钓、荒野采集与伴侣、背包集市与物价、工具晒茶与生态、任务旅人与竞猜、育种嫁接与盆景、农学科技、线索图鉴与丰收祭。日常挂机只需关注桌面小浮条（L1）和快捷操作栏（L2）。" />
           </h2>
           <p className="l3-subtitle">
             从一亩农田到人类文明 · 桌面轻量挂机端（快捷键 Ctrl+Shift+H 可随时隐藏/呼出浮条）
@@ -676,7 +672,7 @@ export function App() {
         <div className="stat-card">
           <div className="stat-label">
             专注与农忙精力{" "}
-            <HelpTip text="停手后保留 5 分钟缓冲不衰减，之后每分钟 -5%；0–29% 为 1.0x，30–69% 为 1.5x，70–100% 为 2.5x。≥80% 每分钟凝结 2 点农忙精力，用于过载、工具免费洗练(10)、全套附魔(15)与育种催化(30)。" />
+            <HelpTip text="持续活跃约 8 分钟可满槽（每分钟 +12%），停手 1 分钟缓冲后每分钟 -15% 衰减；0–29% 为 1.0x，30–69% 为 1.5x，70–100% 为 2.5x。≥80% 每分钟凝结 2 点农忙精力，用于过载、工具免费洗练(10)、全套附魔(15)与育种催化(30)。" />
           </div>
           <div className="stat-value">
             {drawer.hud.focus_pct}% · {drawer.hud.focus_tier_label}
@@ -757,7 +753,13 @@ export function App() {
           className={`btn-tab ${l3Tab === "tech" ? "active" : ""}`}
           onClick={() => setL3Tab("tech")}
         >
-          08 科技与线索图鉴
+          08 农学科技
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "compendium" ? "active" : ""}`}
+          onClick={() => setL3Tab("compendium")}
+        >
+          09 线索图鉴与丰收祭
         </button>
       </div>
 
@@ -1568,19 +1570,21 @@ export function App() {
               </div>
             ))}
           </div>
+        </div>
+      )}
 
-          {compendiumPanel && (
-            <>
-              <div className="l3-toolbar" style={{ marginTop: 14 }}>
-                <strong>
-                  全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
-                  {compendiumPanel.compendium.total_entries} · 已提示{" "}
-                  {compendiumPanel.compendium.hinted_total} · 博物全局加成{" "}
-                  {compendiumPanel.compendium.bonus_mult_pct}%
-                  <HelpTip text="条目依次经历迷雾态(???)→提示态(使用线索道具100%优先揭示未知条件)→点亮态(永久加成并继承至时代 2)。" />
-                </strong>
-              </div>
-              <div className="l3-toolbar">
+      {l3Tab === "compendium" && compendiumPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
+              {compendiumPanel.compendium.total_entries} · 已提示{" "}
+              {compendiumPanel.compendium.hinted_total} · 博物全局加成{" "}
+              {compendiumPanel.compendium.bonus_mult_pct}%
+              <HelpTip text="条目依次经历迷雾态(???)→提示态(使用线索道具100%优先揭示未知条件)→点亮态(永久加成并继承至时代 2)。" />
+            </strong>
+          </div>
+          <div className="l3-toolbar">
                 <span>5 类线索道具：</span>
                 {compendiumPanel.compendium.clues.map((cl) => (
                   <button
@@ -1668,7 +1672,7 @@ export function App() {
                   {compendiumPanel.endgame.festival_completed
                     ? "✓ 已举办完成 (全局产率 130% · 时代 2 已就绪)"
                     : `筹备费用 ${compendiumPanel.endgame.festival_coin_cost} 铜钱`}
-                  <HelpTip text="满足开垦 9 块地、18 项科技、30 项手账与筹备铜钱即可举办【十里丰收祭】，永久解锁「农田管家」全托管与时代 2 继承资格。" />
+                  <HelpTip text="满足开垦 12 块地、36 项科技、100 项手账与筹备铜钱即可举办【十里丰收祭】，永久解锁「农田管家」全托管与时代 2 继承资格。" />
                 </strong>
                 {!compendiumPanel.endgame.festival_completed ? (
                   <button
@@ -1723,8 +1727,6 @@ export function App() {
                   </ul>
                 </div>
               </div>
-            </>
-          )}
         </div>
       )}
 
@@ -2340,8 +2342,8 @@ export function App() {
 
       <details className="l3-settings">
         <summary>
-          系统与存档设置{" "}
-          <HelpTip text="管理专注能量采集方式、防截屏隐私保护，以及本地存档备份与 G1S1 跨设备存档码导入导出。" />
+          系统设置{" "}
+          <HelpTip text="管理专注能量采集方式与防截屏隐私保护。进度每 60 秒自动原子保存至程序同目录 saves 文件夹，无需手动存档或读档。" />
         </summary>
         <div className="l3-toolbar">
           <label>
@@ -2374,52 +2376,6 @@ export function App() {
             防截屏/投屏隐身{" "}
             <HelpTip text="开启后桌面浮条（L1）与快捷栏（L2）不会出现在会议共享屏幕或系统截图中。" />
           </label>
-        </div>
-        <div className="l3-toolbar">
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              await saveNow();
-              setSaveStatus("已触发异步原子存档");
-            }}
-          >
-            立即存档
-          </button>
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              const code = await exportSaveCode();
-              if (code) {
-                setSaveCodeInput(code);
-                setSaveStatus("已导出 Base64 校验存档码");
-              }
-            }}
-          >
-            导出存档码
-          </button>
-          <input
-            type="text"
-            value={saveCodeInput}
-            onChange={(e) => setSaveCodeInput(e.target.value)}
-            placeholder="粘贴 G1S1:... 存档码"
-            style={{ flex: 1, minWidth: 220, padding: "4px 6px", fontSize: 11 }}
-          />
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              const restored = await importSaveCode(saveCodeInput);
-              if (restored) {
-                setHud(restored);
-                await refreshDrawer();
-                setSaveStatus("存档导入成功");
-              } else {
-                setSaveStatus("存档导入失败（校验不通过）");
-              }
-            }}
-          >
-            导入存档码
-          </button>
-          {saveStatus && <span>{saveStatus}</span>}
         </div>
       </details>
     </div>

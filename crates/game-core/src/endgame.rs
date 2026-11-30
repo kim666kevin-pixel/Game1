@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-pub const FESTIVAL_COIN_COST: u64 = 500_000;
+pub const FESTIVAL_REQUIRED_PLOTS: usize = 12;
+pub const FESTIVAL_REQUIRED_TECHS: usize = 36;
+pub const FESTIVAL_REQUIRED_COMPENDIUM: usize = 100;
+pub const FESTIVAL_COIN_COST: u64 = 5_000_000;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]

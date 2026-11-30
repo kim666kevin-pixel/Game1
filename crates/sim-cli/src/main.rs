@@ -12,13 +12,15 @@ fn main() {
 
     let mut engine = GameEngine::new(0);
     let mut now_ms: i64 = 0;
+    let mut festival_day: Option<u32> = None;
     let mut csv_lines = vec![
-        "day,rate,coins,plots,techs,catches,mastery_lv".to_string(),
+        "day,rate,coins,plots,techs,comp,catches,mastery_lv".to_string(),
     ];
 
     for day in 1..=14 {
         for _hour in 0..8 {
-            engine.apply_command(GameCommand::PulseFocus { active_secs: 60.0 });
+            // Simulate realistic active periods (~20 min active/hour => ~4m active, ~56m background)
+            engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
             now_ms += 3_600 * 1000;
             engine.tick(now_ms);
             engine.apply_command(GameCommand::HarvestAll {
@@ -28,14 +30,46 @@ fn main() {
             engine.apply_command(GameCommand::IrrigateAll);
             engine.apply_command(GameCommand::OpenBottle);
 
+            // Housing & Workforce allocation
+            engine.apply_command(GameCommand::UpgradeHousing);
+            engine.apply_command(GameCommand::FillWorkforce {
+                node_id: "reclaim".into(),
+            });
+            engine.apply_command(GameCommand::FillWorkforce {
+                node_id: "forging".into(),
+            });
+            engine.apply_command(GameCommand::FillWorkforce {
+                node_id: "farming".into(),
+            });
+            engine.apply_command(GameCommand::FillWorkforce {
+                node_id: "fishing".into(),
+            });
+            engine.apply_command(GameCommand::FillWorkforce {
+                node_id: "foraging".into(),
+            });
+
+            // Upgrade tools (hoe first for plot reclaim), irrigation & plots
+            for tool_id in ["hoe", "sickle", "rod", "basket", "watering_can", "axe"] {
+                engine.apply_command(GameCommand::UpgradeTool {
+                    tool_id: tool_id.into(),
+                });
+            }
+            engine.apply_command(GameCommand::UpgradeIrrigation);
+            if engine.farming_panel().can_unlock_more {
+                engine.apply_command(GameCommand::UnlockPlot);
+            }
+
+            // Tasks, milestones, clues, fishing spots & techs
             for t in engine.progression_panel().tasks {
                 if t.claimable {
                     engine.apply_command(GameCommand::ClaimTask { task_id: t.task_id });
                 }
             }
             engine.apply_command(GameCommand::ClaimAllMilestones);
-            if engine.farming_panel().can_unlock_more {
-                engine.apply_command(GameCommand::UnlockPlot);
+            for clue in ["clue_farm", "clue_fish", "clue_forage", "clue_traveler", "clue_slate"] {
+                engine.apply_command(GameCommand::UseClue {
+                    clue_id: clue.into(),
+                });
             }
             for s in engine.fishing_panel().spots {
                 if !s.unlocked {
@@ -46,6 +80,12 @@ fn main() {
                 if !tech.unlocked {
                     engine.apply_command(GameCommand::UnlockTech { tech_id: tech.id });
                 }
+            }
+
+            if festival_day.is_none()
+                && engine.apply_command(GameCommand::CompleteHarvestFestival).ok
+            {
+                festival_day = Some(day);
             }
         }
 
@@ -61,7 +101,7 @@ fn main() {
         let comp = engine.compendium_endgame_panel().compendium;
 
         println!(
-            "Day {day:02} | rate={} | coins={} | plots={} | techs={}/{} | insp={}/20 | comp={}/{} | fish={} | forage={} | mastery=Lv.{}",
+            "Day {day:02} | rate={} | coins={} | plots={}/16 | techs={}/{} | insp={}/20 | comp={}/{} | fish={} | forage={} | mastery=Lv.{}",
             hud.rate_display,
             hud.coin_display,
             plots,
@@ -75,14 +115,20 @@ fn main() {
             tech.mastery_global_level
         );
         csv_lines.push(format!(
-            "{day},{},{},{plots},{},{},{},{}",
+            "{day},{},{},{plots},{},{},{},{},{}",
             hud.rate_display,
             hud.coin_display,
             tech.unlocked_tech_count,
+            comp.discovered_total,
             fish.total_catches,
             forage.total_forages,
             tech.mastery_global_level
         ));
+    }
+
+    match festival_day {
+        Some(d) => println!("Harvest Festival cleared on Day {d:02}!"),
+        None => println!("Harvest Festival NOT cleared by Day 14."),
     }
 
     if let Some(path) = csv_path {

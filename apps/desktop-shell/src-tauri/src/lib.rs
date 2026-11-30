@@ -17,7 +17,6 @@ use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
 use game_core::inventory::InventoryPanelDto;
 use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
-use game_core::snapshot::{export_save_code as core_export_save, import_save_code as core_import_save};
 use game_core::{CompendiumEndgamePanelDto, CraftPanelDto, GameEngine, WonderPanelDto};
 use local_server::LocalServerHandle;
 use persistence::{AsyncSaveHandle, SaveStore};
@@ -47,11 +46,11 @@ fn current_epoch_ms() -> i64 {
         .unwrap_or(0)
 }
 
-fn resolve_save_dir(app: &tauri::AppHandle) -> PathBuf {
-    app.path()
-        .app_data_dir()
-        .unwrap_or_else(|_| PathBuf::from("saves"))
-        .join("saves")
+fn resolve_save_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("saves")))
+        .unwrap_or_else(|| PathBuf::from("saves"))
 }
 
 fn resolve_web_dist_dir(app: &tauri::AppHandle) -> PathBuf {
@@ -262,32 +261,6 @@ fn set_sensor_mode(
 }
 
 #[tauri::command]
-fn export_save_code(state: tauri::State<'_, EngineState>) -> Result<String, String> {
-    let engine = state.engine.lock().map_err(|e| e.to_string())?;
-    core_export_save(&engine.export_snapshot()).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn import_save_code(state: tauri::State<'_, EngineState>, code: String) -> Result<HudSummaryDto, String> {
-    let snap = core_import_save(&code).map_err(|e| e.to_string())?;
-    let mut restored = GameEngine::from_snapshot(snap).map_err(|e| e.to_string())?;
-    restored.tick(current_epoch_ms());
-    let hud = restored.hud_summary();
-    let next_snap = restored.export_snapshot();
-    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
-    *engine = restored;
-    state.saver.enqueue(next_snap);
-    Ok(hud)
-}
-
-#[tauri::command]
-fn save_now(state: tauri::State<'_, EngineState>) -> Result<(), String> {
-    let engine = state.engine.lock().map_err(|e| e.to_string())?;
-    state.saver.enqueue(engine.export_snapshot());
-    Ok(())
-}
-
-#[tauri::command]
 fn set_capture_excluded(app: tauri::AppHandle, excluded: bool) -> Result<(), String> {
     for label in ["l1-bar", "l2-drawer"] {
         if let Some(win) = app.get_webview_window(label) {
@@ -371,9 +344,6 @@ pub fn run() {
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,
-            export_save_code,
-            import_save_code,
-            save_now,
             set_capture_excluded,
             snap_l1_to_edge,
             toggle_l2_drawer,
@@ -382,7 +352,7 @@ pub fn run() {
             open_l3_console
         ])
         .setup(move |app| {
-            let save_store = SaveStore::new(resolve_save_dir(app.handle()));
+            let save_store = SaveStore::new(resolve_save_dir());
             let mut initial_engine = save_store
                 .load_best()
                 .and_then(|snap| GameEngine::from_snapshot(snap).ok())
@@ -401,7 +371,7 @@ pub fn run() {
 
             let bg_engine = Arc::clone(&engine);
             let bg_sensor = Arc::clone(&sensor_mode);
-            let bg_saver = saver.clone();
+            let bg_saver = saver;
             std::thread::spawn(move || {
                 let mut tick_count: u64 = 0;
                 loop {
@@ -419,7 +389,7 @@ pub fn run() {
                                 0.0
                             }
                         }
-                        FocusSensorMode::Pomodoro => 0.5,
+                        FocusSensorMode::Pomodoro => 0.75,
                         FocusSensorMode::PureTime => 0.0,
                     };
                     if let Ok(mut g) = bg_engine.lock() {
@@ -441,7 +411,6 @@ pub fn run() {
                 app.handle().clone(),
                 Arc::clone(&engine),
                 Arc::clone(&sensor_mode),
-                saver.clone(),
                 static_dir,
             )
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;

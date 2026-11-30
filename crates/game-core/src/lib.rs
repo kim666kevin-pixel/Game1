@@ -47,7 +47,10 @@ use crate::ecology::{
     default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
     INSECT_TRAP_COST, INSECT_TRAP_INTERVAL_SECS,
 };
-use crate::endgame::{EndgamePanelDto, EndgameState, FestivalRequirementDto, FESTIVAL_COIN_COST};
+use crate::endgame::{
+    EndgamePanelDto, EndgameState, FestivalRequirementDto, FESTIVAL_COIN_COST,
+    FESTIVAL_REQUIRED_COMPENDIUM, FESTIVAL_REQUIRED_PLOTS, FESTIVAL_REQUIRED_TECHS,
+};
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
     EventsState, TravelerDef,
@@ -107,7 +110,9 @@ const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
 const MAX_OFFLINE_FLUX_SECS: f64 = 57_600.0; // 16 hours cap
 const MACRO_STEP_SECS: f64 = 60.0;
 const MAX_EVENT_LOG_LEN: usize = 20;
-const FOCUS_DECAY_BUFFER_SECS: f64 = 300.0;
+const FOCUS_DECAY_BUFFER_SECS: f64 = 60.0;
+const FOCUS_GAIN_PER_ACTIVE_SEC: f64 = 0.20; // 12%/min: ~8.3m active to full
+const FOCUS_DECAY_PER_SEC: f64 = 15.0 / 60.0; // 15%/min decay after 60s buffer
 const MAX_WORKFLOW_ENERGY: f64 = 100.0;
 const OVERDRIVE_DURATION_SECS: f64 = 600.0;
 const TOOL_ENCHANT_DURATION_SECS: f64 = 3600.0;
@@ -1135,8 +1140,8 @@ impl GameEngine {
         if self.focus_buffer_secs > 0.0 {
             self.focus_buffer_secs = (self.focus_buffer_secs - dt_secs).max(0.0);
         } else {
-            // Decays 5% per minute once the 5-minute buffer window expires.
-            self.focus_energy = (self.focus_energy - (5.0 / 60.0) * dt_secs).max(0.0);
+            // Decays 15% per minute once the 1-minute buffer window expires.
+            self.focus_energy = (self.focus_energy - FOCUS_DECAY_PER_SEC * dt_secs).max(0.0);
         }
         if self.overdrive_secs > 0.0 {
             self.overdrive_secs = (self.overdrive_secs - dt_secs).max(0.0);
@@ -2802,9 +2807,9 @@ impl GameEngine {
                     ok = false;
                     "【十里丰收祭】已举办完成".to_string()
                 } else {
-                    let reqs_met = self.plots.len() >= 9
-                        && self.unlocked_techs.len() >= 18
-                        && self.compendium_discovered_total() >= 30;
+                    let reqs_met = self.plots.len() >= FESTIVAL_REQUIRED_PLOTS
+                        && self.unlocked_techs.len() >= FESTIVAL_REQUIRED_TECHS
+                        && self.compendium_discovered_total() >= FESTIVAL_REQUIRED_COMPENDIUM;
                     let cost = BigNumber::from_f64(FESTIVAL_COIN_COST as f64);
                     let coin = self
                         .resources
@@ -2813,7 +2818,9 @@ impl GameEngine {
                         .unwrap_or_else(BigNumber::zero);
                     if !reqs_met {
                         ok = false;
-                        "尚未满足【十里丰收祭】前置条件（9块地 / 18项科技 / 30项手账）".to_string()
+                        format!(
+                            "尚未满足【十里丰收祭】前置条件（{FESTIVAL_REQUIRED_PLOTS}块地 / {FESTIVAL_REQUIRED_TECHS}项科技 / {FESTIVAL_REQUIRED_COMPENDIUM}项手账）"
+                        )
                     } else if !coin.gte(cost) {
                         ok = false;
                         format!("举办【十里丰收祭】需要 {} 铜钱", cost.format_short())
@@ -2973,9 +2980,11 @@ impl GameEngine {
                 }
             }
             GameCommand::PulseFocus { active_secs } => {
-                self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
+                self.focus_energy =
+                    (self.focus_energy + active_secs.max(0.0) * FOCUS_GAIN_PER_ACTIVE_SEC)
+                        .min(100.0);
                 self.focus_buffer_secs = FOCUS_DECAY_BUFFER_SECS;
-                "专注能量已充能（5m 缓冲已刷新）".to_string()
+                "专注能量已充能（1m 缓冲已刷新）".to_string()
             }
             GameCommand::ConsumeOfflineFlux { secs } => {
                 let used = secs.clamp(0.0, self.offline_flux_secs);
@@ -4041,20 +4050,20 @@ impl GameEngine {
             FestivalRequirementDto {
                 label: "开垦地块数".into(),
                 current: self.plots.len(),
-                target: 9,
-                met: self.plots.len() >= 9,
+                target: FESTIVAL_REQUIRED_PLOTS,
+                met: self.plots.len() >= FESTIVAL_REQUIRED_PLOTS,
             },
             FestivalRequirementDto {
                 label: "已研发科技数".into(),
                 current: self.unlocked_techs.len(),
-                target: 18,
-                met: self.unlocked_techs.len() >= 18,
+                target: FESTIVAL_REQUIRED_TECHS,
+                met: self.unlocked_techs.len() >= FESTIVAL_REQUIRED_TECHS,
             },
             FestivalRequirementDto {
                 label: "手账图鉴收集数".into(),
                 current: discovered_total,
-                target: 30,
-                met: discovered_total >= 30,
+                target: FESTIVAL_REQUIRED_COMPENDIUM,
+                met: discovered_total >= FESTIVAL_REQUIRED_COMPENDIUM,
             },
             FestivalRequirementDto {
                 label: "庆典筹备铜钱".into(),
@@ -4622,26 +4631,25 @@ mod tests {
     fn focus_buffer_condensation_and_four_workflow_interfaces() {
         let mut engine = GameEngine::new(100_000);
 
-        // Pulse focus to 100% and verify 5-minute buffer prevents decay.
-        engine.apply_command(GameCommand::PulseFocus { active_secs: 100.0 });
+        // Pulse focus to 100% (500s * 0.20 = 100%) and verify 1-minute buffer prevents decay.
+        engine.apply_command(GameCommand::PulseFocus { active_secs: 500.0 });
         assert_eq!(engine.hud_summary().focus_pct, 100);
 
-        // Step 240s (< 300s buffer): focus stays 100% and condenses 8 workflow energy.
-        engine.tick(340_000);
+        // Step 40s (< 60s buffer): focus stays 100% and condenses workflow energy.
+        engine.tick(140_000);
         let hud1 = engine.hud_summary();
         assert_eq!(hud1.focus_pct, 100);
-        assert_eq!(hud1.workflow_energy, 8);
+        assert!(hud1.workflow_energy >= 1);
 
-        // Advance another 180s (60s buffer left + 120s decay @ 5%/min => -10%).
-        engine.tick(520_000);
+        // Advance another 140s (remaining 60s buffer expires and decays at 15%/min).
+        engine.tick(280_000);
         let hud2 = engine.hud_summary();
-        assert_eq!(hud2.focus_pct, 90);
-        assert!(hud2.workflow_energy >= 12);
+        assert!(hud2.focus_pct <= 85, "expected focus decay <= 85, got {}", hud2.focus_pct);
 
         // Test 10-energy free tool reforge & 15-energy full tool enchant & 20-energy overdrive.
-        for i in 1..=12 {
-            engine.apply_command(GameCommand::PulseFocus { active_secs: 100.0 });
-            engine.tick(520_000 + i * 240_000);
+        for i in 1..=35 {
+            engine.apply_command(GameCommand::PulseFocus { active_secs: 500.0 });
+            engine.tick(280_000 + i * 120_000);
         }
         assert_eq!(engine.hud_summary().workflow_energy, 100);
 

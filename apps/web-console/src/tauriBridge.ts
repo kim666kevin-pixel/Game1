@@ -784,29 +784,6 @@ export async function setSensorMode(mode: FocusSensorMode): Promise<FocusSensorM
   return res?.mode ?? null;
 }
 
-export async function exportSaveCode(): Promise<string | null> {
-  if (isTauriRuntime()) return invoke<string>("export_save_code");
-  const res = await httpJson<{ code: string }>("/api/save/export");
-  return res?.code ?? null;
-}
-
-export async function importSaveCode(code: string): Promise<HudSummary | null> {
-  if (isTauriRuntime()) return invoke<HudSummary>("import_save_code", { code });
-  const res = await httpJson<{ ok: boolean; hud: HudSummary }>("/api/save/import", {
-    method: "POST",
-    body: JSON.stringify({ code }),
-  });
-  return res?.hud ?? null;
-}
-
-export async function saveNow(): Promise<void> {
-  if (isTauriRuntime()) {
-    await invoke("save_now");
-    return;
-  }
-  await httpJson<{ ok: boolean }>("/api/save/now", { method: "POST" });
-}
-
 export async function setCaptureExcluded(excluded: boolean): Promise<void> {
   if (!isTauriRuntime()) return;
   await invoke("set_capture_excluded", { excluded });

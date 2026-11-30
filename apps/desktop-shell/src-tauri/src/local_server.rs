@@ -4,14 +4,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use game_core::command::GameCommand;
-use game_core::snapshot::{export_save_code, import_save_code};
 use game_core::GameEngine;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 use crate::activity::FocusSensorMode;
-use crate::persistence::AsyncSaveHandle;
 
 #[derive(Debug, Clone)]
 pub struct LocalServerHandle {
@@ -28,11 +26,6 @@ impl LocalServerHandle {
 #[derive(Debug, Serialize, Deserialize)]
 struct SensorModePayload {
     mode: FocusSensorMode,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct SaveCodePayload {
-    code: String,
 }
 
 fn current_epoch_ms() -> i64 {
@@ -94,7 +87,6 @@ pub fn spawn_local_server(
     app_handle: AppHandle,
     engine: Arc<Mutex<GameEngine>>,
     sensor_mode: Arc<Mutex<FocusSensorMode>>,
-    saver: AsyncSaveHandle,
     static_dir: PathBuf,
 ) -> Result<LocalServerHandle, String> {
     let server = Server::http("127.0.0.1:0").map_err(|e| e.to_string())?;
@@ -291,54 +283,6 @@ pub fn spawn_local_server(
                             Err(_) => json_response(400, r#"{"error":"invalid_sensor_mode"}"#.into()),
                         }
                     }
-                    (Method::Get, "/api/save/export") => match engine.lock() {
-                        Ok(g) => match export_save_code(&g.export_snapshot()) {
-                            Ok(code) => {
-                                let payload = SaveCodePayload { code };
-                                json_response(200, serde_json::to_string(&payload).unwrap_or_default())
-                            }
-                            Err(_) => json_response(500, r#"{"error":"export_failed"}"#.into()),
-                        },
-                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
-                    },
-                    (Method::Post, "/api/save/import") => {
-                        let mut body = String::new();
-                        let _ = req.as_reader().read_to_string(&mut body);
-                        match serde_json::from_str::<SaveCodePayload>(&body) {
-                            Ok(payload) => match import_save_code(&payload.code) {
-                                Ok(snap) => match GameEngine::from_snapshot(snap) {
-                                    Ok(mut restored) => {
-                                        restored.tick(current_epoch_ms());
-                                        let hud = restored.hud_summary();
-                                        let next_snap = restored.export_snapshot();
-                                        if let Ok(mut g) = engine.lock() {
-                                            *g = restored;
-                                            saver.enqueue(next_snap);
-                                            json_response(
-                                                200,
-                                                format!(
-                                                    r#"{{"ok":true,"hud":{}}}"#,
-                                                    serde_json::to_string(&hud).unwrap_or_default()
-                                                ),
-                                            )
-                                        } else {
-                                            json_response(500, r#"{"error":"lock_failed"}"#.into())
-                                        }
-                                    }
-                                    Err(_) => json_response(400, r#"{"error":"invalid_snapshot"}"#.into()),
-                                },
-                                Err(_) => json_response(400, r#"{"error":"invalid_save_code"}"#.into()),
-                            },
-                            Err(_) => json_response(400, r#"{"error":"invalid_body"}"#.into()),
-                        }
-                    }
-                    (Method::Post, "/api/save/now") => match engine.lock() {
-                        Ok(g) => {
-                            saver.enqueue(g.export_snapshot());
-                            json_response(200, r#"{"ok":true}"#.into())
-                        }
-                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
-                    },
                     _ => json_response(404, r#"{"error":"not_found"}"#.into()),
                 };
                 let _ = req.respond(resp);
