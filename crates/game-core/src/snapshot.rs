@@ -14,6 +14,7 @@ use crate::bignum::BigNumber;
 use crate::bonsai::BonsaiState;
 use crate::companions::CompanionsState;
 use crate::ecology::EcologyState;
+use crate::endgame::EndgameState;
 use crate::events::EventsState;
 use crate::farming::PlotState;
 use crate::fishing::FishingState;
@@ -77,6 +78,10 @@ pub struct SaveSnapshot {
     pub genetics: GeneticsState,
     pub bonsai: BonsaiState,
     pub events_state: EventsState,
+    pub unlocked_inspirations: Vec<String>,
+    pub claimed_milestones: Vec<String>,
+    pub discovered_crops: Vec<String>,
+    pub endgame: EndgameState,
 }
 
 impl Default for SaveSnapshot {
@@ -116,6 +121,10 @@ impl Default for SaveSnapshot {
             genetics: GeneticsState::default(),
             bonsai: BonsaiState::default(),
             events_state: EventsState::default(),
+            unlocked_inspirations: Vec::new(),
+            claimed_milestones: Vec::new(),
+            discovered_crops: Vec::new(),
+            endgame: EndgameState::default(),
         }
     }
 }

@@ -2,7 +2,9 @@ pub mod bignum;
 pub mod bonsai;
 pub mod command;
 pub mod companions;
+pub mod compendium;
 pub mod ecology;
+pub mod endgame;
 pub mod events;
 pub mod farming;
 pub mod fishing;
@@ -33,9 +35,13 @@ use crate::companions::{
     advance_companions, companion_feed_cost, default_companions, CompanionDef, CompanionViewDto,
     CompanionsPanelDto, CompanionsState, MAX_COMPANION_LEVEL,
 };
+use crate::compendium::{
+    compendium_bonus_multiplier, CompendiumCategoryDto, CompendiumPanelDto,
+};
 use crate::ecology::{
     default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
 };
+use crate::endgame::{EndgamePanelDto, EndgameState, FestivalRequirementDto, FESTIVAL_COIN_COST};
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
     EventsState, TravelerDef,
@@ -64,8 +70,10 @@ use crate::inventory::{
 };
 use crate::modifier::StatCache;
 use crate::progression::{
-    default_techs, roll_task, tech_to_modifier, ActiveTaskState, MasteryState, MiniTaskKind,
-    ProgressionPanelDto, TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
+    default_inspirations, default_milestones, default_techs, inspiration_multiplier, roll_task,
+    tech_to_modifier, ActiveTaskState, InspirationDef, InspirationViewDto, MasteryState,
+    MilestoneDef, MilestoneMetric, MilestoneViewDto, MiniTaskKind, ProgressionPanelDto,
+    TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
 };
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 use crate::tea::{
@@ -101,6 +109,12 @@ pub struct WonderPanelDto {
     pub genetics: GeneticsPanelDto,
     pub bonsai: BonsaiPanelDto,
     pub events: EventsPanelDto,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompendiumEndgamePanelDto {
+    pub compendium: CompendiumPanelDto,
+    pub endgame: EndgamePanelDto,
 }
 
 /// Deterministic headless game engine: never reads wall-clock or OS entropy directly.
@@ -141,6 +155,12 @@ pub struct GameEngine {
     travelers: Vec<TravelerDef>,
     techs: Vec<TechDef>,
     unlocked_techs: Vec<String>,
+    inspirations: Vec<InspirationDef>,
+    unlocked_inspirations: Vec<String>,
+    milestones: Vec<MilestoneDef>,
+    claimed_milestones: Vec<String>,
+    discovered_crops: Vec<String>,
+    endgame: EndgameState,
     mastery: MasteryState,
     active_tasks: Vec<ActiveTaskState>,
     task_seq: u64,
@@ -200,6 +220,13 @@ impl GameEngine {
         let mut tools = snap.tools;
         tools.ensure_all();
 
+        let mut discovered_crops = snap.discovered_crops;
+        for p in &plots {
+            if !discovered_crops.contains(&p.crop_id) {
+                discovered_crops.push(p.crop_id.clone());
+            }
+        }
+
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -237,6 +264,12 @@ impl GameEngine {
             travelers: default_travelers(),
             techs,
             unlocked_techs: snap.unlocked_techs,
+            inspirations: default_inspirations(),
+            unlocked_inspirations: snap.unlocked_inspirations,
+            milestones: default_milestones(),
+            claimed_milestones: snap.claimed_milestones,
+            discovered_crops,
+            endgame: snap.endgame,
             mastery: snap.mastery,
             active_tasks,
             task_seq,
@@ -287,6 +320,10 @@ impl GameEngine {
             genetics: self.genetics.clone(),
             bonsai: self.bonsai.clone(),
             events_state: self.events_state.clone(),
+            unlocked_inspirations: self.unlocked_inspirations.clone(),
+            claimed_milestones: self.claimed_milestones.clone(),
+            discovered_crops: self.discovered_crops.clone(),
+            endgame: self.endgame.clone(),
         }
     }
 
@@ -389,6 +426,13 @@ impl GameEngine {
         let (tea_farm_mult, _, _, _) = active_tea_multipliers(&self.tea, &self.tea_defs);
         let genetics_mult = self.genetics.bonus_multiplier();
         let bonsai_mult = self.bonsai.bonus_multiplier();
+        let insp_mult = inspiration_multiplier(self.unlocked_inspirations.len());
+        let comp_mult = compendium_bonus_multiplier(self.compendium_discovered_total());
+        let festival_mult = if self.endgame.festival_completed {
+            1.30
+        } else {
+            1.0
+        };
         base_rate
             * focus_mult
             * self.perennial_multiplier()
@@ -401,6 +445,81 @@ impl GameEngine {
             * tea_farm_mult
             * genetics_mult
             * bonsai_mult
+            * insp_mult
+            * comp_mult
+            * festival_mult
+    }
+
+    fn compendium_discovered_total(&self) -> usize {
+        self.discovered_crops.len()
+            + self.fishing.discovered_fish.len()
+            + self.foraging.discovered_items.len()
+            + self.ecology.discovered_insects.len()
+            + self.tea.discovered_teas.len()
+            + self.genetics.unlocked_genes.len()
+            + (self.fishing.journal_fragments as usize)
+    }
+
+    fn milestone_progress(&self, metric: MilestoneMetric) -> u64 {
+        match metric {
+            MilestoneMetric::HarvestCount => self.total_harvests,
+            MilestoneMetric::FishCatches => self.fishing.total_catches,
+            MilestoneMetric::ForageCount => self.foraging.total_forages,
+            MilestoneMetric::ItemsSold => self.inventory.total_sold_count,
+            MilestoneMetric::TechsUnlocked => self.unlocked_techs.len() as u64,
+            MilestoneMetric::TasksCompleted => self.completed_tasks,
+            MilestoneMetric::CompendiumCount => self.compendium_discovered_total() as u64,
+            MilestoneMetric::WonderActivity => {
+                self.genetics.total_breeds
+                    + self.events_state.travelers_hosted
+                    + self.events_state.guess.wins
+                    + self.tea.total_brewed
+            }
+        }
+    }
+
+    fn check_inspirations(&mut self) {
+        let bagua = evaluate_grid(&self.totem_grid, &self.totem_defs).bagua_resonance;
+        let has_steel_tool = self.tools.tools.iter().any(|t| t.tier >= 2);
+        let comp_total = self.compendium_discovered_total();
+        let mut newly_unlocked: Vec<(String, String)> = Vec::new();
+
+        for insp in &self.inspirations {
+            if self.unlocked_inspirations.contains(&insp.id) {
+                continue;
+            }
+            let met = match insp.id.as_str() {
+                "insp_first_harvest" => self.total_harvests >= 1,
+                "insp_plots_9" => self.plots.len() >= 9,
+                "insp_rice_fish" => self.ecology.rice_fish_harvests >= 1,
+                "insp_mushroom" => self.ecology.understory_mushroom_harvests >= 1,
+                "insp_bagua" => bagua,
+                "insp_all_crops" => self.discovered_crops.len() >= 15,
+                "insp_winter_bonsai" => self.bonsai.winter_immunity,
+                "insp_travelers" => self.events_state.travelers_hosted >= 5,
+                "insp_tasks" => self.completed_tasks >= 10,
+                "insp_abyss_slate" => self.fishing.mystery_slates >= 1,
+                "insp_fish_100" => self.fishing.total_catches >= 100,
+                "insp_forage_50" => self.foraging.total_forages >= 50,
+                "insp_tool_steel" => has_steel_tool,
+                "insp_tea_5" => self.tea.total_brewed >= 3,
+                "insp_gene_5" => self.genetics.unlocked_genes.len() >= 3,
+                "insp_guess_3" => self.events_state.guess.wins >= 1,
+                "insp_warehouse_up" => self.inventory.upgrade_level >= 1,
+                "insp_insects_10" => self.ecology.discovered_insects.len() >= 8,
+                "insp_journal_ch3" => self.fishing.journal_chapters() >= 1,
+                "insp_comp_all" => comp_total >= 40,
+                _ => false,
+            };
+            if met {
+                newly_unlocked.push((insp.id.clone(), insp.name.clone()));
+            }
+        }
+
+        for (id, name) in newly_unlocked {
+            self.unlocked_inspirations.push(id);
+            self.push_event(format!("灵感顿悟: {name} (全局产率 +4%)"), Some("fx_inspiration"));
+        }
     }
 
     fn advance_task_progress(&mut self, kind: MiniTaskKind, amount: u32) {
@@ -611,6 +730,44 @@ impl GameEngine {
             self.push_event(tr_ev, Some("fx_traveler"));
         }
 
+        if self.endgame.farm_manager_unlocked && self.endgame.farm_manager_enabled {
+            self.endgame.auto_manage_accum_secs += dt_secs;
+            if self.endgame.auto_manage_accum_secs >= 30.0 {
+                self.endgame.auto_manage_accum_secs = 0.0;
+                for plot in &mut self.plots {
+                    if plot.moisture < 70.0 {
+                        plot.moisture = 100.0;
+                    }
+                }
+                let has_ready = self.plots.iter().any(|p| p.ready_count > 0);
+                if has_ready {
+                    let mastery_mult = self.mastery.global_multiplier();
+                    for plot in &mut self.plots {
+                        if plot.ready_count > 0 {
+                            if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
+                                let qty = ((plot.ready_count as f64) * crop.base_yield).round().max(1.0) as u64;
+                                let (_stored, overflow) = self.inventory.add_item(&crop.id, qty);
+                                if overflow > 0 {
+                                    let gain = (overflow as f64) * crop.base_price * mastery_mult;
+                                    let coin = self
+                                        .resources
+                                        .entry("coin".to_string())
+                                        .or_insert_with(BigNumber::zero);
+                                    *coin = coin.add(BigNumber::from_f64(gain));
+                                }
+                            }
+                            plot.ready_count = 0;
+                        }
+                    }
+                    self.total_harvests += 1;
+                }
+                if self.inventory.used_count() * 100 >= self.inventory.capacity.max(1) * 85 {
+                    let _ = self.apply_command(GameCommand::SellAll { category: None });
+                }
+            }
+        }
+
+        self.check_inspirations();
         self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
         self.revision += 1;
     }
@@ -709,6 +866,9 @@ impl GameEngine {
                     }
                     if plot.ready_count > 0 {
                         if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
+                            if !self.discovered_crops.contains(&crop.id) {
+                                self.discovered_crops.push(crop.id.clone());
+                            }
                             let units = plot.ready_count;
                             total_units += units;
                             let mut price_mult: f64 =
@@ -836,6 +996,9 @@ impl GameEngine {
             }
             GameCommand::PlantCrop { plot_id, crop_id } => {
                 if let Some(crop) = find_crop(&self.crops, &crop_id).cloned() {
+                    if !self.discovered_crops.contains(&crop.id) {
+                        self.discovered_crops.push(crop.id.clone());
+                    }
                     if let Some(plot) = self.plots.iter_mut().find(|p| p.plot_id == plot_id) {
                         switch_plot_crop(plot, &crop);
                         let msg = format!(
@@ -1801,6 +1964,111 @@ impl GameEngine {
                     format!("未知气象类型 {weather_kind}")
                 }
             }
+            GameCommand::ClaimMilestone { milestone_id } => {
+                if self.claimed_milestones.contains(&milestone_id) {
+                    ok = false;
+                    "该里程碑奖励已领取".to_string()
+                } else if let Some(m) = self.milestones.iter().find(|m| m.id == milestone_id).cloned() {
+                    let prog = self.milestone_progress(m.metric);
+                    if prog >= m.target {
+                        self.claimed_milestones.push(m.id.clone());
+                        let coin = self
+                            .resources
+                            .entry("coin".to_string())
+                            .or_insert_with(BigNumber::zero);
+                        *coin = coin.add(BigNumber::from_f64(m.reward_coins as f64));
+                        self.mastery.add_xp("milestones", m.reward_xp);
+                        let msg = format!("达成里程碑 [{}]: +{} 铜钱", m.title, m.reward_coins);
+                        self.push_event(msg.clone(), Some("fx_task"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("尚未达成 {} ({prog}/{})", m.title, m.target)
+                    }
+                } else {
+                    ok = false;
+                    format!("未知里程碑 {milestone_id}")
+                }
+            }
+            GameCommand::ClaimAllMilestones => {
+                let mut count = 0u32;
+                let mut total_coins = 0u64;
+                let to_claim: Vec<MilestoneDef> = self
+                    .milestones
+                    .iter()
+                    .filter(|m| {
+                        !self.claimed_milestones.contains(&m.id)
+                            && self.milestone_progress(m.metric) >= m.target
+                    })
+                    .cloned()
+                    .collect();
+                for m in to_claim {
+                    self.claimed_milestones.push(m.id);
+                    total_coins += m.reward_coins;
+                    self.mastery.add_xp("milestones", m.reward_xp);
+                    count += 1;
+                }
+                if count == 0 {
+                    ok = false;
+                    "暂无可领取的里程碑奖励".to_string()
+                } else {
+                    let coin = self
+                        .resources
+                        .entry("coin".to_string())
+                        .or_insert_with(BigNumber::zero);
+                    *coin = coin.add(BigNumber::from_f64(total_coins as f64));
+                    let msg = format!("一键领取 {count} 项里程碑: +{total_coins} 铜钱");
+                    self.push_event(msg.clone(), Some("fx_task"));
+                    msg
+                }
+            }
+            GameCommand::CompleteHarvestFestival => {
+                if self.endgame.festival_completed {
+                    ok = false;
+                    "【十里丰收祭】已举办完成".to_string()
+                } else {
+                    let reqs_met = self.plots.len() >= 9
+                        && self.unlocked_techs.len() >= 18
+                        && self.compendium_discovered_total() >= 30;
+                    let cost = BigNumber::from_f64(FESTIVAL_COIN_COST as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if !reqs_met {
+                        ok = false;
+                        "尚未满足【十里丰收祭】前置条件（9块地 / 18项科技 / 30项手账）".to_string()
+                    } else if !coin.gte(cost) {
+                        ok = false;
+                        format!("举办【十里丰收祭】需要 {} 铜钱", cost.format_short())
+                    } else {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.endgame.festival_completed = true;
+                        self.endgame.farm_manager_unlocked = true;
+                        self.endgame.farm_manager_enabled = true;
+                        self.endgame.era2_ready = true;
+                        let msg = "🎉 举办【十里丰收祭】成功! 解锁「农田管家」全托管与时代 2 跃迁资格 (+30% 永久产率)";
+                        self.push_event(msg.to_string(), Some("fx_festival"));
+                        msg.to_string()
+                    }
+                }
+            }
+            GameCommand::ToggleFarmManager => {
+                if !self.endgame.farm_manager_unlocked {
+                    ok = false;
+                    "需先完成 Day 14【十里丰收祭】解锁农田管家".to_string()
+                } else {
+                    self.endgame.farm_manager_enabled = !self.endgame.farm_manager_enabled;
+                    let msg = format!(
+                        "农田管家全托管: {}",
+                        if self.endgame.farm_manager_enabled { "开启" } else { "暂停" }
+                    );
+                    self.push_event(msg.clone(), None);
+                    msg
+                }
+            }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
                 "专注能量已充能".to_string()
@@ -1855,6 +2123,7 @@ impl GameEngine {
                 }
             }
         };
+        self.check_inspirations();
         CommandResult {
             ok,
             message,
@@ -2532,6 +2801,24 @@ impl GameEngine {
             })
             .collect();
         let claimable_count = tasks.iter().filter(|t| t.claimable).count();
+        let milestones: Vec<MilestoneViewDto> = self
+            .milestones
+            .iter()
+            .map(|m| {
+                let prog = self.milestone_progress(m.metric);
+                let claimed = self.claimed_milestones.contains(&m.id);
+                MilestoneViewDto {
+                    id: m.id.clone(),
+                    title: m.title.clone(),
+                    progress: prog.min(m.target),
+                    target: m.target,
+                    reward_coins: m.reward_coins,
+                    claimable: !claimed && prog >= m.target,
+                    claimed,
+                }
+            })
+            .collect();
+        let claimable_milestones = milestones.iter().filter(|m| m.claimable).count();
 
         TasksPanelDto {
             tasks,
@@ -2539,6 +2826,9 @@ impl GameEngine {
             claimable_count,
             mastery_global_level: self.mastery.global_level(),
             mastery_global_mult_pct: (self.mastery.global_multiplier() * 100.0).round() as u32,
+            milestones,
+            claimable_milestones,
+            claimed_milestones_count: self.claimed_milestones.len(),
         }
     }
 
@@ -2555,6 +2845,17 @@ impl GameEngine {
                 unlocked: self.unlocked_techs.contains(&t.id),
             })
             .collect();
+        let inspirations = self
+            .inspirations
+            .iter()
+            .map(|ins| InspirationViewDto {
+                id: ins.id.clone(),
+                name: ins.name.clone(),
+                condition_desc: ins.condition_desc.clone(),
+                effect_desc: ins.effect_desc.clone(),
+                unlocked: self.unlocked_inspirations.contains(&ins.id),
+            })
+            .collect();
 
         TechPanelDto {
             unlocked_tech_count: self.unlocked_techs.len(),
@@ -2562,6 +2863,120 @@ impl GameEngine {
             mastery_global_level: self.mastery.global_level(),
             mastery_global_mult_pct: (self.mastery.global_multiplier() * 100.0).round() as u32,
             techs,
+            inspirations,
+            unlocked_inspirations_count: self.unlocked_inspirations.len(),
+        }
+    }
+
+    pub fn compendium_endgame_panel(&self) -> CompendiumEndgamePanelDto {
+        let categories = vec![
+            CompendiumCategoryDto {
+                id: "crops".into(),
+                name: "作物与果树".into(),
+                discovered: self.discovered_crops.len(),
+                total: 42,
+            },
+            CompendiumCategoryDto {
+                id: "fish".into(),
+                name: "鱼类与水底奇物".into(),
+                discovered: self.fishing.discovered_fish.len(),
+                total: 64,
+            },
+            CompendiumCategoryDto {
+                id: "forage".into(),
+                name: "荒野山货与草药".into(),
+                discovered: self.foraging.discovered_items.len(),
+                total: 54,
+            },
+            CompendiumCategoryDto {
+                id: "insects".into(),
+                name: "田间昆虫".into(),
+                discovered: self.ecology.discovered_insects.len(),
+                total: 40,
+            },
+            CompendiumCategoryDto {
+                id: "teas".into(),
+                name: "田园茶饮".into(),
+                discovered: self.tea.discovered_teas.len(),
+                total: 16,
+            },
+            CompendiumCategoryDto {
+                id: "genes".into(),
+                name: "作物杂交基因".into(),
+                discovered: self.genetics.unlocked_genes.len(),
+                total: 24,
+            },
+            CompendiumCategoryDto {
+                id: "journal".into(),
+                name: "《荒野手记》残片".into(),
+                discovered: self.fishing.journal_fragments as usize,
+                total: 24,
+            },
+        ];
+        let discovered_total: usize = categories.iter().map(|c| c.discovered).sum();
+        let total_entries: usize = categories.iter().map(|c| c.total).sum();
+        let compendium = CompendiumPanelDto {
+            discovered_total,
+            total_entries,
+            bonus_mult_pct: (compendium_bonus_multiplier(discovered_total) * 100.0).round() as u32,
+            categories,
+        };
+
+        let coin_val = self
+            .resources
+            .get("coin")
+            .copied()
+            .unwrap_or_else(BigNumber::zero)
+            .to_f64_clamped() as usize;
+        let requirements = vec![
+            FestivalRequirementDto {
+                label: "开垦地块数".into(),
+                current: self.plots.len(),
+                target: 9,
+                met: self.plots.len() >= 9,
+            },
+            FestivalRequirementDto {
+                label: "已研发科技数".into(),
+                current: self.unlocked_techs.len(),
+                target: 18,
+                met: self.unlocked_techs.len() >= 18,
+            },
+            FestivalRequirementDto {
+                label: "手账图鉴收集数".into(),
+                current: discovered_total,
+                target: 30,
+                met: discovered_total >= 30,
+            },
+            FestivalRequirementDto {
+                label: "庆典筹备铜钱".into(),
+                current: coin_val,
+                target: FESTIVAL_COIN_COST as usize,
+                met: coin_val >= FESTIVAL_COIN_COST as usize,
+            },
+        ];
+        let can_complete_festival =
+            !self.endgame.festival_completed && requirements.iter().all(|r| r.met);
+
+        let endgame = EndgamePanelDto {
+            festival_completed: self.endgame.festival_completed,
+            can_complete_festival,
+            farm_manager_unlocked: self.endgame.farm_manager_unlocked,
+            farm_manager_enabled: self.endgame.farm_manager_enabled,
+            era2_ready: self.endgame.era2_ready,
+            festival_bonus_pct: if self.endgame.festival_completed { 130 } else { 100 },
+            festival_coin_cost: FESTIVAL_COIN_COST,
+            requirements,
+            era2_inheritance_notes: vec![
+                "100% 永久继承：264 项全收集手账与精通等级".into(),
+                "100% 永久继承：24 项杂交基因库与 16 种茶饮图鉴".into(),
+                "100% 永久继承：精钢农具词条、12 图腾与案头盆景".into(),
+                "时代 1 农田、垂钓与采集交由「农田管家」全托管，持续向时代 2 牧场/酒窖输血".into(),
+            ],
+        };
+
+        CompendiumEndgamePanelDto {
+            compendium,
+            endgame,
         }
     }
 }
@@ -2753,7 +3168,7 @@ mod tests {
 
         let prog = engine.progression_panel();
         let rate = engine.current_rate_f64();
-        assert!(day1_techs < 24, "Day 1 should not finish all 24 techs: {day1_techs}");
+        assert!(day1_techs < 80, "Day 1 should not finish all 80 techs: {day1_techs}");
         assert!(rate.is_finite() && rate >= 500.0 && rate <= 500_000.0, "unexpected Day 14 rate: {rate}");
         assert!(prog.mastery_global_level >= 5 && prog.mastery_global_level <= 95, "unexpected mastery lv: {}", prog.mastery_global_level);
     }
@@ -2915,5 +3330,25 @@ mod tests {
             })
             .ok);
         assert!(engine.wonder_panel().events.guessed_weather_name.is_some());
+    }
+
+    #[test]
+    fn m5_inspirations_milestones_compendium_and_festival_work() {
+        let mut engine = GameEngine::new(0);
+        assert_eq!(engine.tech_panel().total_tech_count, 80);
+        assert_eq!(engine.tech_panel().inspirations.len(), 20);
+        assert_eq!(engine.tasks_panel().milestones.len(), 80);
+        assert_eq!(engine.compendium_endgame_panel().compendium.total_entries, 264);
+
+        engine.tick(300_000);
+        engine.apply_command(GameCommand::HarvestAll {
+            node_group: "farming".into(),
+        });
+        assert!(engine
+            .tech_panel()
+            .inspirations
+            .iter()
+            .any(|i| i.id == "insp_first_harvest" && i.unlocked));
+        assert!(engine.apply_command(GameCommand::ClaimAllMilestones).ok);
     }
 }

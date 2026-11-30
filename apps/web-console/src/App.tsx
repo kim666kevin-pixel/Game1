@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CompanionsPanelDto,
+  CompendiumEndgamePanelDto,
   CraftPanelDto,
   DrawerQuickDto,
   EcologyPanelDto,
   exportSaveCode,
   FarmingPanelDto,
   fetchCompanionsPanel,
+  fetchCompendiumPanel,
   fetchCraftPanel,
   fetchDrawerQuick,
   fetchEcologyPanel,
@@ -129,6 +131,8 @@ const BRANCH_LABELS: Record<string, string> = {
   farming: "农耕",
   soil: "土壤",
   fishing: "垂钓",
+  foraging: "采集",
+  craft: "工坊",
   focus: "专注",
 };
 
@@ -152,10 +156,21 @@ export function App() {
   const [companionsPanel, setCompanionsPanel] = useState<CompanionsPanelDto | null>(null);
   const [craftPanel, setCraftPanel] = useState<CraftPanelDto | null>(null);
   const [wonderPanel, setWonderPanel] = useState<WonderPanelDto | null>(null);
+  const [compendiumPanel, setCompendiumPanel] = useState<CompendiumEndgamePanelDto | null>(null);
+  const [milestoneFilter, setMilestoneFilter] = useState<"todo" | "all">("todo");
   const [breedParentA, setBreedParentA] = useState<string>("wheat");
   const [breedParentB, setBreedParentB] = useState<string>("soybean");
   const [l3Tab, setL3Tab] = useState<
-    "farming" | "fishing" | "inventory" | "tasks" | "tech" | "ecology" | "foraging" | "craft" | "wonder"
+    | "farming"
+    | "fishing"
+    | "inventory"
+    | "tasks"
+    | "tech"
+    | "ecology"
+    | "foraging"
+    | "craft"
+    | "wonder"
+    | "compendium"
   >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
@@ -169,7 +184,7 @@ export function App() {
       setHud(next.hud);
     }
     if (route === "l3") {
-      const [f, fi, inv, ta, te, ec, fo, co, cr, wo] = await Promise.all([
+      const [f, fi, inv, ta, te, ec, fo, co, cr, wo, cmp] = await Promise.all([
         fetchFarmingPanel(),
         fetchFishingPanel(),
         fetchInventoryPanel(),
@@ -180,6 +195,7 @@ export function App() {
         fetchCompanionsPanel(),
         fetchCraftPanel(),
         fetchWonderPanel(),
+        fetchCompendiumPanel(),
       ]);
       if (f) setFarming(f);
       if (fi) setFishing(fi);
@@ -191,6 +207,7 @@ export function App() {
       if (co) setCompanionsPanel(co);
       if (cr) setCraftPanel(cr);
       if (wo) setWonderPanel(wo);
+      if (cmp) setCompendiumPanel(cmp);
     }
   }, [route]);
 
@@ -511,6 +528,12 @@ export function App() {
           onClick={() => setL3Tab("wonder")}
         >
           09 育种盆景与奇遇{drawer.hud.has_traveler ? " (!)" : ""}
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "compendium" ? "active" : ""}`}
+          onClick={() => setL3Tab("compendium")}
+        >
+          10 手账与丰收祭
         </button>
       </div>
 
@@ -980,6 +1003,72 @@ export function App() {
               ))}
             </tbody>
           </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              时代里程碑 · 已达成 {tasksPanel.claimed_milestones_count}/
+              {tasksPanel.milestones.length}
+              <HelpTip text="时代 1 共 80 项阶梯里程碑，涵盖农田收割、垂钓、采集、贸易、科研、手账与奇遇。达成后可领取铜钱与精通经验。" />
+            </strong>
+            <button
+              className="btn-plain btn-primary"
+              disabled={tasksPanel.claimable_milestones === 0}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "claim_all_milestones" });
+                await refreshDrawer();
+              }}
+            >
+              一键领取全部里程碑 ({tasksPanel.claimable_milestones})
+            </button>
+            <button
+              className={`btn-plain ${milestoneFilter === "todo" ? "btn-active" : ""}`}
+              onClick={() => setMilestoneFilter("todo")}
+            >
+              仅看未领
+            </button>
+            <button
+              className={`btn-plain ${milestoneFilter === "all" ? "btn-active" : ""}`}
+              onClick={() => setMilestoneFilter("all")}
+            >
+              显示全部 (80)
+            </button>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>里程碑</th>
+                <th>进度</th>
+                <th>奖励</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasksPanel.milestones
+                .filter((m) => milestoneFilter === "all" || !m.claimed)
+                .slice(0, 24)
+                .map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.title}</td>
+                    <td>
+                      {m.progress} / {m.target}
+                    </td>
+                    <td>{m.reward_coins} 铜钱</td>
+                    <td>
+                      <button
+                        className="btn-plain"
+                        disabled={!m.claimable || m.claimed}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "claim_milestone", milestone_id: m.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {m.claimed ? "已领取" : m.claimable ? "领取" : "未达成"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -994,15 +1083,17 @@ export function App() {
           </div>
           <div className="l3-toolbar">
             <span>科技分支：</span>
-            {(["all", "farming", "soil", "fishing", "focus"] as const).map((br) => (
-              <button
-                key={br}
-                className={`btn-plain ${techBranch === br ? "btn-active" : ""}`}
-                onClick={() => setTechBranch(br)}
-              >
-                {BRANCH_LABELS[br] ?? br}
-              </button>
-            ))}
+            {(["all", "farming", "soil", "fishing", "foraging", "craft", "focus"] as const).map(
+              (br) => (
+                <button
+                  key={br}
+                  className={`btn-plain ${techBranch === br ? "btn-active" : ""}`}
+                  onClick={() => setTechBranch(br)}
+                >
+                  {BRANCH_LABELS[br] ?? br}
+                </button>
+              ),
+            )}
           </div>
           <table className="l3-table">
             <thead>
@@ -1037,6 +1128,30 @@ export function App() {
               ))}
             </tbody>
           </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              20 项隐藏灵感科技 · 已顿悟 {techPanel.unlocked_inspirations_count}/
+              {techPanel.inspirations.length}
+              <HelpTip text="无需花费铜钱，达成特定田园行为后自动顿悟点亮，每项提供永久全局产率 +4% 加成。" />
+            </strong>
+          </div>
+          <div className="ecology-grid">
+            {techPanel.inspirations.map((ins) => (
+              <div
+                key={ins.id}
+                className={`insect-card ${ins.unlocked ? "discovered" : "undiscovered"}`}
+              >
+                <div className="insect-title">
+                  <span>{ins.unlocked ? ins.name : "未顿悟灵感"}</span>
+                  <span className="insect-rarity">{ins.unlocked ? "已点亮" : "隐藏"}</span>
+                </div>
+                <div className="insect-desc">
+                  {ins.unlocked ? `${ins.condition_desc} · ${ins.effect_desc}` : ins.condition_desc}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -1509,6 +1624,101 @@ export function App() {
               </tr>
             </tbody>
           </table>
+        </div>
+      )}
+
+      {l3Tab === "compendium" && compendiumPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              全收集手账 · 已收录 {compendiumPanel.compendium.discovered_total}/
+              {compendiumPanel.compendium.total_entries} · 博物全局加成{" "}
+              {compendiumPanel.compendium.bonus_mult_pct}%
+              <HelpTip text="汇总作物、渔获、山货、昆虫、茶饮、基因与《荒野手记》共 264 项收集条目，收集越多全局产率越高，且 100% 永久继承至时代 2。" />
+            </strong>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>手账分类</th>
+                <th>已收录 / 总数</th>
+                <th>完成度</th>
+              </tr>
+            </thead>
+            <tbody>
+              {compendiumPanel.compendium.categories.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.name}</td>
+                  <td>
+                    {c.discovered} / {c.total}
+                  </td>
+                  <td>{Math.round((c.discovered / Math.max(1, c.total)) * 100)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              Day 14 终局大考：【十里丰收祭】·{" "}
+              {compendiumPanel.endgame.festival_completed
+                ? "✓ 已举办完成 (全局产率 130% · 时代 2 已就绪)"
+                : `筹备费用 ${compendiumPanel.endgame.festival_coin_cost} 铜钱`}
+              <HelpTip text="满足开垦 9 块地、18 项科技、30 项手账与筹备铜钱即可举办【十里丰收祭】，永久解锁「农田管家」全托管与时代 2 继承资格。" />
+            </strong>
+            {!compendiumPanel.endgame.festival_completed ? (
+              <button
+                className="btn-plain btn-primary"
+                disabled={!compendiumPanel.endgame.can_complete_festival}
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "complete_harvest_festival" });
+                  await refreshDrawer();
+                }}
+              >
+                举办【十里丰收祭】
+              </button>
+            ) : (
+              <button
+                className="btn-plain btn-primary"
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "toggle_farm_manager" });
+                  await refreshDrawer();
+                }}
+              >
+                农田管家全托管: {compendiumPanel.endgame.farm_manager_enabled ? "开启" : "暂停"}
+              </button>
+            )}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>丰收祭考核条件</th>
+                <th>当前 / 目标</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {compendiumPanel.endgame.requirements.map((r) => (
+                <tr key={r.label}>
+                  <td>{r.label}</td>
+                  <td>
+                    {r.current} / {r.target}
+                  </td>
+                  <td>{r.met ? "✓ 已达标" : "未达标"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="l3-toolbar">
+            <div>
+              <strong>向时代 2【自给家园】继承清单：</strong>
+              <ul style={{ marginLeft: 18, marginTop: 4 }}>
+                {compendiumPanel.endgame.era2_inheritance_notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       )}
 

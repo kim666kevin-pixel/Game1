@@ -1,0 +1,10 @@
+{
+  "era_id": "era_01_farming",
+  "version": "0.2.0",
+  "regular_techs": 80,
+  "hidden_inspirations": 20,
+  "milestones": 80,
+  "rolling_task_templates": 60,
+  "compendium_entries": 264,
+  "harvest_festival_cost": 500000
+}

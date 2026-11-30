@@ -329,6 +329,44 @@ export interface WonderPanelDto {
   events: EventsPanelDto;
 }
 
+export interface CompendiumCategoryDto {
+  id: string;
+  name: string;
+  discovered: number;
+  total: number;
+}
+
+export interface CompendiumPanelDto {
+  discovered_total: number;
+  total_entries: number;
+  bonus_mult_pct: number;
+  categories: CompendiumCategoryDto[];
+}
+
+export interface FestivalRequirementDto {
+  label: string;
+  current: number;
+  target: number;
+  met: boolean;
+}
+
+export interface EndgamePanelDto {
+  festival_completed: boolean;
+  can_complete_festival: boolean;
+  farm_manager_unlocked: boolean;
+  farm_manager_enabled: boolean;
+  era2_ready: boolean;
+  festival_bonus_pct: number;
+  festival_coin_cost: number;
+  requirements: FestivalRequirementDto[];
+  era2_inheritance_notes: string[];
+}
+
+export interface CompendiumEndgamePanelDto {
+  compendium: CompendiumPanelDto;
+  endgame: EndgamePanelDto;
+}
+
 export interface TaskViewDto {
   task_id: string;
   title: string;
@@ -379,12 +417,33 @@ export interface InventoryPanelDto {
   items: InventoryItemViewDto[];
 }
 
+export interface MilestoneViewDto {
+  id: string;
+  title: string;
+  progress: number;
+  target: number;
+  reward_coins: number;
+  claimable: boolean;
+  claimed: boolean;
+}
+
+export interface InspirationViewDto {
+  id: string;
+  name: string;
+  condition_desc: string;
+  effect_desc: string;
+  unlocked: boolean;
+}
+
 export interface TasksPanelDto {
   tasks: TaskViewDto[];
   completed_count: number;
   claimable_count: number;
   mastery_global_level: number;
   mastery_global_mult_pct: number;
+  milestones: MilestoneViewDto[];
+  claimable_milestones: number;
+  claimed_milestones_count: number;
 }
 
 export interface TechPanelDto {
@@ -393,6 +452,8 @@ export interface TechPanelDto {
   mastery_global_level: number;
   mastery_global_mult_pct: number;
   techs: TechViewDto[];
+  inspirations: InspirationViewDto[];
+  unlocked_inspirations_count: number;
 }
 
 export type FocusSensorMode = "activity_poll" | "pure_time" | "pomodoro";
@@ -430,6 +491,10 @@ export type GameCommand =
   | { cmd: "nurture_bonsai" }
   | { cmd: "resolve_traveler"; choice: number }
   | { cmd: "place_weather_guess"; weather_kind: string }
+  | { cmd: "claim_milestone"; milestone_id: string }
+  | { cmd: "claim_all_milestones" }
+  | { cmd: "complete_harvest_festival" }
+  | { cmd: "toggle_farm_manager" }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }
@@ -545,6 +610,11 @@ export async function fetchCraftPanel(): Promise<CraftPanelDto | null> {
 export async function fetchWonderPanel(): Promise<WonderPanelDto | null> {
   if (isTauriRuntime()) return invoke<WonderPanelDto>("get_wonder_panel");
   return httpJson<WonderPanelDto>("/api/panel/wonder");
+}
+
+export async function fetchCompendiumPanel(): Promise<CompendiumEndgamePanelDto | null> {
+  if (isTauriRuntime()) return invoke<CompendiumEndgamePanelDto>("get_compendium_panel");
+  return httpJson<CompendiumEndgamePanelDto>("/api/panel/compendium");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {
