@@ -25,6 +25,37 @@ export interface HudSummary {
   tea_remaining_secs: number;
   has_traveler: boolean;
   bonsai_stage: number;
+  workforce_allocated: number;
+  workforce_capacity: number;
+  workforce_idle: number;
+  workforce_label: string;
+  workflow_energy: number;
+  workflow_energy_max: number;
+  overdrive_secs: number;
+  focus_tier_label: string;
+}
+
+export interface WorkforceAllocationDto {
+  node_id: string;
+  label: string;
+  allocated: number;
+  cap: number;
+}
+
+export interface WorkforceOverviewDto {
+  pool_id: string;
+  display_name: string;
+  housing_level: number;
+  housing_name: string;
+  total_capacity: number;
+  allocated_total: number;
+  idle_count: number;
+  next_housing_name?: string | null;
+  next_housing_capacity?: number | null;
+  next_housing_cost?: number | null;
+  morale_ration_enabled: boolean;
+  morale_active: boolean;
+  allocations: WorkforceAllocationDto[];
 }
 
 export interface QuickActionItemDto {
@@ -57,6 +88,9 @@ export interface DrawerQuickDto {
   last_offline_report?: OfflineReportDto | null;
   quick_actions: QuickActionItemDto[];
   next_unlock_hint?: string | null;
+  workforce: WorkforceOverviewDto;
+  tool_enchant_secs: number;
+  breeding_catalyst_active: boolean;
 }
 
 export interface CropCatalogItemDto {
@@ -495,6 +529,14 @@ export type GameCommand =
   | { cmd: "claim_all_milestones" }
   | { cmd: "complete_harvest_festival" }
   | { cmd: "toggle_farm_manager" }
+  | { cmd: "allocate_workforce"; node_id: string; delta: number }
+  | { cmd: "fill_workforce"; node_id: string }
+  | { cmd: "reclaim_idle_workforce" }
+  | { cmd: "upgrade_housing" }
+  | { cmd: "toggle_morale_ration" }
+  | { cmd: "focus_reforge_tool"; tool_id: string }
+  | { cmd: "focus_enchant_tools" }
+  | { cmd: "catalyze_breeding" }
   | { cmd: "pulse_focus"; active_secs: number }
   | { cmd: "consume_offline_flux"; secs: number }
   | { cmd: "toggle_auto_replant" }

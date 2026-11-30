@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::workforce::WorkforceOverviewDto;
+
 /// Standardized JSON Command API shared by PC L1/L2/L3 and future mobile clients.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
@@ -40,6 +42,14 @@ pub enum GameCommand {
     ClaimAllMilestones,
     CompleteHarvestFestival,
     ToggleFarmManager,
+    AllocateWorkforce { node_id: String, delta: i32 },
+    FillWorkforce { node_id: String },
+    ReclaimIdleWorkforce,
+    UpgradeHousing,
+    ToggleMoraleRation,
+    FocusReforgeTool { tool_id: String },
+    FocusEnchantTools,
+    CatalyzeBreeding,
     PulseFocus { active_secs: f64 },
     ConsumeOfflineFlux { secs: f64 },
     ToggleAutoReplant,
@@ -98,6 +108,14 @@ pub struct HudSummaryDto {
     pub tea_remaining_secs: u32,
     pub has_traveler: bool,
     pub bonsai_stage: u32,
+    pub workforce_allocated: u32,
+    pub workforce_capacity: u32,
+    pub workforce_idle: u32,
+    pub workforce_label: String,
+    pub workflow_energy: u32,
+    pub workflow_energy_max: u32,
+    pub overdrive_secs: u32,
+    pub focus_tier_label: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -118,6 +136,9 @@ pub struct DrawerQuickDto {
     pub last_offline_report: Option<OfflineReportDto>,
     pub quick_actions: Vec<QuickActionItemDto>,
     pub next_unlock_hint: Option<String>,
+    pub workforce: WorkforceOverviewDto,
+    pub tool_enchant_secs: u32,
+    pub breeding_catalyst_active: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,0 +1,31 @@
+{
+  "era_id": "era_01_farming",
+  "pool": {
+    "pool_id": "era1_labor",
+    "display_name": "垦荒人力",
+    "unit_name": "农夫",
+    "initial_capacity": 1,
+    "max_capacity": 12
+  },
+  "housing_tiers": [
+    { "level": 0, "name": "荒野草窝", "capacity": 1, "cost": 0 },
+    { "level": 1, "name": "茅草棚 · 一进", "capacity": 2, "cost": 180 },
+    { "level": 2, "name": "茅草棚 · 扩建", "capacity": 3, "cost": 650 },
+    { "level": 3, "name": "木屋工棚 · 一进", "capacity": 4, "cost": 2000 },
+    { "level": 4, "name": "木屋工棚 · 扩建", "capacity": 5, "cost": 5500 },
+    { "level": 5, "name": "木屋工棚 · 满编", "capacity": 6, "cost": 14000 },
+    { "level": 6, "name": "青砖农舍 · 一进", "capacity": 7, "cost": 32000 },
+    { "level": 7, "name": "青砖农舍 · 扩建", "capacity": 8, "cost": 75000 },
+    { "level": 8, "name": "青砖农舍 · 厢房", "capacity": 9, "cost": 160000 },
+    { "level": 9, "name": "青砖农舍 · 满编", "capacity": 10, "cost": 320000 },
+    { "level": 10, "name": "丰收大院（筹备礼成）", "capacity": 12, "cost": 650000 }
+  ],
+  "workforce_nodes": [
+    { "node_id": "farming", "label": "农田耕作", "default_cap": 16 },
+    { "node_id": "fishing", "label": "溪畔垂钓", "default_cap": 7 },
+    { "node_id": "foraging", "label": "荒野采集", "default_cap": 6 },
+    { "node_id": "reclaim", "label": "土地开垦", "default_cap": 2 },
+    { "node_id": "forging", "label": "农具锻造", "default_cap": 2 },
+    { "node_id": "breeding", "label": "杂交育种", "default_cap": 2 }
+  ]
+}

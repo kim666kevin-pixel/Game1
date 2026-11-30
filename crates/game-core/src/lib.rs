@@ -1,5 +1,6 @@
 pub mod bignum;
 pub mod bonsai;
+pub mod capability;
 pub mod command;
 pub mod companions;
 pub mod compendium;
@@ -18,6 +19,7 @@ pub mod tea;
 pub mod tools;
 pub mod totem_grid;
 pub mod weather;
+pub mod workforce;
 
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
@@ -91,11 +93,16 @@ use crate::totem_grid::{
 use crate::weather::{
     advance_weather, WeatherKind, WeatherState, FROST_SHED_COST, RESERVOIR_COST, WINDBREAK_COST,
 };
+use crate::workforce::{default_workforce_nodes, WorkforcePool};
 
 const MAX_OFFLINE_SECS: f64 = 604_800.0; // 7 days safety clamp
 const MAX_OFFLINE_FLUX_SECS: f64 = 57_600.0; // 16 hours cap
 const MACRO_STEP_SECS: f64 = 60.0;
 const MAX_EVENT_LOG_LEN: usize = 20;
+const FOCUS_DECAY_BUFFER_SECS: f64 = 300.0;
+const MAX_WORKFLOW_ENERGY: f64 = 100.0;
+const OVERDRIVE_DURATION_SECS: f64 = 600.0;
+const TOOL_ENCHANT_DURATION_SECS: f64 = 3600.0;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CraftPanelDto {
@@ -175,6 +182,12 @@ pub struct GameEngine {
     boss_hidden: bool,
     last_offline_report: Option<OfflineReportDto>,
     events: VecDeque<EventLogItem>,
+    workforce: WorkforcePool,
+    focus_buffer_secs: f64,
+    workflow_energy: f64,
+    overdrive_secs: f64,
+    tool_enchant_secs: f64,
+    breeding_catalyst_active: bool,
 }
 
 impl GameEngine {
@@ -226,6 +239,8 @@ impl GameEngine {
                 discovered_crops.push(p.crop_id.clone());
             }
         }
+        let mut workforce = snap.workforce;
+        workforce.enforce_invariant();
 
         Ok(Self {
             revision: snap.revision,
@@ -284,6 +299,12 @@ impl GameEngine {
             boss_hidden: false,
             last_offline_report: None,
             events,
+            workforce,
+            focus_buffer_secs: snap.focus_buffer_secs.max(0.0),
+            workflow_energy: snap.workflow_energy.clamp(0.0, MAX_WORKFLOW_ENERGY),
+            overdrive_secs: snap.overdrive_secs.max(0.0),
+            tool_enchant_secs: snap.tool_enchant_secs.max(0.0),
+            breeding_catalyst_active: snap.breeding_catalyst_active,
         })
     }
 
@@ -324,6 +345,12 @@ impl GameEngine {
             claimed_milestones: self.claimed_milestones.clone(),
             discovered_crops: self.discovered_crops.clone(),
             endgame: self.endgame.clone(),
+            workforce: self.workforce.clone(),
+            focus_buffer_secs: self.focus_buffer_secs,
+            workflow_energy: self.workflow_energy,
+            overdrive_secs: self.overdrive_secs,
+            tool_enchant_secs: self.tool_enchant_secs,
+            breeding_catalyst_active: self.breeding_catalyst_active,
         }
     }
 
@@ -409,9 +436,42 @@ impl GameEngine {
         1.0 + 0.15 * (1.0 + age_hours).ln()
     }
 
+    fn focus_tier_label(&self) -> &'static str {
+        if self.overdrive_secs > 0.0 {
+            "农忙狂风"
+        } else if self.focus_energy >= 70.0 {
+            "心流丰收 2.5x"
+        } else if self.focus_energy >= 30.0 {
+            "专注加速 1.5x"
+        } else {
+            "基础挂机 1.0x"
+        }
+    }
+
+    fn has_morale_supply(&self) -> bool {
+        if self.tea.remaining_secs > 0.0 {
+            return true;
+        }
+        self.inventory.items.iter().any(|(id, e)| {
+            e.quantity > 0
+                && find_crop(&self.crops, id)
+                    .map(|c| c.category == CropCategory::Grain)
+                    .unwrap_or(false)
+        })
+    }
+
     fn focus_multiplier(&mut self) -> f64 {
+        let base_tier = if self.focus_energy >= 70.0 {
+            2.5
+        } else if self.focus_energy >= 30.0 {
+            1.5
+        } else {
+            1.0
+        };
         let focus_tech = self.stats.evaluate("focus", 1.0);
-        1.0 + softcap((self.focus_energy / 50.0) * focus_tech, 2.0, 0.55)
+        let tech_bonus = 1.0 + softcap((focus_tech - 1.0).max(0.0), 0.60, 0.55);
+        let overdrive_mult = if self.overdrive_secs > 0.0 { 2.0 } else { 1.0 };
+        base_tier * tech_bonus * overdrive_mult
     }
 
     fn current_rate_f64(&mut self) -> f64 {
@@ -421,7 +481,8 @@ impl GameEngine {
         let ecology_mult = self.ecology.bonus_multiplier();
         let journal_mult = self.fishing.journal_multiplier();
         let companion_mult = self.companions_state.farming_multiplier();
-        let tool_mult = self.tools.farming_multiplier(&self.affixes);
+        let tool_mult = self.tools.farming_multiplier(&self.affixes)
+            * if self.tool_enchant_secs > 0.0 { 1.25 } else { 1.0 };
         let totem_mult = evaluate_grid(&self.totem_grid, &self.totem_defs).farming_mult;
         let (tea_farm_mult, _, _, _) = active_tea_multipliers(&self.tea, &self.tea_defs);
         let genetics_mult = self.genetics.bonus_multiplier();
@@ -433,6 +494,8 @@ impl GameEngine {
         } else {
             1.0
         };
+        let labor_mult = 1.0 + 0.08 * (self.workforce.allocated_on("farming") as f64);
+        let morale_mult = self.workforce.morale_multiplier(self.has_morale_supply());
         base_rate
             * focus_mult
             * self.perennial_multiplier()
@@ -448,6 +511,8 @@ impl GameEngine {
             * insp_mult
             * comp_mult
             * festival_mult
+            * labor_mult
+            * morale_mult
     }
 
     fn compendium_discovered_total(&self) -> usize {
@@ -768,7 +833,22 @@ impl GameEngine {
         }
 
         self.check_inspirations();
-        self.focus_energy = (self.focus_energy - 0.15 * dt_secs).max(0.0);
+        if self.focus_energy >= 80.0 {
+            self.workflow_energy =
+                (self.workflow_energy + (2.0 / 60.0) * dt_secs).min(MAX_WORKFLOW_ENERGY);
+        }
+        if self.focus_buffer_secs > 0.0 {
+            self.focus_buffer_secs = (self.focus_buffer_secs - dt_secs).max(0.0);
+        } else {
+            // Decays 5% per minute once the 5-minute buffer window expires.
+            self.focus_energy = (self.focus_energy - (5.0 / 60.0) * dt_secs).max(0.0);
+        }
+        if self.overdrive_secs > 0.0 {
+            self.overdrive_secs = (self.overdrive_secs - dt_secs).max(0.0);
+        }
+        if self.tool_enchant_secs > 0.0 {
+            self.tool_enchant_secs = (self.tool_enchant_secs - dt_secs).max(0.0);
+        }
         self.revision += 1;
     }
 
@@ -1881,10 +1961,26 @@ impl GameEngine {
                 }
             }
             GameCommand::ClaimBreeding => {
-                if let Some((gene, newly)) =
+                if let Some((mut gene, mut newly)) =
                     claim_breeding(&mut self.genetics, &self.genes, &mut self.rng)
                 {
-                    let msg = if newly {
+                    let was_catalyzed = self.breeding_catalyst_active;
+                    self.breeding_catalyst_active = false;
+                    if was_catalyzed && !newly {
+                        if let Some(unowned) = self
+                            .genes
+                            .iter()
+                            .find(|g| !self.genetics.unlocked_genes.contains(&g.id))
+                            .cloned()
+                        {
+                            self.genetics.unlocked_genes.push(unowned.id.clone());
+                            gene = unowned;
+                            newly = true;
+                        }
+                    }
+                    let msg = if was_catalyzed && newly {
+                        format!("催化杂交培育出新基因「{}」({}): {}", gene.name, gene.id, gene.desc)
+                    } else if newly {
                         format!("杂交培育出新基因「{}」({}): {}", gene.name, gene.id, gene.desc)
                     } else {
                         format!("杂交收获稳态良种「{}」", gene.name)
@@ -2069,9 +2165,138 @@ impl GameEngine {
                     msg
                 }
             }
+            GameCommand::AllocateWorkforce { node_id, delta } => {
+                let cap = default_workforce_nodes()
+                    .into_iter()
+                    .find(|n| n.node_id == node_id)
+                    .map(|n| n.default_cap)
+                    .unwrap_or(16);
+                match self.workforce.allocate_delta(&node_id, delta, cap) {
+                    Ok(count) => format!("岗位「{node_id}」当前分配 {count} 人"),
+                    Err(err) => {
+                        ok = false;
+                        err
+                    }
+                }
+            }
+            GameCommand::FillWorkforce { node_id } => {
+                let cap = default_workforce_nodes()
+                    .into_iter()
+                    .find(|n| n.node_id == node_id)
+                    .map(|n| n.default_cap)
+                    .unwrap_or(16);
+                let count = self.workforce.fill_node(&node_id, cap);
+                format!("已将「{node_id}」补满至 {count} 人")
+            }
+            GameCommand::ReclaimIdleWorkforce => {
+                let released = self.workforce.reclaim_all();
+                let msg = format!("已一键召回全部在岗人力 ({released} 人)");
+                self.push_event(msg.clone(), None);
+                msg
+            }
+            GameCommand::UpgradeHousing => {
+                if let Some(next_tier) = self.workforce.next_housing_tier() {
+                    let cost = BigNumber::from_f64(next_tier.cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.workforce.apply_housing_upgrade(&next_tier);
+                        let msg = format!(
+                            "居所扩建为「{}」，人口上限提升至 {} 人!",
+                            next_tier.name, self.workforce.total_capacity
+                        );
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("扩建「{}」需要 {} 铜钱", next_tier.name, next_tier.cost)
+                    }
+                } else {
+                    ok = false;
+                    "居所已达时代 1 最高阶（12 人满编）".to_string()
+                }
+            }
+            GameCommand::ToggleMoraleRation => {
+                self.workforce.morale_ration_enabled = !self.workforce.morale_ration_enabled;
+                let active = self.workforce.morale_ration_enabled && self.has_morale_supply();
+                let msg = if self.workforce.morale_ration_enabled {
+                    if active {
+                        "已开启口粮/茶饮补给，全员【干劲十足 +25%】生效中".to_string()
+                    } else {
+                        "已开启口粮/茶饮补给（待泡茶或仓库备主粮后生效 +25%）".to_string()
+                    }
+                } else {
+                    "已关闭口粮/茶饮补给".to_string()
+                };
+                self.push_event(msg.clone(), None);
+                msg
+            }
+            GameCommand::FocusReforgeTool { tool_id } => {
+                let Some(def) = self.tool_defs.iter().find(|t| t.id == tool_id).cloned() else {
+                    ok = false;
+                    return CommandResult {
+                        ok,
+                        message: format!("未知工具 {tool_id}"),
+                        hud: self.hud_summary(),
+                    };
+                };
+                if self.workflow_energy < 10.0 {
+                    ok = false;
+                    "专注磨刀石免费洗练需要 10 点农忙精力".to_string()
+                } else if let Some(names) =
+                    self.tools.reforge_tool(&tool_id, &self.affixes, &mut self.rng)
+                {
+                    self.workflow_energy -= 10.0;
+                    let msg = format!("【农忙精力 -10】{} 免费洗练词条: [{}]", def.name, names.join(" / "));
+                    self.push_event(msg.clone(), Some("fx_tech"));
+                    msg
+                } else {
+                    ok = false;
+                    "洗练失败".to_string()
+                }
+            }
+            GameCommand::FocusEnchantTools => {
+                if self.workflow_energy < 15.0 {
+                    ok = false;
+                    "全套工具锋利附魔需要 15 点农忙精力".to_string()
+                } else {
+                    self.workflow_energy -= 15.0;
+                    self.tool_enchant_secs = TOOL_ENCHANT_DURATION_SECS;
+                    for t in &mut self.tools.tools {
+                        t.sharpness = 100.0;
+                    }
+                    let msg = "【农忙精力 -15】全套 6 件农具已附魔（1h 锋利度 +25%）".to_string();
+                    self.push_event(msg.clone(), Some("fx_overdrive"));
+                    msg
+                }
+            }
+            GameCommand::CatalyzeBreeding => {
+                if self.genetics.active.is_none() {
+                    ok = false;
+                    "当前暂无进行中的杂交队列".to_string()
+                } else if self.breeding_catalyst_active {
+                    ok = false;
+                    "本轮杂交已注入过农忙精力催化".to_string()
+                } else if self.workflow_energy < 30.0 {
+                    ok = false;
+                    "育种变异催化需要 30 点农忙精力".to_string()
+                } else {
+                    self.workflow_energy -= 30.0;
+                    self.breeding_catalyst_active = true;
+                    let msg = "【农忙精力 -30】已注入育种变异催化，本轮稀有基因概率大幅提升!".to_string();
+                    self.push_event(msg.clone(), Some("fx_genetics"));
+                    msg
+                }
+            }
             GameCommand::PulseFocus { active_secs } => {
                 self.focus_energy = (self.focus_energy + active_secs.max(0.0) * 1.5).min(100.0);
-                "专注能量已充能".to_string()
+                self.focus_buffer_secs = FOCUS_DECAY_BUFFER_SECS;
+                "专注能量已充能（5m 缓冲已刷新）".to_string()
             }
             GameCommand::ConsumeOfflineFlux { secs } => {
                 let used = secs.clamp(0.0, self.offline_flux_secs);
@@ -2104,9 +2329,22 @@ impl GameEngine {
             }
             GameCommand::ActivateFocusOverdrive => {
                 self.focus_energy = 100.0;
-                let msg = "激活专注过载，能量槽已满 (100%)".to_string();
-                self.push_event(msg.clone(), Some("fx_overdrive"));
-                msg
+                self.focus_buffer_secs = FOCUS_DECAY_BUFFER_SECS;
+                if self.workflow_energy >= 20.0 {
+                    self.workflow_energy -= 20.0;
+                    self.overdrive_secs = OVERDRIVE_DURATION_SECS;
+                    if let Some(active) = &mut self.genetics.active {
+                        active.progress_secs =
+                            (active.progress_secs + 900.0).min(active.duration_secs);
+                    }
+                    let msg = "【农忙精力 -20】开启 10m 农忙狂风（全产速 x2，育种推进 15m）".to_string();
+                    self.push_event(msg.clone(), Some("fx_overdrive"));
+                    msg
+                } else {
+                    let msg = "已拉满专注能量 (100%)，凝结 ≥20 点农忙精力可开启农忙狂风".to_string();
+                    self.push_event(msg.clone(), Some("fx_overdrive"));
+                    msg
+                }
             }
             GameCommand::ToggleDisguiseSkin { skin_id } => {
                 self.skin_id = skin_id;
@@ -2204,6 +2442,14 @@ impl GameEngine {
             tea_remaining_secs: self.tea.remaining_secs.max(0.0).ceil() as u32,
             has_traveler: self.events_state.pending_traveler.is_some(),
             bonsai_stage: self.bonsai.stage,
+            workforce_allocated: self.workforce.allocated_total(),
+            workforce_capacity: self.workforce.total_capacity,
+            workforce_idle: self.workforce.idle_count(),
+            workforce_label: self.workforce.display_name.clone(),
+            workflow_energy: self.workflow_energy.floor() as u32,
+            workflow_energy_max: MAX_WORKFLOW_ENERGY as u32,
+            overdrive_secs: self.overdrive_secs.ceil() as u32,
+            focus_tier_label: self.focus_tier_label().to_string(),
         }
     }
 
@@ -2315,6 +2561,7 @@ impl GameEngine {
             });
         }
 
+        let has_supply = self.has_morale_supply();
         DrawerQuickDto {
             hud,
             recent_events: self.events.iter().take(5).cloned().collect(),
@@ -2324,6 +2571,9 @@ impl GameEngine {
             last_offline_report: self.last_offline_report.clone(),
             quick_actions,
             next_unlock_hint,
+            workforce: self.workforce.to_overview(has_supply),
+            tool_enchant_secs: self.tool_enchant_secs.ceil() as u32,
+            breeding_catalyst_active: self.breeding_catalyst_active,
         }
     }
 
@@ -3379,6 +3629,7 @@ mod tests {
             .join("..")
             .join("configs");
         let files = [
+            "e1_population_housing.json",
             "e1_crops_trees.json",
             "e1_fishing.json",
             "e1_foraging_pets.json",
@@ -3393,5 +3644,69 @@ mod tests {
                 serde_json::from_str(&text).unwrap_or_else(|e| panic!("invalid json {f}: {e}"));
             assert!(parsed.is_object(), "{f} must be a JSON object");
         }
+    }
+
+    #[test]
+    fn focus_buffer_condensation_and_four_workflow_interfaces() {
+        let mut engine = GameEngine::new(100_000);
+
+        // Pulse focus to 100% and verify 5-minute buffer prevents decay.
+        engine.apply_command(GameCommand::PulseFocus { active_secs: 100.0 });
+        assert_eq!(engine.hud_summary().focus_pct, 100);
+
+        // Step 240s (< 300s buffer): focus stays 100% and condenses 8 workflow energy.
+        engine.tick(340_000);
+        let hud1 = engine.hud_summary();
+        assert_eq!(hud1.focus_pct, 100);
+        assert_eq!(hud1.workflow_energy, 8);
+
+        // Advance another 180s (60s buffer left + 120s decay @ 5%/min => -10%).
+        engine.tick(520_000);
+        let hud2 = engine.hud_summary();
+        assert_eq!(hud2.focus_pct, 90);
+        assert!(hud2.workflow_energy >= 12);
+
+        // Test 10-energy free tool reforge & 15-energy full tool enchant & 20-energy overdrive.
+        for i in 1..=12 {
+            engine.apply_command(GameCommand::PulseFocus { active_secs: 100.0 });
+            engine.tick(520_000 + i * 240_000);
+        }
+        assert_eq!(engine.hud_summary().workflow_energy, 100);
+
+        assert!(engine
+            .apply_command(GameCommand::FocusReforgeTool {
+                tool_id: "hoe".into()
+            })
+            .ok);
+        assert!(engine.apply_command(GameCommand::FocusEnchantTools).ok);
+        assert!(engine.drawer_quick().tool_enchant_secs > 0);
+        assert!(engine.apply_command(GameCommand::ActivateFocusOverdrive).ok);
+        assert!(engine.hud_summary().overdrive_secs > 0);
+    }
+
+    #[test]
+    fn workforce_allocation_and_housing_upgrade_work_in_engine() {
+        let mut engine = GameEngine::new(100_000);
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(2_000.0));
+
+        assert_eq!(engine.hud_summary().workforce_capacity, 1);
+        assert_eq!(engine.hud_summary().workforce_idle, 1);
+
+        assert!(engine.apply_command(GameCommand::UpgradeHousing).ok);
+        assert_eq!(engine.hud_summary().workforce_capacity, 2);
+
+        assert!(engine
+            .apply_command(GameCommand::FillWorkforce {
+                node_id: "farming".into()
+            })
+            .ok);
+        assert_eq!(engine.hud_summary().workforce_allocated, 2);
+        assert_eq!(engine.hud_summary().workforce_idle, 0);
+
+        assert!(engine.apply_command(GameCommand::ReclaimIdleWorkforce).ok);
+        assert_eq!(engine.hud_summary().workforce_allocated, 0);
+        assert_eq!(engine.hud_summary().workforce_idle, 2);
     }
 }

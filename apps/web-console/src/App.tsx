@@ -67,6 +67,14 @@ const DEFAULT_HUD: HudSummary = {
   tea_remaining_secs: 0,
   has_traveler: false,
   bonsai_stage: 1,
+  workforce_allocated: 0,
+  workforce_capacity: 1,
+  workforce_idle: 1,
+  workforce_label: "垦荒人力",
+  workflow_energy: 0,
+  workflow_energy_max: 100,
+  overdrive_secs: 0,
+  focus_tier_label: "基础挂机 1.0x",
 };
 
 const DEFAULT_DRAWER: DrawerQuickDto = {
@@ -82,6 +90,23 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
     { id: "sell_warehouse", label: "出售仓库", badge: null, enabled: false },
   ],
   next_unlock_hint: "完成首次收获解锁「领取任务」",
+  workforce: {
+    pool_id: "era1_labor",
+    display_name: "垦荒人力",
+    housing_level: 0,
+    housing_name: "荒野草窝",
+    total_capacity: 1,
+    allocated_total: 0,
+    idle_count: 1,
+    next_housing_name: "茅草棚 · 一进",
+    next_housing_capacity: 2,
+    next_housing_cost: 180,
+    morale_ration_enabled: false,
+    morale_active: false,
+    allocations: [],
+  },
+  tool_enchant_secs: 0,
+  breeding_catalyst_active: false,
 };
 
 function HelpTip({ text }: { text: string }) {
@@ -113,6 +138,9 @@ function formatL1Ticker(hud: HudSummary, frame: number): string {
       return `垂钓 ${hud.fishing_spot_name} ${hud.fishing_progress_pct}%${bottle}`;
     }
     default:
+      if (hud.workforce_idle > 0) {
+        return `空闲人口(${hud.workforce_idle}) · 专注 ${hud.focus_pct}%`;
+      }
       if (hud.has_traveler) {
         return `旅人来访! · 专注 ${hud.focus_pct}%`;
       }
@@ -158,6 +186,7 @@ export function App() {
   const [wonderPanel, setWonderPanel] = useState<WonderPanelDto | null>(null);
   const [compendiumPanel, setCompendiumPanel] = useState<CompendiumEndgamePanelDto | null>(null);
   const [milestoneFilter, setMilestoneFilter] = useState<"todo" | "all">("todo");
+  const [workforcePopoverOpen, setWorkforcePopoverOpen] = useState<boolean>(false);
   const [breedParentA, setBreedParentA] = useState<string>("wheat");
   const [breedParentB, setBreedParentB] = useState<string>("soybean");
   const [l3Tab, setL3Tab] = useState<
@@ -457,12 +486,161 @@ export function App() {
             {drawer.hud.warehouse_value_display})
           </div>
         </div>
+        <div className="stat-card stat-card-interactive" style={{ position: "relative" }}>
+          <div
+            className="stat-label"
+            onClick={() => setWorkforcePopoverOpen((v) => !v)}
+            style={{ cursor: "pointer" }}
+          >
+            👥 {drawer.hud.workforce_label}{" "}
+            <HelpTip text="同一人力不可同时兼岗（互斥占用）。点击此卡片展开各岗位分布、一键召回或花费铜钱扩建居所（1→12人）；各模块内也可就地调配。" />
+          </div>
+          <div
+            className="stat-value"
+            onClick={() => setWorkforcePopoverOpen((v) => !v)}
+            style={{ cursor: "pointer" }}
+          >
+            {drawer.hud.workforce_allocated}/{drawer.hud.workforce_capacity} · 空闲{" "}
+            {drawer.hud.workforce_idle}{" "}
+            <span className="muted" style={{ fontSize: 11 }}>
+              {workforcePopoverOpen ? "▲" : "▼"}
+            </span>
+          </div>
+          {workforcePopoverOpen && (
+            <div className="workforce-popover">
+              <div className="workforce-pop-head">
+                <strong>
+                  {drawer.workforce.housing_name}（Lv.{drawer.workforce.housing_level}）
+                </strong>
+                <button
+                  className="btn-plain"
+                  onClick={() => setWorkforcePopoverOpen(false)}
+                >
+                  关闭
+                </button>
+              </div>
+              <div className="workforce-pop-list">
+                {drawer.workforce.allocations.map((a) => (
+                  <div key={a.node_id} className="workforce-pop-row">
+                    <span>
+                      {a.label}（{a.allocated}/{a.cap}）
+                    </span>
+                    <span className="workforce-pop-btns">
+                      <button
+                        className="btn-plain"
+                        disabled={a.allocated <= 0}
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "allocate_workforce",
+                            node_id: a.node_id,
+                            delta: -1,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        -
+                      </button>
+                      <button
+                        className="btn-plain"
+                        disabled={
+                          drawer.hud.workforce_idle <= 0 || a.allocated >= a.cap
+                        }
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "allocate_workforce",
+                            node_id: a.node_id,
+                            delta: 1,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        +
+                      </button>
+                      <button
+                        className="btn-plain"
+                        disabled={
+                          drawer.hud.workforce_idle <= 0 || a.allocated >= a.cap
+                        }
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "fill_workforce",
+                            node_id: a.node_id,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        满编
+                      </button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="workforce-pop-actions">
+                <button
+                  className="btn-plain"
+                  disabled={drawer.hud.workforce_allocated <= 0}
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "reclaim_idle_workforce" });
+                    await refreshDrawer();
+                  }}
+                >
+                  一键召回
+                </button>
+                <button
+                  className="btn-plain"
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "toggle_morale_ration" });
+                    await refreshDrawer();
+                  }}
+                >
+                  干劲补给:{" "}
+                  {drawer.workforce.morale_ration_enabled
+                    ? drawer.workforce.morale_active
+                      ? "+25%生效"
+                      : "待供粮茶"
+                    : "关"}
+                </button>
+                {drawer.workforce.next_housing_name && (
+                  <button
+                    className="btn-plain btn-primary"
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "upgrade_housing" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    扩建 {drawer.workforce.next_housing_name} (
+                    {drawer.workforce.next_housing_cost} 钱)
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="stat-card">
           <div className="stat-label">
-            专注能量{" "}
-            <HelpTip text="办公键鼠活跃度（或番茄钟/纯时间模式）会为专注槽充能，最高 100%，大幅提升农田与垂钓效率（含分段软上限）。" />
+            专注与农忙精力{" "}
+            <HelpTip text="停手后保留 5 分钟缓冲不衰减，之后每分钟 -5%；0–29% 为 1.0x，30–69% 为 1.5x，70–100% 为 2.5x。≥80% 每分钟凝结 2 点农忙精力，用于过载、工具免费洗练(10)、全套附魔(15)与育种催化(30)。" />
           </div>
-          <div className="stat-value">{drawer.hud.focus_pct}%</div>
+          <div className="stat-value">
+            {drawer.hud.focus_pct}% · {drawer.hud.focus_tier_label}
+          </div>
+          <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
+            农忙精力 {drawer.hud.workflow_energy}/{drawer.hud.workflow_energy_max}
+            {drawer.hud.overdrive_secs > 0 ? ` · 狂风 ${drawer.hud.overdrive_secs}s` : ""}
+            {drawer.tool_enchant_secs > 0 ? ` · 附魔 ${Math.ceil(drawer.tool_enchant_secs / 60)}m` : ""}
+          </div>
+          <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+            <button
+              className="btn-plain"
+              disabled={drawer.hud.workflow_energy < 15}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "focus_enchant_tools" });
+                await refreshDrawer();
+              }}
+            >
+              磨刀附魔(15)
+            </button>
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">
@@ -1343,6 +1521,16 @@ export function App() {
                     >
                       洗练({t.reforge_cost})
                     </button>
+                    <button
+                      className="btn-plain"
+                      disabled={drawer.hud.workflow_energy < 10}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "focus_reforge_tool", tool_id: t.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      精力洗(10)
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -1452,6 +1640,24 @@ export function App() {
               <span>
                 培育中：{wonderPanel.genetics.active_parent_a} ×{" "}
                 {wonderPanel.genetics.active_parent_b} ({wonderPanel.genetics.progress_pct}%)
+                {!drawer.breeding_catalyst_active && (
+                  <button
+                    className="btn-plain"
+                    style={{ marginLeft: 8 }}
+                    disabled={drawer.hud.workflow_energy < 30}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "catalyze_breeding" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    精力催化(30)
+                  </button>
+                )}
+                {drawer.breeding_catalyst_active && (
+                  <span className="muted" style={{ marginLeft: 8 }}>
+                    ✓ 已注入催化
+                  </span>
+                )}
                 {wonderPanel.genetics.ready_to_claim && (
                   <button
                     className="btn-plain btn-primary"
