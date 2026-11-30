@@ -28,7 +28,7 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::{RngCore, SeedableRng};
 
 use crate::bignum::{softcap, BigNumber};
-use crate::bonsai::{advance_bonsai, bonsai_nurture_cost, nurture_bonsai, BonsaiPanelDto, BonsaiState, MAX_BONSAI_STAGE};
+use crate::bonsai::{advance_bonsai, nurture_bonsai, BonsaiPanelDto, BonsaiState, MAX_BONSAI_STAGE};
 use crate::capability::{CapabilityContext, CapabilityGate};
 use crate::command::{
     CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
@@ -4531,6 +4531,67 @@ mod tests {
         engine.tick(160_000);
         assert_eq!(engine.tech_panel().unlocked_tech_count, 1);
         assert_eq!(engine.farming_panel().catalog.len(), 42);
+    }
+
+    #[test]
+    fn v02_snapshot_migrates_cleanly_to_v021() {
+        let v02_json = r#"{
+            "schema_version": 1,
+            "revision": 42,
+            "last_tick_ms": 500000,
+            "focus_energy": 85.0,
+            "offline_flux_secs": 600.0,
+            "auto_replant": true,
+            "skin_id": "game",
+            "unlocked_techs": ["t_farm_1", "t_soil_1"],
+            "companions": {
+                "companions": [
+                    { "id": "farm_dog", "unlocked": true, "level": 3, "fetch_progress_secs": 10.0, "total_fetches": 2 },
+                    { "id": "barn_cat", "unlocked": false, "level": 1, "fetch_progress_secs": 0.0, "total_fetches": 0 },
+                    { "id": "crane", "unlocked": true, "level": 4, "fetch_progress_secs": 25.0, "total_fetches": 5 }
+                ]
+            },
+            "tools": {
+                "tools": [
+                    { "id": "hoe", "tier": 2, "sharpness": 90.0, "affixes": ["sharp"], "locked_affixes": [] }
+                ]
+            },
+            "bonsai": {
+                "stage": 3,
+                "exp": 120.0,
+                "age_secs": 3600.0,
+                "winter_immunity": false
+            },
+            "resources": {}
+        }"#;
+        let snap: SaveSnapshot = serde_json::from_str(v02_json).expect("v0.2 json parses");
+        let mut engine = GameEngine::from_snapshot(snap).expect("v0.2 snapshot loads");
+        engine.tick(560_000);
+
+        let wf = engine.drawer_quick().workforce;
+        assert!(wf.total_capacity >= 1);
+        assert!(wf.allocated_total <= wf.total_capacity);
+
+        let comp = engine.companions_panel();
+        let heiyu = comp
+            .companions
+            .iter()
+            .find(|c| c.id == "pigeon_heiyu")
+            .expect("legacy crane migrates to pigeon_heiyu");
+        assert!(heiyu.unlocked);
+        assert_eq!(heiyu.level, 4);
+
+        let wonder = engine.wonder_panel();
+        assert_eq!(wonder.bonsai.slots.len(), 3);
+        assert_eq!(wonder.bonsai.nurture_cost, 0);
+
+        let cmp = engine.compendium_endgame_panel();
+        assert!(!cmp.compendium.entries.is_empty());
+        assert_eq!(cmp.compendium.clues.len(), 5);
+
+        let farm = engine.farming_panel();
+        assert_eq!(farm.irrigation_tier, 0);
+        assert_eq!(farm.max_plots, 16);
     }
 
     #[test]

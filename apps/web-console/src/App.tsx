@@ -251,14 +251,12 @@ export function App() {
   const [l3Tab, setL3Tab] = useState<
     | "farming"
     | "fishing"
-    | "inventory"
-    | "tasks"
-    | "tech"
-    | "ecology"
     | "foraging"
+    | "inventory"
     | "craft"
+    | "tasks"
     | "wonder"
-    | "compendium"
+    | "tech"
   >("farming");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
@@ -464,7 +462,7 @@ export function App() {
         <div>
           <h2>
             一亩农田 · 游戏控制台{" "}
-            <HelpTip text="游戏主管理界面：可查看农田、垂钓、背包仓库、日常任务与科技研发的完整状态。日常挂机只需关注桌面小浮条（L1）和快捷操作栏（L2）。" />
+            <HelpTip text="游戏主管理界面（8 大核心页签）：农田与节气、溪畔垂钓、荒野采集与伴侣、背包集市与物价、工具晒茶与生态、任务旅人与竞猜、育种嫁接与盆景、科技与线索图鉴。日常挂机只需关注桌面小浮条（L1）和快捷操作栏（L2）。" />
           </h2>
           <p className="l3-subtitle">
             从一亩农田到人类文明 · 桌面轻量挂机端（快捷键 Ctrl+Shift+H 可随时隐藏/呼出浮条）
@@ -724,53 +722,42 @@ export function App() {
           02 溪畔垂钓
         </button>
         <button
-          className={`btn-tab ${l3Tab === "inventory" ? "active" : ""}`}
-          onClick={() => setL3Tab("inventory")}
-        >
-          03 背包仓库 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "tasks" ? "active" : ""}`}
-          onClick={() => setL3Tab("tasks")}
-        >
-          04 日常任务
-          {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "tech" ? "active" : ""}`}
-          onClick={() => setL3Tab("tech")}
-        >
-          05 科技研发
-        </button>
-        <button
-          className={`btn-tab ${l3Tab === "ecology" ? "active" : ""}`}
-          onClick={() => setL3Tab("ecology")}
-        >
-          06 昆虫生态 ({drawer.hud.insects_discovered}/40)
-        </button>
-        <button
           className={`btn-tab ${l3Tab === "foraging" ? "active" : ""}`}
           onClick={() => setL3Tab("foraging")}
         >
-          07 荒野采集与伴侣
+          03 荒野采集与伴侣
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "inventory" ? "active" : ""}`}
+          onClick={() => setL3Tab("inventory")}
+        >
+          04 背包集市与物价 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
         </button>
         <button
           className={`btn-tab ${l3Tab === "craft" ? "active" : ""}`}
           onClick={() => setL3Tab("craft")}
         >
-          08 农具图腾与晒茶
+          05 工具晒茶与生态 ({drawer.hud.insects_discovered}/40)
+        </button>
+        <button
+          className={`btn-tab ${l3Tab === "tasks" ? "active" : ""}`}
+          onClick={() => setL3Tab("tasks")}
+        >
+          06 任务旅人与竞猜
+          {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
+          {drawer.hud.has_traveler ? " (!)" : ""}
         </button>
         <button
           className={`btn-tab ${l3Tab === "wonder" ? "active" : ""}`}
           onClick={() => setL3Tab("wonder")}
         >
-          09 育种盆景与奇遇{drawer.hud.has_traveler ? " (!)" : ""}
+          07 育种嫁接与盆景
         </button>
         <button
-          className={`btn-tab ${l3Tab === "compendium" ? "active" : ""}`}
-          onClick={() => setL3Tab("compendium")}
+          className={`btn-tab ${l3Tab === "tech" ? "active" : ""}`}
+          onClick={() => setL3Tab("tech")}
         >
-          10 手账与丰收祭
+          08 科技与线索图鉴
         </button>
       </div>
 
@@ -1408,6 +1395,96 @@ export function App() {
                 ))}
             </tbody>
           </table>
+
+          {wonderPanel && (
+            <>
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  过路旅人奇遇（已接待 {wonderPanel.events.travelers_hosted} 次）· 农谚气象竞猜（胜{" "}
+                  {wonderPanel.events.wins} / 连胜 {wonderPanel.events.streak}）
+                  <HelpTip text="每隔数分钟会有 8 类旅人之一到访，可二选一获取铜钱或时间沙漏；同时可根据农谚线索竞猜下次气象变化。" />
+                </strong>
+              </div>
+              <table className="l3-table">
+                <tbody>
+                  <tr>
+                    <td>
+                      <strong>过路旅人</strong>
+                      {wonderPanel.events.pending_traveler ? (
+                        <div style={{ marginTop: 4 }}>
+                          {wonderPanel.events.pending_traveler.name}：
+                          {wonderPanel.events.pending_traveler.intro}
+                        </div>
+                      ) : (
+                        <div style={{ marginTop: 4, color: "#57606a" }}>
+                          暂无旅人来访（预计 {wonderPanel.events.next_traveler_secs}s 后路过）
+                        </div>
+                      )}
+                    </td>
+                    <td className="action-cell">
+                      {wonderPanel.events.pending_traveler && (
+                        <>
+                          <button
+                            className="btn-plain btn-primary"
+                            onClick={async () => {
+                              await sendGameCommand({ cmd: "resolve_traveler", choice: 0 });
+                              await refreshDrawer();
+                            }}
+                          >
+                            {wonderPanel.events.pending_traveler.choice_a_label}
+                          </button>
+                          <button
+                            className="btn-plain"
+                            onClick={async () => {
+                              await sendGameCommand({ cmd: "resolve_traveler", choice: 1 });
+                              await refreshDrawer();
+                            }}
+                          >
+                            {wonderPanel.events.pending_traveler.choice_b_label}
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <strong>农谚气象竞猜</strong>：『{wonderPanel.events.current_proverb}』
+                      {wonderPanel.events.guessed_weather_name
+                        ? ` · 已下注「${wonderPanel.events.guessed_weather_name}」等待下次变天开奖`
+                        : ""}
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {(
+                          [
+                            ["clear", "晴朗"],
+                            ["drought", "干旱"],
+                            ["rainstorm", "暴雨"],
+                            ["frost", "霜冻"],
+                            ["gale", "大风"],
+                            ["dense_fog", "浓雾"],
+                            ["hail", "冰雹"],
+                          ] as const
+                        ).map(([wk, wlabel]) => (
+                          <button
+                            key={wk}
+                            className="btn-plain"
+                            disabled={Boolean(wonderPanel.events.guessed_weather_name)}
+                            onClick={async () => {
+                              await sendGameCommand({ cmd: "place_weather_guess", weather_kind: wk });
+                              await refreshDrawer();
+                            }}
+                          >
+                            {wlabel}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </>
+          )}
         </div>
       )}
 
@@ -1491,6 +1568,163 @@ export function App() {
               </div>
             ))}
           </div>
+
+          {compendiumPanel && (
+            <>
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
+                  {compendiumPanel.compendium.total_entries} · 已提示{" "}
+                  {compendiumPanel.compendium.hinted_total} · 博物全局加成{" "}
+                  {compendiumPanel.compendium.bonus_mult_pct}%
+                  <HelpTip text="条目依次经历迷雾态(???)→提示态(使用线索道具100%优先揭示未知条件)→点亮态(永久加成并继承至时代 2)。" />
+                </strong>
+              </div>
+              <div className="l3-toolbar">
+                <span>5 类线索道具：</span>
+                {compendiumPanel.compendium.clues.map((cl) => (
+                  <button
+                    key={cl.id}
+                    className="btn-plain"
+                    disabled={cl.count === 0}
+                    title={cl.source_desc}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "use_clue", clue_id: cl.id });
+                      await refreshDrawer();
+                    }}
+                  >
+                    {cl.name} ({cl.count})
+                  </button>
+                ))}
+              </div>
+              <table className="l3-table">
+                <thead>
+                  <tr>
+                    <th>手账分类</th>
+                    <th>已收录 / 总数</th>
+                    <th>完成度</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compendiumPanel.compendium.categories.map((c) => (
+                    <tr key={c.id}>
+                      <td>{c.name}</td>
+                      <td>
+                        {c.discovered} / {c.total}
+                      </td>
+                      <td>{Math.round((c.discovered / Math.max(1, c.total)) * 100)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <span>图鉴状态筛选：</span>
+                {(
+                  [
+                    ["all", "全部"],
+                    ["hinted", "已提示"],
+                    ["fog", "迷雾 ???"],
+                    ["discovered", "已点亮"],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    className={`btn-plain ${compendiumFilter === k ? "btn-active" : ""}`}
+                    onClick={() => setCompendiumFilter(k)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <div className="ecology-grid">
+                {compendiumPanel.compendium.entries
+                  .filter((e) => compendiumFilter === "all" || e.state === compendiumFilter)
+                  .slice(0, 60)
+                  .map((e) => (
+                    <div
+                      key={e.id}
+                      className={`insect-card ${e.state === "discovered" ? "discovered" : "undiscovered"}`}
+                    >
+                      <div className="insect-title">
+                        <span>{e.display_name}</span>
+                        <span className="insect-rarity">
+                          {e.category_label} ·{" "}
+                          {e.state === "discovered"
+                            ? "已点亮"
+                            : e.state === "hinted"
+                              ? "已提示"
+                              : "迷雾"}
+                        </span>
+                      </div>
+                      <div className="insect-desc">{e.hint_text}</div>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  Day 14 终局大考：【十里丰收祭】·{" "}
+                  {compendiumPanel.endgame.festival_completed
+                    ? "✓ 已举办完成 (全局产率 130% · 时代 2 已就绪)"
+                    : `筹备费用 ${compendiumPanel.endgame.festival_coin_cost} 铜钱`}
+                  <HelpTip text="满足开垦 9 块地、18 项科技、30 项手账与筹备铜钱即可举办【十里丰收祭】，永久解锁「农田管家」全托管与时代 2 继承资格。" />
+                </strong>
+                {!compendiumPanel.endgame.festival_completed ? (
+                  <button
+                    className="btn-plain btn-primary"
+                    disabled={!compendiumPanel.endgame.can_complete_festival}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "complete_harvest_festival" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    举办【十里丰收祭】
+                  </button>
+                ) : (
+                  <button
+                    className="btn-plain btn-primary"
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "toggle_farm_manager" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    农田管家全托管: {compendiumPanel.endgame.farm_manager_enabled ? "开启" : "暂停"}
+                  </button>
+                )}
+              </div>
+              <table className="l3-table">
+                <thead>
+                  <tr>
+                    <th>丰收祭考核条件</th>
+                    <th>当前 / 目标</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compendiumPanel.endgame.requirements.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.label}</td>
+                      <td>
+                        {r.current} / {r.target}
+                      </td>
+                      <td>{r.met ? "✓ 已达标" : "未达标"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="l3-toolbar">
+                <div>
+                  <strong>向时代 2【自给家园】继承清单：</strong>
+                  <ul style={{ marginLeft: 18, marginTop: 4 }}>
+                    {compendiumPanel.endgame.era2_inheritance_notes.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -1603,78 +1837,6 @@ export function App() {
               ))}
             </tbody>
           </table>
-        </div>
-      )}
-
-      {l3Tab === "ecology" && ecologyPanel && (
-        <div className="l3-panel">
-          <div className="l3-toolbar">
-            <strong>
-              昆虫生态与立体共生 · 图鉴 {ecologyPanel.discovered_count}/{ecologyPanel.total_count} ·
-              生态全局倍率 {ecologyPanel.bonus_mult_pct}% · 田间光环 {ecologyPanel.aura_bonus_pct}%
-              <HelpTip text="建造诱虫灯后每 2m 自动捕虫；将已发现的益虫装配至下方 4 个田间光环槽（流萤 +25%、独角仙 +20%、七星瓢虫 +15%、蚯蚓 +12%）可叠加农田加成。" />
-            </strong>
-            <button
-              className="btn-plain"
-              disabled={ecologyPanel.trap_lamp_built}
-              onClick={async () => {
-                await sendGameCommand({ cmd: "build_insect_trap" });
-                await refreshDrawer();
-              }}
-            >
-              {ecologyPanel.trap_lamp_built
-                ? "✓ 诱虫灯运转中"
-                : `建诱虫灯 (${ecologyPanel.trap_cost}钱)`}
-            </button>
-            <span>
-              累计发现 {ecologyPanel.total_found} 次 · 稻田养鱼收获{" "}
-              {ecologyPanel.rice_fish_harvests} 次 · 林下菌菇收获{" "}
-              {ecologyPanel.understory_mushroom_harvests} 次
-            </span>
-          </div>
-          <div className="l3-toolbar">
-            <span>田间 4 槽昆虫光环：</span>
-            {ecologyPanel.aura_slots.map((equippedId, idx) => (
-              <select
-                key={idx}
-                value={equippedId ?? ""}
-                onChange={async (e) => {
-                  const val = e.target.value;
-                  await sendGameCommand({
-                    cmd: "equip_insect_aura",
-                    slot: idx,
-                    insect_id: val === "" ? null : val,
-                  });
-                  await refreshDrawer();
-                }}
-              >
-                <option value="">槽 #{idx + 1} 空置</option>
-                {ecologyPanel.insects
-                  .filter((ins) => ins.discovered)
-                  .map((ins) => (
-                    <option key={ins.id} value={ins.id}>
-                      {ins.name}
-                    </option>
-                  ))}
-              </select>
-            ))}
-          </div>
-          <div className="ecology-grid">
-            {ecologyPanel.insects.map((ins) => (
-              <div
-                key={ins.id}
-                className={`insect-card ${ins.discovered ? "discovered" : "undiscovered"}`}
-              >
-                <div className="insect-title">
-                  <span>{ins.discovered ? ins.name : "？？？"}</span>
-                  <span className="insect-rarity">{ins.rarity_label}</span>
-                </div>
-                <div className="insect-desc">
-                  {ins.discovered ? ins.desc : "继续耕作收获或开启萤火虫光环以解锁图鉴"}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
@@ -1903,6 +2065,79 @@ export function App() {
               </div>
             ))}
           </div>
+
+          {ecologyPanel && (
+            <>
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  昆虫微生态与立体共生 · 图鉴 {ecologyPanel.discovered_count}/
+                  {ecologyPanel.total_count} · 生态全局倍率 {ecologyPanel.bonus_mult_pct}% ·
+                  田间光环 {ecologyPanel.aura_bonus_pct}%
+                  <HelpTip text="建造诱虫灯后每 2m 自动捕虫；将已发现的益虫装配至下方 4 个田间光环槽（流萤 +25%、独角仙 +20%、七星瓢虫 +15%、蚯蚓 +12%）可叠加农田加成。" />
+                </strong>
+                <button
+                  className="btn-plain"
+                  disabled={ecologyPanel.trap_lamp_built}
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "build_insect_trap" });
+                    await refreshDrawer();
+                  }}
+                >
+                  {ecologyPanel.trap_lamp_built
+                    ? "✓ 诱虫灯运转中"
+                    : `建诱虫灯 (${ecologyPanel.trap_cost}钱)`}
+                </button>
+                <span>
+                  累计发现 {ecologyPanel.total_found} 次 · 稻田养鱼收获{" "}
+                  {ecologyPanel.rice_fish_harvests} 次 · 林下菌菇收获{" "}
+                  {ecologyPanel.understory_mushroom_harvests} 次
+                </span>
+              </div>
+              <div className="l3-toolbar">
+                <span>田间 4 槽昆虫光环：</span>
+                {ecologyPanel.aura_slots.map((equippedId, idx) => (
+                  <select
+                    key={idx}
+                    value={equippedId ?? ""}
+                    onChange={async (e) => {
+                      const val = e.target.value;
+                      await sendGameCommand({
+                        cmd: "equip_insect_aura",
+                        slot: idx,
+                        insect_id: val === "" ? null : val,
+                      });
+                      await refreshDrawer();
+                    }}
+                  >
+                    <option value="">槽 #{idx + 1} 空置</option>
+                    {ecologyPanel.insects
+                      .filter((ins) => ins.discovered)
+                      .map((ins) => (
+                        <option key={ins.id} value={ins.id}>
+                          {ins.name}
+                        </option>
+                      ))}
+                  </select>
+                ))}
+              </div>
+              <div className="ecology-grid">
+                {ecologyPanel.insects.map((ins) => (
+                  <div
+                    key={ins.id}
+                    className={`insect-card ${ins.discovered ? "discovered" : "undiscovered"}`}
+                  >
+                    <div className="insect-title">
+                      <span>{ins.discovered ? ins.name : "？？？"}</span>
+                      <span className="insect-rarity">{ins.rarity_label}</span>
+                    </div>
+                    <div className="insect-desc">
+                      {ins.discovered ? ins.desc : "继续耕作收获或开启萤火虫光环以解锁图鉴"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -2081,249 +2316,6 @@ export function App() {
                 </div>
               </div>
             ))}
-          </div>
-
-          <div className="l3-toolbar" style={{ marginTop: 14 }}>
-            <strong>
-              过路旅人奇遇（已接待 {wonderPanel.events.travelers_hosted} 次）· 农谚气象竞猜（胜{" "}
-              {wonderPanel.events.wins} / 连胜 {wonderPanel.events.streak}）
-              <HelpTip text="每隔数分钟会有 8 类旅人之一到访，可二选一获取铜钱或时间沙漏；同时可根据农谚线索竞猜下次气象变化。" />
-            </strong>
-          </div>
-          <table className="l3-table">
-            <tbody>
-              <tr>
-                <td>
-                  <strong>过路旅人</strong>
-                  {wonderPanel.events.pending_traveler ? (
-                    <div style={{ marginTop: 4 }}>
-                      {wonderPanel.events.pending_traveler.name}：
-                      {wonderPanel.events.pending_traveler.intro}
-                    </div>
-                  ) : (
-                    <div style={{ marginTop: 4, color: "#57606a" }}>
-                      暂无旅人来访（预计 {wonderPanel.events.next_traveler_secs}s 后路过）
-                    </div>
-                  )}
-                </td>
-                <td className="action-cell">
-                  {wonderPanel.events.pending_traveler && (
-                    <>
-                      <button
-                        className="btn-plain btn-primary"
-                        onClick={async () => {
-                          await sendGameCommand({ cmd: "resolve_traveler", choice: 0 });
-                          await refreshDrawer();
-                        }}
-                      >
-                        {wonderPanel.events.pending_traveler.choice_a_label}
-                      </button>
-                      <button
-                        className="btn-plain"
-                        onClick={async () => {
-                          await sendGameCommand({ cmd: "resolve_traveler", choice: 1 });
-                          await refreshDrawer();
-                        }}
-                      >
-                        {wonderPanel.events.pending_traveler.choice_b_label}
-                      </button>
-                    </>
-                  )}
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>农谚气象竞猜</strong>：『{wonderPanel.events.current_proverb}』
-                  {wonderPanel.events.guessed_weather_name
-                    ? ` · 已下注「${wonderPanel.events.guessed_weather_name}」等待下次变天开奖`
-                    : ""}
-                </td>
-                <td>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                    {(
-                      [
-                        ["clear", "晴朗"],
-                        ["drought", "干旱"],
-                        ["rainstorm", "暴雨"],
-                        ["frost", "霜冻"],
-                        ["gale", "大风"],
-                        ["dense_fog", "浓雾"],
-                        ["hail", "冰雹"],
-                      ] as const
-                    ).map(([wk, wlabel]) => (
-                      <button
-                        key={wk}
-                        className="btn-plain"
-                        disabled={Boolean(wonderPanel.events.guessed_weather_name)}
-                        onClick={async () => {
-                          await sendGameCommand({ cmd: "place_weather_guess", weather_kind: wk });
-                          await refreshDrawer();
-                        }}
-                      >
-                        {wlabel}
-                      </button>
-                    ))}
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {l3Tab === "compendium" && compendiumPanel && (
-        <div className="l3-panel">
-          <div className="l3-toolbar">
-            <strong>
-              全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
-              {compendiumPanel.compendium.total_entries} · 已提示{" "}
-              {compendiumPanel.compendium.hinted_total} · 博物全局加成{" "}
-              {compendiumPanel.compendium.bonus_mult_pct}%
-              <HelpTip text="条目依次经历迷雾态(???)→提示态(使用线索道具100%优先揭示未知条件)→点亮态(永久加成并继承至时代 2)。" />
-            </strong>
-          </div>
-          <div className="l3-toolbar">
-            <span>5 类线索道具：</span>
-            {compendiumPanel.compendium.clues.map((cl) => (
-              <button
-                key={cl.id}
-                className="btn-plain"
-                disabled={cl.count === 0}
-                title={cl.source_desc}
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "use_clue", clue_id: cl.id });
-                  await refreshDrawer();
-                }}
-              >
-                {cl.name} ({cl.count})
-              </button>
-            ))}
-          </div>
-          <table className="l3-table">
-            <thead>
-              <tr>
-                <th>手账分类</th>
-                <th>已收录 / 总数</th>
-                <th>完成度</th>
-              </tr>
-            </thead>
-            <tbody>
-              {compendiumPanel.compendium.categories.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.name}</td>
-                  <td>
-                    {c.discovered} / {c.total}
-                  </td>
-                  <td>{Math.round((c.discovered / Math.max(1, c.total)) * 100)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="l3-toolbar" style={{ marginTop: 14 }}>
-            <span>图鉴状态筛选：</span>
-            {(
-              [
-                ["all", "全部"],
-                ["hinted", "已提示"],
-                ["fog", "迷雾 ???"],
-                ["discovered", "已点亮"],
-              ] as const
-            ).map(([k, lbl]) => (
-              <button
-                key={k}
-                className={`btn-plain ${compendiumFilter === k ? "btn-active" : ""}`}
-                onClick={() => setCompendiumFilter(k)}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-          <div className="ecology-grid">
-            {compendiumPanel.compendium.entries
-              .filter((e) => compendiumFilter === "all" || e.state === compendiumFilter)
-              .slice(0, 60)
-              .map((e) => (
-                <div
-                  key={e.id}
-                  className={`insect-card ${e.state === "discovered" ? "discovered" : "undiscovered"}`}
-                >
-                  <div className="insect-title">
-                    <span>{e.display_name}</span>
-                    <span className="insect-rarity">
-                      {e.category_label} ·{" "}
-                      {e.state === "discovered"
-                        ? "已点亮"
-                        : e.state === "hinted"
-                          ? "已提示"
-                          : "迷雾"}
-                    </span>
-                  </div>
-                  <div className="insect-desc">{e.hint_text}</div>
-                </div>
-              ))}
-          </div>
-
-          <div className="l3-toolbar" style={{ marginTop: 14 }}>
-            <strong>
-              Day 14 终局大考：【十里丰收祭】·{" "}
-              {compendiumPanel.endgame.festival_completed
-                ? "✓ 已举办完成 (全局产率 130% · 时代 2 已就绪)"
-                : `筹备费用 ${compendiumPanel.endgame.festival_coin_cost} 铜钱`}
-              <HelpTip text="满足开垦 9 块地、18 项科技、30 项手账与筹备铜钱即可举办【十里丰收祭】，永久解锁「农田管家」全托管与时代 2 继承资格。" />
-            </strong>
-            {!compendiumPanel.endgame.festival_completed ? (
-              <button
-                className="btn-plain btn-primary"
-                disabled={!compendiumPanel.endgame.can_complete_festival}
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "complete_harvest_festival" });
-                  await refreshDrawer();
-                }}
-              >
-                举办【十里丰收祭】
-              </button>
-            ) : (
-              <button
-                className="btn-plain btn-primary"
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "toggle_farm_manager" });
-                  await refreshDrawer();
-                }}
-              >
-                农田管家全托管: {compendiumPanel.endgame.farm_manager_enabled ? "开启" : "暂停"}
-              </button>
-            )}
-          </div>
-          <table className="l3-table">
-            <thead>
-              <tr>
-                <th>丰收祭考核条件</th>
-                <th>当前 / 目标</th>
-                <th>状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              {compendiumPanel.endgame.requirements.map((r) => (
-                <tr key={r.label}>
-                  <td>{r.label}</td>
-                  <td>
-                    {r.current} / {r.target}
-                  </td>
-                  <td>{r.met ? "✓ 已达标" : "未达标"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="l3-toolbar">
-            <div>
-              <strong>向时代 2【自给家园】继承清单：</strong>
-              <ul style={{ marginLeft: 18, marginTop: 4 }}>
-                {compendiumPanel.endgame.era2_inheritance_notes.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            </div>
           </div>
         </div>
       )}

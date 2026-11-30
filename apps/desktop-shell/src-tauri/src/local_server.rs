@@ -7,7 +7,7 @@ use game_core::command::GameCommand;
 use game_core::snapshot::{export_save_code, import_save_code};
 use game_core::GameEngine;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 use crate::activity::FocusSensorMode;
