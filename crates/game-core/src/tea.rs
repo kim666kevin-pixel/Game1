@@ -1,4 +1,10 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
+
+use crate::bignum::softcap;
+
+pub const TEA_DRY_DURATION_SECS: f64 = 300.0;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TeaDef {
@@ -13,14 +19,37 @@ pub struct TeaDef {
     pub desc: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ActiveTeaDrying {
+    pub tea_id: String,
+    pub elapsed_secs: f64,
+    pub duration_secs: f64,
+}
+
+impl Default for ActiveTeaDrying {
+    fn default() -> Self {
+        Self {
+            tea_id: "green_tea".to_string(),
+            elapsed_secs: 0.0,
+            duration_secs: TEA_DRY_DURATION_SECS,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TeaState {
     pub active_tea_id: Option<String>,
     pub remaining_secs: f64,
+    pub second_tea_id: Option<String>,
+    pub second_remaining_secs: f64,
     pub last_brewed_tea_id: Option<String>,
     pub total_brewed: u64,
     pub discovered_teas: Vec<String>,
+    pub auto_refill: bool,
+    pub drying: Option<ActiveTeaDrying>,
+    pub dried_stock: HashMap<String, u32>,
 }
 
 /// 16 Era 1 herbal & dried teas.
@@ -70,26 +99,67 @@ pub fn default_teas() -> Vec<TeaDef> {
         .collect()
 }
 
-pub fn advance_tea(state: &mut TeaState, dt_secs: f64) {
+pub fn advance_tea(state: &mut TeaState, dt_secs: f64) -> Vec<String> {
+    let mut expired_for_refill = Vec::new();
     if state.remaining_secs > 0.0 {
         state.remaining_secs = (state.remaining_secs - dt_secs).max(0.0);
         if state.remaining_secs <= 0.0 {
-            state.active_tea_id = None;
+            if let Some(tid) = state.active_tea_id.take() {
+                if state.auto_refill {
+                    expired_for_refill.push(tid);
+                }
+            }
         }
     }
+    if state.second_remaining_secs > 0.0 {
+        state.second_remaining_secs = (state.second_remaining_secs - dt_secs).max(0.0);
+        if state.second_remaining_secs <= 0.0 {
+            if let Some(tid) = state.second_tea_id.take() {
+                if state.auto_refill {
+                    expired_for_refill.push(tid);
+                }
+            }
+        }
+    }
+    if let Some(mut dry) = state.drying.take() {
+        dry.elapsed_secs += dt_secs;
+        if dry.elapsed_secs >= dry.duration_secs {
+            let entry = state.dried_stock.entry(dry.tea_id).or_insert(0);
+            *entry = entry.saturating_add(1);
+        } else {
+            state.drying = Some(dry);
+        }
+    }
+    expired_for_refill
 }
 
 pub fn active_tea_multipliers(state: &TeaState, teas: &[TeaDef]) -> (f64, f64, f64, f64) {
-    if state.remaining_secs <= 0.0 {
-        return (1.0, 1.0, 1.0, 1.0);
+    let mut farm_bonus = 0.0;
+    let mut fish_bonus = 0.0;
+    let mut forage_bonus = 0.0;
+    let mut flux_bonus = 0.0;
+
+    for (id_opt, rem) in [
+        (&state.active_tea_id, state.remaining_secs),
+        (&state.second_tea_id, state.second_remaining_secs),
+    ] {
+        if rem > 0.0 {
+            if let Some(tid) = id_opt.as_ref() {
+                if let Some(t) = teas.iter().find(|t| &t.id == tid) {
+                    farm_bonus += (t.farming_mult - 1.0).max(0.0);
+                    fish_bonus += (t.fishing_mult - 1.0).max(0.0);
+                    forage_bonus += (t.foraging_mult - 1.0).max(0.0);
+                    flux_bonus += (t.offline_flux_mult - 1.0).max(0.0);
+                }
+            }
+        }
     }
-    let Some(tid) = state.active_tea_id.as_ref() else {
-        return (1.0, 1.0, 1.0, 1.0);
-    };
-    teas.iter()
-        .find(|t| &t.id == tid)
-        .map(|t| (t.farming_mult, t.fishing_mult, t.foraging_mult, t.offline_flux_mult))
-        .unwrap_or((1.0, 1.0, 1.0, 1.0))
+    (
+        1.0 + softcap(farm_bonus, 0.70, 0.60),
+        1.0 + softcap(fish_bonus, 0.60, 0.60),
+        1.0 + softcap(forage_bonus, 0.60, 0.60),
+        1.0 + softcap(flux_bonus, 0.50, 0.60),
+    )
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -101,12 +171,18 @@ pub struct TeaItemViewDto {
     pub desc: String,
     pub active: bool,
     pub discovered: bool,
+    pub dried_count: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TeaPanelDto {
     pub active_tea_name: Option<String>,
     pub remaining_secs: u32,
+    pub second_tea_name: Option<String>,
+    pub second_remaining_secs: u32,
+    pub auto_refill: bool,
+    pub drying_tea_name: Option<String>,
+    pub drying_progress_pct: u8,
     pub total_brewed: u64,
     pub discovered_count: usize,
     pub total_count: usize,
@@ -125,15 +201,27 @@ mod tests {
         let mut state = TeaState {
             active_tea_id: Some("calm_offline_tea".into()),
             remaining_secs: 28_800.0,
+            second_tea_id: Some("green_tea".into()),
+            second_remaining_secs: 1_800.0,
             last_brewed_tea_id: Some("calm_offline_tea".into()),
-            total_brewed: 1,
-            discovered_teas: vec!["calm_offline_tea".into()],
+            total_brewed: 2,
+            discovered_teas: vec!["calm_offline_tea".into(), "green_tea".into()],
+            auto_refill: true,
+            drying: Some(ActiveTeaDrying {
+                tea_id: "green_tea".into(),
+                elapsed_secs: 0.0,
+                duration_secs: 300.0,
+            }),
+            dried_stock: HashMap::new(),
         };
         let (farm, _, _, flux) = active_tea_multipliers(&state, &teas);
-        assert!(farm > 1.1);
+        assert!(farm > 1.25);
         assert!((flux - 1.35).abs() < 1e-6);
 
-        advance_tea(&mut state, 30_000.0);
+        let expired = advance_tea(&mut state, 30_000.0);
         assert!(state.active_tea_id.is_none());
+        assert!(state.second_tea_id.is_none());
+        assert_eq!(expired.len(), 2);
+        assert_eq!(state.dried_stock.get("green_tea").copied(), Some(1));
     }
 }

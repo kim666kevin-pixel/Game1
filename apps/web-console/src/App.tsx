@@ -1541,10 +1541,13 @@ export function App() {
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
-              田园三伴侣 · 农田 {companionsPanel.farming_bonus_pct}% · 垂钓{" "}
+              田园三伴侣（不占人口槽） · 农田 {companionsPanel.farming_bonus_pct}% · 垂钓{" "}
               {companionsPanel.fishing_bonus_pct}% · 采集 {companionsPanel.foraging_bonus_pct}%
-              <HelpTip text="结识并喂养大黄、狸花与白鹭，可永久提升农田/垂钓/采集速度，并定时衔回山货奇物与铜钱（专注充能越满寻宝越快）。" />
+              <HelpTip text="结识并喂养大黄、花花与黑羽（均不占人口槽），可永久提升农田/垂钓/采集速度；黑羽可提前精准预报极端天气并衔回稀有种子，花花可自动捕虫。" />
             </strong>
+            {companionsPanel.weather_forecast && (
+              <span className="badge-warn">{companionsPanel.weather_forecast}</span>
+            )}
           </div>
           <table className="l3-table">
             <thead>
@@ -1603,14 +1606,53 @@ export function App() {
           <div className="l3-toolbar">
             <strong>
               昆虫生态与立体共生 · 图鉴 {ecologyPanel.discovered_count}/{ecologyPanel.total_count} ·
-              生态全局倍率 {ecologyPanel.bonus_mult_pct}%
-              <HelpTip text="收获成熟作物时有概率发现田间昆虫（惊蛰节气与萤火虫光环大幅提升发现率）。每点亮新昆虫均会永久提升生态全局产速加成。" />
+              生态全局倍率 {ecologyPanel.bonus_mult_pct}% · 田间光环 {ecologyPanel.aura_bonus_pct}%
+              <HelpTip text="建造诱虫灯后每 2m 自动捕虫；将已发现的益虫装配至下方 4 个田间光环槽（流萤 +25%、独角仙 +20%、七星瓢虫 +15%、蚯蚓 +12%）可叠加农田加成。" />
             </strong>
+            <button
+              className="btn-plain"
+              disabled={ecologyPanel.trap_lamp_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_insect_trap" });
+                await refreshDrawer();
+              }}
+            >
+              {ecologyPanel.trap_lamp_built
+                ? "✓ 诱虫灯运转中"
+                : `建诱虫灯 (${ecologyPanel.trap_cost}钱)`}
+            </button>
             <span>
               累计发现 {ecologyPanel.total_found} 次 · 稻田养鱼收获{" "}
               {ecologyPanel.rice_fish_harvests} 次 · 林下菌菇收获{" "}
               {ecologyPanel.understory_mushroom_harvests} 次
             </span>
+          </div>
+          <div className="l3-toolbar">
+            <span>田间 4 槽昆虫光环：</span>
+            {ecologyPanel.aura_slots.map((equippedId, idx) => (
+              <select
+                key={idx}
+                value={equippedId ?? ""}
+                onChange={async (e) => {
+                  const val = e.target.value;
+                  await sendGameCommand({
+                    cmd: "equip_insect_aura",
+                    slot: idx,
+                    insect_id: val === "" ? null : val,
+                  });
+                  await refreshDrawer();
+                }}
+              >
+                <option value="">槽 #{idx + 1} 空置</option>
+                {ecologyPanel.insects
+                  .filter((ins) => ins.discovered)
+                  .map((ins) => (
+                    <option key={ins.id} value={ins.id}>
+                      {ins.name}
+                    </option>
+                  ))}
+              </select>
+            ))}
           </div>
           <div className="ecology-grid">
             {ecologyPanel.insects.map((ins) => (
@@ -1637,8 +1679,20 @@ export function App() {
             <strong>
               农具打造与 24 词条洗练 · 农田 {craftPanel.tools.farming_bonus_pct}% · 垂钓{" "}
               {craftPanel.tools.fishing_bonus_pct}% · 采集 {craftPanel.tools.foraging_bonus_pct}%
-              <HelpTip text="6 件农具从木制→石制→铁制→精钢逐阶锻造。铁制起解锁双词条槽，专注充能期间自动提升锋利度。" />
+              <HelpTip text="6 件农具按 木→石→铜→铁→精钢 5 阶派驻人力锻造升级（最高 3 词条槽）。铜制起可点击词条按钮锁定，洗练时保留已锁定词条。" />
             </strong>
+            <InPlaceWorkforceBar
+              nodeId="forging"
+              label="锻造人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
+            {craftPanel.tools.active_forge && (
+              <span className="badge-warn">
+                锻造中：{craftPanel.tools.active_forge.tool_name} ({craftPanel.tools.active_forge.progress_pct}%, 剩{" "}
+                {craftPanel.tools.active_forge.remaining_secs}s)
+              </span>
+            )}
           </div>
           <table className="l3-table">
             <thead>
@@ -1660,7 +1714,35 @@ export function App() {
                     {t.tier_label} · 锋利 {t.sharpness_pct}%
                   </td>
                   <td>
-                    {t.affix_names.length > 0 ? t.affix_names.join("；") : "暂无词条（点击洗练）"}
+                    {t.affix_names.length > 0 ? (
+                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        {t.affix_names.map((name, idx) => {
+                          const aid = t.affix_ids[idx];
+                          const isLocked = aid ? t.locked_affixes.includes(aid) : false;
+                          return (
+                            <button
+                              key={`${t.id}-${aid ?? idx}`}
+                              className={`btn-plain ${isLocked ? "btn-active" : ""}`}
+                              title="点击锁定/解锁词条（需 ≥2 槽）"
+                              onClick={async () => {
+                                if (!aid) return;
+                                await sendGameCommand({
+                                  cmd: "toggle_lock_affix",
+                                  tool_id: t.id,
+                                  affix_id: aid,
+                                });
+                                await refreshDrawer();
+                              }}
+                            >
+                              {isLocked ? "🔒 " : ""}
+                              {name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      "暂无词条（点击洗练）"
+                    )}
                   </td>
                   <td className="action-cell">
                     {t.upgrade_cost != null && (
@@ -1756,23 +1838,43 @@ export function App() {
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
-              草药晒制与 16 种田园茶饮 · 当前：
+              草药晒制与 16 种田园茶饮（双杯并行） · 1杯：
               {craftPanel.tea.active_tea_name
-                ? `${craftPanel.tea.active_tea_name} (剩 ${Math.ceil(craftPanel.tea.remaining_secs / 60)}m)`
-                : "未品茗"}{" "}
+                ? `${craftPanel.tea.active_tea_name} (${Math.ceil(craftPanel.tea.remaining_secs / 60)}m)`
+                : "空"}{" "}
+              · 2杯：
+              {craftPanel.tea.second_tea_name
+                ? `${craftPanel.tea.second_tea_name} (${Math.ceil(craftPanel.tea.second_remaining_secs / 60)}m)`
+                : "空"}{" "}
               · 图鉴 {craftPanel.tea.discovered_count}/{craftPanel.tea.total_count}
-              <HelpTip text="冲泡茶饮可在 30 分钟~8 小时内持续加成农田/垂钓/采集。下班前推荐冲泡「安神离线茶」，使 16 小时离线时间沙漏积攒 +35%。" />
+              <HelpTip text="可同时生效 2 杯茶饮。可在晒架耗时 5m 低成本提前晒制茶干库存，并开启自动续杯。" />
             </strong>
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "toggle_tea_auto_refill" });
+                await refreshDrawer();
+              }}
+            >
+              自动续杯: {craftPanel.tea.auto_refill ? "开" : "关"}
+            </button>
+            {craftPanel.tea.drying_tea_name && (
+              <span className="badge-warn">
+                晒架晾晒中：{craftPanel.tea.drying_tea_name} ({craftPanel.tea.drying_progress_pct}%)
+              </span>
+            )}
           </div>
           <div className="ecology-grid">
             {craftPanel.tea.teas.map((tea) => (
               <div key={tea.id} className={`insect-card ${tea.active ? "btn-primary" : ""}`}>
                 <div className="insect-title">
                   <span>{tea.name}</span>
-                  <span className="insect-rarity">{tea.duration_mins}m</span>
+                  <span className="insect-rarity">
+                    {tea.duration_mins}m · 存{tea.dried_count}
+                  </span>
                 </div>
                 <div className="insect-desc">{tea.desc}</div>
-                <div style={{ marginTop: 6 }}>
+                <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
                   <button
                     className="btn-plain"
                     onClick={async () => {
@@ -1780,7 +1882,17 @@ export function App() {
                       await refreshDrawer();
                     }}
                   >
-                    {tea.active ? `续泡 (${tea.cost})` : `冲泡 (${tea.cost})`}
+                    {tea.dried_count > 0 ? "用库存冲泡" : tea.active ? `续泡 (${tea.cost})` : `冲泡 (${tea.cost})`}
+                  </button>
+                  <button
+                    className="btn-plain"
+                    disabled={Boolean(craftPanel.tea.drying_tea_name)}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "dry_tea", tea_id: tea.id });
+                      await refreshDrawer();
+                    }}
+                  >
+                    晒制({Math.max(20, Math.floor(tea.cost / 2))})
                   </button>
                 </div>
               </div>

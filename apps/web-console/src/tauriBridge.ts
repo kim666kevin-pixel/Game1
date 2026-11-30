@@ -180,6 +180,10 @@ export interface EcologyPanelDto {
   bonus_mult_pct: number;
   rice_fish_harvests: number;
   understory_mushroom_harvests: number;
+  trap_lamp_built: boolean;
+  trap_cost: number;
+  aura_slots: (string | null)[];
+  aura_bonus_pct: number;
   insects: InsectViewDto[];
 }
 
@@ -253,7 +257,16 @@ export interface CompanionsPanelDto {
   farming_bonus_pct: number;
   fishing_bonus_pct: number;
   foraging_bonus_pct: number;
+  weather_forecast?: string | null;
   companions: CompanionViewDto[];
+}
+
+export interface ForgeViewDto {
+  tool_id: string;
+  tool_name: string;
+  target_tier: number;
+  progress_pct: number;
+  remaining_secs: number;
 }
 
 export interface ToolViewDto {
@@ -263,9 +276,12 @@ export interface ToolViewDto {
   tier: number;
   tier_label: string;
   upgrade_cost?: number | null;
+  forge_duration_secs?: number | null;
   reforge_cost: number;
   sharpness_pct: number;
+  affix_ids: string[];
   affix_names: string[];
+  locked_affixes: string[];
   affix_slots: number;
 }
 
@@ -273,6 +289,7 @@ export interface ToolsPanelDto {
   farming_bonus_pct: number;
   fishing_bonus_pct: number;
   foraging_bonus_pct: number;
+  active_forge?: ForgeViewDto | null;
   tools: ToolViewDto[];
 }
 
@@ -306,11 +323,17 @@ export interface TeaItemViewDto {
   desc: string;
   active: boolean;
   discovered: boolean;
+  dried_count: number;
 }
 
 export interface TeaPanelDto {
   active_tea_name?: string | null;
   remaining_secs: number;
+  second_tea_name?: string | null;
+  second_remaining_secs: number;
+  auto_refill: boolean;
+  drying_tea_name?: string | null;
+  drying_progress_pct: number;
   total_brewed: number;
   discovered_count: number;
   total_count: number;
@@ -548,9 +571,14 @@ export type GameCommand =
   | { cmd: "feed_companion"; companion_id: string }
   | { cmd: "upgrade_tool"; tool_id: string }
   | { cmd: "reforge_tool"; tool_id: string }
+  | { cmd: "toggle_lock_affix"; tool_id: string; affix_id: string }
   | { cmd: "unlock_totem"; totem_id: string }
   | { cmd: "place_totem"; slot: number; totem_id: string | null }
   | { cmd: "brew_tea"; tea_id: string }
+  | { cmd: "dry_tea"; tea_id: string }
+  | { cmd: "toggle_tea_auto_refill" }
+  | { cmd: "build_insect_trap" }
+  | { cmd: "equip_insect_aura"; slot: number; insect_id: string | null }
   | { cmd: "start_breeding"; parent_a: string; parent_b: string }
   | { cmd: "claim_breeding" }
   | { cmd: "nurture_bonsai" }

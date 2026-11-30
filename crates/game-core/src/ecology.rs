@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::bignum::softcap;
 
+pub const INSECT_TRAP_COST: u64 = 800;
+pub const INSECT_TRAP_INTERVAL_SECS: f64 = 120.0;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InsectRarity {
@@ -48,11 +51,30 @@ pub struct EcologyState {
     pub total_insects_found: u64,
     pub rice_fish_harvests: u64,
     pub understory_mushroom_harvests: u64,
+    pub trap_lamp_built: bool,
+    pub trap_progress_secs: f64,
+    pub aura_slots: [Option<String>; 4],
 }
 
 impl EcologyState {
     pub fn bonus_multiplier(&self) -> f64 {
         1.0 + softcap((self.discovered_insects.len() as f64) * 0.015, 0.40, 0.65)
+    }
+
+    pub fn aura_bonus_multiplier(&self) -> f64 {
+        let mut bonus = 0.0;
+        for slot in &self.aura_slots {
+            if let Some(id) = slot {
+                bonus += match id.as_str() {
+                    "firefly" => 0.25,
+                    "rhinoceros_beetle" => 0.20,
+                    "ladybug" => 0.15,
+                    "earthworm" => 0.12,
+                    _ => 0.06,
+                };
+            }
+        }
+        1.0 + softcap(bonus, 0.45, 0.60)
     }
 }
 
@@ -73,6 +95,10 @@ pub struct EcologyPanelDto {
     pub bonus_mult_pct: u32,
     pub rice_fish_harvests: u64,
     pub understory_mushroom_harvests: u64,
+    pub trap_lamp_built: bool,
+    pub trap_cost: u64,
+    pub aura_slots: Vec<Option<String>>,
+    pub aura_bonus_pct: u32,
     pub insects: Vec<InsectViewDto>,
 }
 

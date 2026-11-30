@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::bignum::softcap;
 
-pub const MAX_TOOL_TIER: u8 = 3;
+pub const MAX_TOOL_TIER: u8 = 4;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolDef {
@@ -30,6 +30,7 @@ pub struct ToolProgress {
     pub tier: u8,
     pub sharpness: f64,
     pub affixes: Vec<String>,
+    pub locked_affixes: Vec<String>,
 }
 
 impl Default for ToolProgress {
@@ -39,6 +40,27 @@ impl Default for ToolProgress {
             tier: 0,
             sharpness: 80.0,
             affixes: Vec::new(),
+            locked_affixes: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ActiveForge {
+    pub tool_id: String,
+    pub target_tier: u8,
+    pub elapsed_secs: f64,
+    pub duration_secs: f64,
+}
+
+impl Default for ActiveForge {
+    fn default() -> Self {
+        Self {
+            tool_id: "hoe".to_string(),
+            target_tier: 1,
+            elapsed_secs: 0.0,
+            duration_secs: 120.0,
         }
     }
 }
@@ -47,6 +69,7 @@ impl Default for ToolProgress {
 #[serde(default)]
 pub struct ToolsState {
     pub tools: Vec<ToolProgress>,
+    pub active_forge: Option<ActiveForge>,
 }
 
 impl Default for ToolsState {
@@ -59,8 +82,10 @@ impl Default for ToolsState {
                     tier: 0,
                     sharpness: 80.0,
                     affixes: Vec::new(),
+                    locked_affixes: Vec::new(),
                 })
                 .collect(),
+            active_forge: None,
         }
     }
 }
@@ -69,7 +94,8 @@ pub fn tool_tier_label(tier: u8) -> &'static str {
     match tier {
         0 => "木制",
         1 => "石制",
-        2 => "铁制",
+        2 => "铜制",
+        3 => "铁制",
         _ => "精钢",
     }
 }
@@ -78,17 +104,29 @@ pub fn tool_tier_multiplier(tier: u8) -> f64 {
     match tier {
         0 => 1.0,
         1 => 1.15,
-        2 => 1.35,
-        _ => 1.60,
+        2 => 1.30,
+        3 => 1.48,
+        _ => 1.68,
     }
 }
 
 pub fn tool_upgrade_cost(tier: u8) -> Option<u64> {
     match tier {
         0 => Some(400),
-        1 => Some(3_500),
-        2 => Some(25_000),
+        1 => Some(1_800),
+        2 => Some(8_000),
+        3 => Some(30_000),
         _ => None,
+    }
+}
+
+pub fn tool_forge_duration_secs(tier: u8) -> f64 {
+    match tier {
+        0 => 120.0,
+        1 => 300.0,
+        2 => 600.0,
+        3 => 900.0,
+        _ => 0.0,
     }
 }
 
@@ -97,19 +135,19 @@ pub fn tool_reforge_cost(tier: u8) -> u64 {
 }
 
 pub fn tool_affix_slots(tier: u8) -> usize {
-    if tier >= 2 {
-        2
-    } else {
-        1
+    match tier {
+        0..=1 => 1,
+        2 => 2,
+        _ => 3,
     }
 }
 
 pub fn default_tools() -> Vec<ToolDef> {
     vec![
-        ToolDef { id: "hoe".into(), name: "开荒农锄".into(), role: "farming".into(), desc: "提升农田综合产速与翻土效率".into() },
+        ToolDef { id: "hoe".into(), name: "开荒农锄".into(), role: "farming".into(), desc: "提升农田综合产速、开垦能力锁与翻土效率".into() },
         ToolDef { id: "sickle".into(), name: "丰收弯镰".into(), role: "farming".into(), desc: "提升作物收割与耕作产出".into() },
-        ToolDef { id: "pickaxe".into(), name: "探矿短镐".into(), role: "foraging".into(), desc: "提升碎石滩采集与矿石搜寻效率".into() },
-        ToolDef { id: "fishing_rod".into(), name: "竹节钓竿".into(), role: "fishing".into(), desc: "提升溪畔抛竿速率与韧性".into() },
+        ToolDef { id: "pickaxe".into(), name: "药锄".into(), role: "foraging".into(), desc: "提升山壁草药与珍稀菌菇采集效率".into() },
+        ToolDef { id: "fishing_rod".into(), name: "竹节钓竿".into(), role: "fishing".into(), desc: "提升溪畔抛竿速率与钓点能力锁".into() },
         ToolDef { id: "basket".into(), name: "藤编背篓".into(), role: "foraging".into(), desc: "提升荒野六区采集速度与装载".into() },
         ToolDef { id: "watering_can".into(), name: "铜嘴水壶".into(), role: "farming".into(), desc: "协同灌溉与水肥转化，提升农田产速".into() },
     ]
@@ -163,6 +201,7 @@ impl ToolsState {
                     tier: 0,
                     sharpness: 80.0,
                     affixes: Vec::new(),
+                    locked_affixes: Vec::new(),
                 });
             }
         }
@@ -209,6 +248,31 @@ impl ToolsState {
         self.role_bonus("foraging", affixes)
     }
 
+    pub fn toggle_lock_affix(&mut self, tool_id: &str, affix_id: &str) -> Result<bool, String> {
+        let prog = self
+            .tools
+            .iter_mut()
+            .find(|t| t.id == tool_id)
+            .ok_or_else(|| "未知工具".to_string())?;
+        if !prog.affixes.iter().any(|a| a == affix_id) {
+            return Err("该工具尚未洗出此词条".to_string());
+        }
+        if let Some(pos) = prog.locked_affixes.iter().position(|a| a == affix_id) {
+            prog.locked_affixes.remove(pos);
+            Ok(false)
+        } else {
+            let max_locks = tool_affix_slots(prog.tier).saturating_sub(1);
+            if max_locks == 0 {
+                return Err("需铜制及以上（≥2 词条槽）才可锁定词条".to_string());
+            }
+            if prog.locked_affixes.len() >= max_locks {
+                return Err(format!("最多同时锁定 {max_locks} 条词条"));
+            }
+            prog.locked_affixes.push(affix_id.to_string());
+            Ok(true)
+        }
+    }
+
     pub fn reforge_tool(
         &mut self,
         tool_id: &str,
@@ -217,22 +281,45 @@ impl ToolsState {
     ) -> Option<Vec<String>> {
         let prog = self.tools.iter_mut().find(|t| t.id == tool_id)?;
         let slots = tool_affix_slots(prog.tier);
-        let mut chosen_ids = Vec::with_capacity(slots);
-        let mut chosen_names = Vec::with_capacity(slots);
-        for _ in 0..slots {
-            for _attempt in 0..10 {
+        let mut chosen_ids: Vec<String> = prog
+            .affixes
+            .iter()
+            .filter(|id| prog.locked_affixes.contains(id))
+            .take(slots)
+            .cloned()
+            .collect();
+        let mut chosen_names: Vec<String> = chosen_ids
+            .iter()
+            .filter_map(|id| affixes.iter().find(|a| &a.id == id).map(|a| a.name.clone()))
+            .collect();
+        while chosen_ids.len() < slots {
+            let mut picked = false;
+            for _attempt in 0..16 {
                 let idx = (rng.next_u32() as usize) % affixes.len();
                 let aff = &affixes[idx];
                 if !chosen_ids.contains(&aff.id) {
                     chosen_ids.push(aff.id.clone());
                     chosen_names.push(aff.name.clone());
+                    picked = true;
                     break;
                 }
+            }
+            if !picked {
+                break;
             }
         }
         prog.affixes = chosen_ids;
         Some(chosen_names)
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ForgeViewDto {
+    pub tool_id: String,
+    pub tool_name: String,
+    pub target_tier: u8,
+    pub progress_pct: u8,
+    pub remaining_secs: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,9 +330,12 @@ pub struct ToolViewDto {
     pub tier: u8,
     pub tier_label: String,
     pub upgrade_cost: Option<u64>,
+    pub forge_duration_secs: Option<u32>,
     pub reforge_cost: u64,
     pub sharpness_pct: u8,
+    pub affix_ids: Vec<String>,
     pub affix_names: Vec<String>,
+    pub locked_affixes: Vec<String>,
     pub affix_slots: usize,
 }
 
@@ -254,6 +344,7 @@ pub struct ToolsPanelDto {
     pub farming_bonus_pct: u32,
     pub fishing_bonus_pct: u32,
     pub foraging_bonus_pct: u32,
+    pub active_forge: Option<ForgeViewDto>,
     pub tools: Vec<ToolViewDto>,
 }
 
@@ -271,9 +362,14 @@ mod tests {
         let mut state = ToolsState::default();
         let affixes = default_affixes();
         let mut rng = ChaCha8Rng::from_seed([8u8; 32]);
-        state.tools[0].tier = 2;
+        state.tools[0].tier = 3;
         let rolled = state.reforge_tool("hoe", &affixes, &mut rng).unwrap();
-        assert_eq!(rolled.len(), 2);
+        assert_eq!(rolled.len(), 3);
+        let first_id = state.tools[0].affixes[0].clone();
+        assert!(state.toggle_lock_affix("hoe", &first_id).unwrap());
+        let rolled2 = state.reforge_tool("hoe", &affixes, &mut rng).unwrap();
+        assert_eq!(rolled2.len(), 3);
+        assert!(state.tools[0].affixes.contains(&first_id));
         assert!(state.farming_multiplier(&affixes) > 1.2);
     }
 }

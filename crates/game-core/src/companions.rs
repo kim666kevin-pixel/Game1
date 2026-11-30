@@ -50,7 +50,7 @@ impl Default for CompanionsState {
             companions: vec![
                 CompanionProgress { id: "farm_dog".into(), unlocked: false, level: 1, fetch_progress_secs: 0.0, total_fetches: 0 },
                 CompanionProgress { id: "barn_cat".into(), unlocked: false, level: 1, fetch_progress_secs: 0.0, total_fetches: 0 },
-                CompanionProgress { id: "crane".into(), unlocked: false, level: 1, fetch_progress_secs: 0.0, total_fetches: 0 },
+                CompanionProgress { id: "pigeon_heiyu".into(), unlocked: false, level: 1, fetch_progress_secs: 0.0, total_fetches: 0 },
             ],
         }
     }
@@ -60,27 +60,27 @@ pub fn default_companions() -> Vec<CompanionDef> {
     vec![
         CompanionDef {
             id: "farm_dog".into(),
-            name: "大黄（田园土狗）".into(),
+            name: "大黄（寻宝犬）".into(),
             role: "巡田寻宝".into(),
             unlock_cost: 500,
             fetch_interval_secs: 180.0,
-            desc: "定时巡田衔回山货奇物或铜钱；喂养升级可加快荒野采集与寻宝频率".into(),
+            desc: "不占人口槽；定时衔回宝箱、铜钱袋或山货奇物，提升荒野采集速度".into(),
         },
         CompanionDef {
             id: "barn_cat".into(),
-            name: "狸花（护仓狸猫）".into(),
-            role: "垂钓护仓".into(),
+            name: "花花（捕鼠猫）".into(),
+            role: "护仓捕虫".into(),
             unlock_cost: 3_000,
             fetch_interval_secs: 240.0,
-            desc: "守护粮仓并伴随溪畔垂钓，提升垂钓产速，并定时衔回水产或奇物".into(),
+            desc: "不占人口槽；常驻免疫鼠害减产，提升垂钓速度并自动捕获稀有昆虫".into(),
         },
         CompanionDef {
-            id: "crane".into(),
-            name: "白鹭（溪畔灵禽）".into(),
-            role: "生态共鸣".into(),
+            id: "pigeon_heiyu".into(),
+            name: "黑羽（信鸽）".into(),
+            role: "气象预报".into(),
             unlock_cost: 15_000,
             fetch_interval_secs: 300.0,
-            desc: "盘旋农田上空，显著提升农田综合产速，并衔回稀有草药或奇石".into(),
+            desc: "不占人口槽；衔回稀有种子、提前 1 轮精准预报极端天气并提升农田产速".into(),
         },
     ]
 }
@@ -91,6 +91,11 @@ pub fn companion_feed_cost(level: u32) -> u64 {
 
 impl CompanionsState {
     pub fn ensure_all(&mut self) {
+        for c in &mut self.companions {
+            if c.id == "crane" {
+                c.id = "pigeon_heiyu".to_string();
+            }
+        }
         for def in default_companions() {
             if !self.companions.iter().any(|c| c.id == def.id) {
                 self.companions.push(CompanionProgress {
@@ -111,8 +116,16 @@ impl CompanionsState {
             .map(|c| c.level)
     }
 
+    pub fn is_pigeon_unlocked(&self) -> bool {
+        self.level_of("pigeon_heiyu").is_some()
+    }
+
     pub fn farming_multiplier(&self) -> f64 {
-        let base = self.level_of("crane").map(|lv| 0.12 + 0.03 * lv as f64).unwrap_or(0.0);
+        let base = self
+            .level_of("pigeon_heiyu")
+            .or_else(|| self.level_of("crane"))
+            .map(|lv| 0.12 + 0.03 * lv as f64)
+            .unwrap_or(0.0);
         1.0 + softcap(base, 0.50, 0.65)
     }
 
@@ -129,10 +142,13 @@ impl CompanionsState {
 
 #[derive(Debug, Clone)]
 pub struct CompanionFetch {
+    pub companion_id: String,
     pub companion_name: String,
     pub item_id: String,
     pub item_name: String,
     pub coins_bonus: f64,
+    pub grants_seed: bool,
+    pub catches_insect: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -155,6 +171,7 @@ pub struct CompanionsPanelDto {
     pub farming_bonus_pct: u32,
     pub fishing_bonus_pct: u32,
     pub foraging_bonus_pct: u32,
+    pub weather_forecast: Option<String>,
     pub companions: Vec<CompanionViewDto>,
 }
 
@@ -191,10 +208,13 @@ pub fn advance_companions(
             let idx = (rng.next_u32() as usize) % pool.len();
             let (item_id, item_name, base_coins) = pool[idx];
             fetches.push(CompanionFetch {
+                companion_id: prog.id.clone(),
                 companion_name: def.name.clone(),
                 item_id: item_id.to_string(),
                 item_name: item_name.to_string(),
                 coins_bonus: base_coins * (prog.level as f64),
+                grants_seed: prog.id == "pigeon_heiyu",
+                catches_insect: prog.id == "barn_cat",
             });
         }
     }

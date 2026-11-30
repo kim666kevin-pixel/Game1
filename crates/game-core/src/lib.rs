@@ -43,6 +43,7 @@ use crate::compendium::{
 };
 use crate::ecology::{
     default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
+    INSECT_TRAP_COST, INSECT_TRAP_INTERVAL_SECS,
 };
 use crate::endgame::{EndgamePanelDto, EndgameState, FestivalRequirementDto, FESTIVAL_COIN_COST};
 use crate::events::{
@@ -83,12 +84,13 @@ use crate::progression::{
 };
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 use crate::tea::{
-    active_tea_multipliers, advance_tea, default_teas, TeaDef, TeaItemViewDto, TeaPanelDto,
-    TeaState,
+    active_tea_multipliers, advance_tea, default_teas, ActiveTeaDrying, TeaDef, TeaItemViewDto,
+    TeaPanelDto, TeaState, TEA_DRY_DURATION_SECS,
 };
 use crate::tools::{
-    default_affixes, default_tools, tool_affix_slots, tool_reforge_cost, tool_tier_label,
-    tool_upgrade_cost, AffixDef, ToolDef, ToolViewDto, ToolsPanelDto, ToolsState,
+    default_affixes, default_tools, tool_affix_slots, tool_forge_duration_secs, tool_reforge_cost,
+    tool_tier_label, tool_upgrade_cost, ActiveForge, AffixDef, ForgeViewDto, ToolDef, ToolViewDto,
+    ToolsPanelDto, ToolsState,
 };
 use crate::totem_grid::{
     default_totems, evaluate_grid, TotemDef, TotemDefViewDto, TotemGridPanelDto, TotemGridState,
@@ -491,7 +493,8 @@ impl GameEngine {
         let base_rate = self.stats.evaluate("farming", 1.2) * (self.plots.len().max(1) as f64 / 3.0);
         let focus_mult = self.focus_multiplier();
         let mastery_mult = self.mastery.global_multiplier();
-        let ecology_mult = self.ecology.bonus_multiplier();
+        let ecology_mult =
+            self.ecology.bonus_multiplier() * self.ecology.aura_bonus_multiplier();
         let journal_mult = self.fishing.journal_multiplier();
         let companion_mult = self.companions_state.farming_multiplier();
         let tool_mult = self.tools.farming_multiplier(&self.affixes)
@@ -766,7 +769,100 @@ impl GameEngine {
         }
 
         self.tools.advance_sharpness(self.focus_energy, dt_secs);
-        advance_tea(&mut self.tea, dt_secs);
+        if let Some(mut forge) = self.tools.active_forge.take() {
+            let workers = self.workforce.allocated_on("forging");
+            if workers > 0 {
+                forge.elapsed_secs += dt_secs * WorkforcePool::coop_speed_multiplier(workers);
+            }
+            if forge.elapsed_secs >= forge.duration_secs {
+                if let Some(prog) = self.tools.tools.iter_mut().find(|t| t.id == forge.tool_id) {
+                    prog.tier = forge.target_tier;
+                }
+                let _ = self.workforce.allocations.remove("forging");
+                let tool_name = self
+                    .tool_defs
+                    .iter()
+                    .find(|d| d.id == forge.tool_id)
+                    .map(|d| d.name.as_str())
+                    .unwrap_or(&forge.tool_id);
+                self.push_event(
+                    format!(
+                        "{} 锻造完成，晋升为「{}」!",
+                        tool_name,
+                        tool_tier_label(forge.target_tier)
+                    ),
+                    Some("fx_unlock"),
+                );
+            } else {
+                self.tools.active_forge = Some(forge);
+            }
+        }
+
+        let refill_ids = advance_tea(&mut self.tea, dt_secs);
+        for tid in refill_ids {
+            let used_dried = if let Some(cnt) = self.tea.dried_stock.get_mut(&tid) {
+                if *cnt > 0 {
+                    *cnt -= 1;
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            if used_dried {
+                if let Some(def) = self.tea_defs.iter().find(|t| t.id == tid).cloned() {
+                    if self.tea.active_tea_id.is_none() {
+                        self.tea.active_tea_id = Some(def.id.clone());
+                        self.tea.remaining_secs = def.duration_secs;
+                    } else if self.tea.second_tea_id.is_none() {
+                        self.tea.second_tea_id = Some(def.id.clone());
+                        self.tea.second_remaining_secs = def.duration_secs;
+                    }
+                    self.tea.total_brewed += 1;
+                }
+            } else if let Some(def) = self.tea_defs.iter().find(|t| t.id == tid).cloned() {
+                let cost = BigNumber::from_f64(def.cost as f64);
+                let coin = self
+                    .resources
+                    .get("coin")
+                    .copied()
+                    .unwrap_or_else(BigNumber::zero);
+                if coin.gte(cost) {
+                    self.resources
+                        .insert("coin".to_string(), coin.sub_clamped(cost));
+                    if self.tea.active_tea_id.is_none() {
+                        self.tea.active_tea_id = Some(def.id.clone());
+                        self.tea.remaining_secs = def.duration_secs;
+                    } else if self.tea.second_tea_id.is_none() {
+                        self.tea.second_tea_id = Some(def.id.clone());
+                        self.tea.second_remaining_secs = def.duration_secs;
+                    }
+                    self.tea.total_brewed += 1;
+                }
+            }
+        }
+
+        if self.ecology.trap_lamp_built {
+            self.ecology.trap_progress_secs += dt_secs;
+            while self.ecology.trap_progress_secs >= INSECT_TRAP_INTERVAL_SECS {
+                self.ecology.trap_progress_secs -= INSECT_TRAP_INTERVAL_SECS;
+                if let Some((ins, newly)) = try_discover_insect(
+                    &mut self.ecology,
+                    &self.insects,
+                    term.name == "惊蛰",
+                    true,
+                    &mut self.rng,
+                ) {
+                    if newly {
+                        self.push_event(
+                            format!("诱虫灯捕获新昆虫: {}", ins.name),
+                            Some("fx_insect"),
+                        );
+                    }
+                }
+            }
+        }
         let totem_bonus = evaluate_grid(&self.totem_grid, &self.totem_defs);
         let (_, tea_fish_mult, tea_forage_mult, _) =
             active_tea_multipliers(&self.tea, &self.tea_defs);
@@ -873,6 +969,20 @@ impl GameEngine {
             for f in &comp_fetches {
                 let (_stored, overflow) = self.inventory.add_item(&f.item_id, 1);
                 total_comp_coins += f.coins_bonus + if overflow > 0 { 25.0 } else { 0.0 };
+                if f.grants_seed && !self.crops.is_empty() {
+                    let s_idx = (self.rng.next_u32() as usize) % self.crops.len();
+                    let seed_id = self.crops[s_idx].id.clone();
+                    self.inventory.add_seed(&seed_id, 1);
+                }
+                if f.catches_insect {
+                    let _ = try_discover_insect(
+                        &mut self.ecology,
+                        &self.insects,
+                        term.name == "惊蛰",
+                        true,
+                        &mut self.rng,
+                    );
+                }
                 self.push_event(
                     format!("{} 衔回 {} (+{:.0}铜钱)", f.companion_name, f.item_name, f.coins_bonus),
                     Some("fx_companion"),
@@ -894,7 +1004,12 @@ impl GameEngine {
                 Some("fx_bonsai"),
             );
         }
-        if let Some(tr_ev) = advance_events(&mut self.events_state, &self.travelers, dt_secs, &mut self.rng) {
+        let traveler_dt = if self.companions_state.is_pigeon_unlocked() {
+            dt_secs * 1.35
+        } else {
+            dt_secs
+        };
+        if let Some(tr_ev) = advance_events(&mut self.events_state, &self.travelers, traveler_dt, &mut self.rng) {
             self.push_event(tr_ev, Some("fx_traveler"));
         }
 
@@ -1906,16 +2021,21 @@ impl GameEngine {
                 }
             }
             GameCommand::UnlockCompanion { companion_id } => {
+                let norm_id = if companion_id == "crane" {
+                    "pigeon_heiyu".to_string()
+                } else {
+                    companion_id
+                };
                 let Some(def) = self
                     .companion_defs
                     .iter()
-                    .find(|d| d.id == companion_id)
+                    .find(|d| d.id == norm_id)
                     .cloned()
                 else {
                     ok = false;
                     return CommandResult {
                         ok,
-                        message: format!("未知伴侣 {companion_id}"),
+                        message: format!("未知伴侣 {norm_id}"),
                         hud: self.hud_summary(),
                     };
                 };
@@ -1923,7 +2043,7 @@ impl GameEngine {
                     .companions_state
                     .companions
                     .iter()
-                    .any(|c| c.id == companion_id && c.unlocked);
+                    .any(|c| c.id == norm_id && c.unlocked);
                 if already {
                     ok = false;
                     format!("{} 已入驻", def.name)
@@ -1941,7 +2061,7 @@ impl GameEngine {
                             .companions_state
                             .companions
                             .iter_mut()
-                            .find(|c| c.id == companion_id)
+                            .find(|c| c.id == norm_id)
                         {
                             prog.unlocked = true;
                         }
@@ -2025,46 +2145,82 @@ impl GameEngine {
                         hud: self.hud_summary(),
                     };
                 };
-                let cur_tier = self
-                    .tools
-                    .tools
-                    .iter()
-                    .find(|t| t.id == tool_id)
-                    .map(|t| t.tier)
-                    .unwrap_or(0);
-                let Some(cost_u64) = tool_upgrade_cost(cur_tier) else {
+                if self.tools.active_forge.is_some() {
                     ok = false;
-                    return CommandResult {
-                        ok,
-                        message: format!("{} 已达精钢满阶", def.name),
-                        hud: self.hud_summary(),
+                    "当前已有农具正在锻造中".to_string()
+                } else {
+                    let cur_tier = self
+                        .tools
+                        .tools
+                        .iter()
+                        .find(|t| t.id == tool_id)
+                        .map(|t| t.tier)
+                        .unwrap_or(0);
+                    let Some(cost_u64) = tool_upgrade_cost(cur_tier) else {
+                        ok = false;
+                        return CommandResult {
+                            ok,
+                            message: format!("{} 已达精钢满阶", def.name),
+                            hud: self.hud_summary(),
+                        };
                     };
-                };
-                let cost = BigNumber::from_f64(cost_u64 as f64);
-                let coin = self
-                    .resources
-                    .get("coin")
-                    .copied()
-                    .unwrap_or_else(BigNumber::zero);
-                if coin.gte(cost) {
-                    self.resources
-                        .insert("coin".to_string(), coin.sub_clamped(cost));
-                    if let Some(prog) = self.tools.tools.iter_mut().find(|t| t.id == tool_id) {
-                        prog.tier += 1;
-                        let msg = format!(
-                            "{} 锻造升阶为「{}」",
-                            def.name,
-                            tool_tier_label(prog.tier)
-                        );
+                    let cost = BigNumber::from_f64(cost_u64 as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        let duration_secs = tool_forge_duration_secs(cur_tier);
+                        self.tools.active_forge = Some(ActiveForge {
+                            tool_id: tool_id.clone(),
+                            target_tier: cur_tier + 1,
+                            elapsed_secs: 0.0,
+                            duration_secs,
+                        });
+                        if self.workforce.allocated_on("forging") == 0
+                            && self.workforce.idle_count() > 0
+                        {
+                            let _ = self.workforce.allocate_delta("forging", 1, 2);
+                        }
+                        let workers = self.workforce.allocated_on("forging");
+                        let msg = if workers > 0 {
+                            format!(
+                                "开始锻造 {} → {}（{}人作业，基础 {:.0}s）",
+                                def.name,
+                                tool_tier_label(cur_tier + 1),
+                                workers,
+                                duration_secs
+                            )
+                        } else {
+                            format!(
+                                "已立项锻造 {}，请在工坊「锻造人力」分配至少 1 人以推进",
+                                def.name
+                            )
+                        };
                         self.push_event(msg.clone(), Some("fx_unlock"));
                         msg
                     } else {
                         ok = false;
-                        "农具状态异常".to_string()
+                        format!("升阶 {} 需要 {cost_u64} 铜钱", def.name)
                     }
-                } else {
-                    ok = false;
-                    format!("升阶 {} 需要 {cost_u64} 铜钱", def.name)
+                }
+            }
+            GameCommand::ToggleLockAffix { tool_id, affix_id } => {
+                match self.tools.toggle_lock_affix(&tool_id, &affix_id) {
+                    Ok(locked) => {
+                        if locked {
+                            "已锁定该词条，洗练时将保留".to_string()
+                        } else {
+                            "已解锁该词条".to_string()
+                        }
+                    }
+                    Err(err) => {
+                        ok = false;
+                        err
+                    }
                 }
             }
             GameCommand::ReforgeTool { tool_id } => {
@@ -2182,28 +2338,140 @@ impl GameEngine {
                         hud: self.hud_summary(),
                     };
                 };
-                let cost = BigNumber::from_f64(def.cost as f64);
-                let coin = self
-                    .resources
-                    .get("coin")
-                    .copied()
-                    .unwrap_or_else(BigNumber::zero);
-                if coin.gte(cost) {
-                    self.resources
-                        .insert("coin".to_string(), coin.sub_clamped(cost));
-                    self.tea.active_tea_id = Some(def.id.clone());
+                let used_dried = if let Some(cnt) = self.tea.dried_stock.get_mut(&def.id) {
+                    if *cnt > 0 {
+                        *cnt -= 1;
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                let paid = if used_dried {
+                    true
+                } else {
+                    let cost = BigNumber::from_f64(def.cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if paid {
+                    if self.tea.active_tea_id.is_none() || self.tea.remaining_secs <= 0.0 {
+                        self.tea.active_tea_id = Some(def.id.clone());
+                        self.tea.remaining_secs = def.duration_secs;
+                    } else {
+                        self.tea.second_tea_id = Some(def.id.clone());
+                        self.tea.second_remaining_secs = def.duration_secs;
+                    }
                     self.tea.last_brewed_tea_id = Some(def.id.clone());
-                    self.tea.remaining_secs = def.duration_secs;
                     self.tea.total_brewed += 1;
                     if !self.tea.discovered_teas.contains(&def.id) {
                         self.tea.discovered_teas.push(def.id.clone());
                     }
-                    let msg = format!("冲泡「{}」: {}", def.name, def.desc);
+                    let src = if used_dried { "（消耗晒茶库存）" } else { "" };
+                    let msg = format!("冲泡「{}」{src}: {}", def.name, def.desc);
                     self.push_event(msg.clone(), Some("fx_tea"));
                     msg
                 } else {
                     ok = false;
                     format!("冲泡 {} 需要 {} 铜钱", def.name, def.cost)
+                }
+            }
+            GameCommand::DryTea { tea_id } => {
+                if self.tea.drying.is_some() {
+                    ok = false;
+                    "晒架当前已有茶饮正在晾晒中".to_string()
+                } else if let Some(def) = self.tea_defs.iter().find(|t| t.id == tea_id).cloned() {
+                    let dry_cost = (def.cost / 2).max(20);
+                    let cost = BigNumber::from_f64(dry_cost as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.tea.drying = Some(ActiveTeaDrying {
+                            tea_id: def.id.clone(),
+                            elapsed_secs: 0.0,
+                            duration_secs: TEA_DRY_DURATION_SECS,
+                        });
+                        let msg = format!("田边晒架开始晾晒「{}」（5m，成本减半）", def.name);
+                        self.push_event(msg.clone(), Some("fx_tea"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("晾晒 {} 需要 {dry_cost} 铜钱", def.name)
+                    }
+                } else {
+                    ok = false;
+                    format!("未知茶饮 {tea_id}")
+                }
+            }
+            GameCommand::ToggleTeaAutoRefill => {
+                self.tea.auto_refill = !self.tea.auto_refill;
+                let msg = format!(
+                    "茶饮自动续杯: {}",
+                    if self.tea.auto_refill { "开启" } else { "关闭" }
+                );
+                self.push_event(msg.clone(), None);
+                msg
+            }
+            GameCommand::BuildInsectTrap => {
+                if self.ecology.trap_lamp_built {
+                    ok = false;
+                    "诱虫灯与虫屋已建成".to_string()
+                } else {
+                    let cost = BigNumber::from_f64(INSECT_TRAP_COST as f64);
+                    let coin = self
+                        .resources
+                        .get("coin")
+                        .copied()
+                        .unwrap_or_else(BigNumber::zero);
+                    if coin.gte(cost) {
+                        self.resources
+                            .insert("coin".to_string(), coin.sub_clamped(cost));
+                        self.ecology.trap_lamp_built = true;
+                        let msg = "建成田间诱虫灯/虫屋（每 2m 自动挂机捕虫）".to_string();
+                        self.push_event(msg.clone(), Some("fx_unlock"));
+                        msg
+                    } else {
+                        ok = false;
+                        format!("建造诱虫灯需要 {INSECT_TRAP_COST} 铜钱")
+                    }
+                }
+            }
+            GameCommand::EquipInsectAura { slot, insect_id } => {
+                if (slot as usize) >= 4 {
+                    ok = false;
+                    "光环槽位编号必须为 0~3".to_string()
+                } else if let Some(iid) = insect_id {
+                    if !self.ecology.discovered_insects.contains(&iid) {
+                        ok = false;
+                        "尚未捕获该昆虫，无法装配".to_string()
+                    } else {
+                        for s in &mut self.ecology.aura_slots {
+                            if s.as_deref() == Some(iid.as_str()) {
+                                *s = None;
+                            }
+                        }
+                        self.ecology.aura_slots[slot as usize] = Some(iid.clone());
+                        format!("昆虫光环槽 #{} 已装配 {iid}", slot + 1)
+                    }
+                } else {
+                    self.ecology.aura_slots[slot as usize] = None;
+                    format!("已清空昆虫光环槽 #{}", slot + 1)
                 }
             }
             GameCommand::StartBreeding { parent_a, parent_b } => {
@@ -2945,6 +3213,10 @@ impl GameEngine {
             bonus_mult_pct: (self.ecology.bonus_multiplier() * 100.0).round() as u32,
             rice_fish_harvests: self.ecology.rice_fish_harvests,
             understory_mushroom_harvests: self.ecology.understory_mushroom_harvests,
+            trap_lamp_built: self.ecology.trap_lamp_built,
+            trap_cost: INSECT_TRAP_COST,
+            aura_slots: self.ecology.aura_slots.to_vec(),
+            aura_bonus_pct: (self.ecology.aura_bonus_multiplier() * 100.0).round() as u32,
             insects,
         }
     }
@@ -3071,10 +3343,20 @@ impl GameEngine {
             })
             .collect();
 
+        let weather_forecast = if self.companions_state.is_pigeon_unlocked() {
+            Some(format!(
+                "黑羽预报：下一轮气象预计为「{}」",
+                self.events_state.guess.hint_weather.name()
+            ))
+        } else {
+            None
+        };
+
         CompanionsPanelDto {
             farming_bonus_pct: (self.companions_state.farming_multiplier() * 100.0).round() as u32,
             fishing_bonus_pct: (self.companions_state.fishing_multiplier() * 100.0).round() as u32,
             foraging_bonus_pct: (self.companions_state.foraging_multiplier() * 100.0).round() as u32,
+            weather_forecast,
             companions,
         }
     }
@@ -3085,14 +3367,23 @@ impl GameEngine {
             .iter()
             .map(|def| {
                 let prog = self.tools.tools.iter().find(|t| t.id == def.id);
-                let (tier, sharpness, affix_ids) = prog
-                    .map(|p| (p.tier, p.sharpness, p.affixes.clone()))
-                    .unwrap_or((0, 80.0, Vec::new()));
+                let (tier, sharpness, affix_ids, locked_affixes) = prog
+                    .map(|p| {
+                        (
+                            p.tier,
+                            p.sharpness,
+                            p.affixes.clone(),
+                            p.locked_affixes.clone(),
+                        )
+                    })
+                    .unwrap_or((0, 80.0, Vec::new(), Vec::new()));
                 let affix_names = affix_ids
                     .iter()
                     .filter_map(|aid| self.affixes.iter().find(|a| &a.id == aid))
                     .map(|a| format!("{} ({})", a.name, a.desc))
                     .collect();
+                let forge_dur = tool_upgrade_cost(tier)
+                    .map(|_| tool_forge_duration_secs(tier).round() as u32);
                 ToolViewDto {
                     id: def.id.clone(),
                     name: def.name.clone(),
@@ -3100,13 +3391,34 @@ impl GameEngine {
                     tier,
                     tier_label: tool_tier_label(tier).to_string(),
                     upgrade_cost: tool_upgrade_cost(tier),
+                    forge_duration_secs: forge_dur,
                     reforge_cost: tool_reforge_cost(tier),
                     sharpness_pct: sharpness.round() as u8,
+                    affix_ids,
                     affix_names,
+                    locked_affixes,
                     affix_slots: tool_affix_slots(tier),
                 }
             })
             .collect();
+
+        let active_forge = self.tools.active_forge.as_ref().map(|f| {
+            let tool_name = self
+                .tool_defs
+                .iter()
+                .find(|d| d.id == f.tool_id)
+                .map(|d| d.name.clone())
+                .unwrap_or_else(|| f.tool_id.clone());
+            let pct = ((f.elapsed_secs / f.duration_secs.max(1.0)) * 100.0).clamp(0.0, 100.0) as u8;
+            let rem = (f.duration_secs - f.elapsed_secs).max(0.0).ceil() as u32;
+            ForgeViewDto {
+                tool_id: f.tool_id.clone(),
+                tool_name,
+                target_tier: f.target_tier,
+                progress_pct: pct,
+                remaining_secs: rem,
+            }
+        });
 
         let tools_dto = ToolsPanelDto {
             farming_bonus_pct: (self.tools.farming_multiplier(&self.affixes) * 100.0).round()
@@ -3115,6 +3427,7 @@ impl GameEngine {
                 as u32,
             foraging_bonus_pct: (self.tools.foraging_multiplier(&self.affixes) * 100.0).round()
                 as u32,
+            active_forge,
             tools: tools_list,
         };
 
@@ -3161,6 +3474,26 @@ impl GameEngine {
         } else {
             None
         };
+        let second_tea_name = if self.tea.second_remaining_secs > 0.0 {
+            self.tea
+                .second_tea_id
+                .as_ref()
+                .and_then(|tid| self.tea_defs.iter().find(|t| &t.id == tid))
+                .map(|t| t.name.clone())
+        } else {
+            None
+        };
+        let (drying_tea_name, drying_progress_pct) = if let Some(dry) = &self.tea.drying {
+            let name = self
+                .tea_defs
+                .iter()
+                .find(|t| t.id == dry.tea_id)
+                .map(|t| t.name.clone());
+            let pct = ((dry.elapsed_secs / dry.duration_secs.max(1.0)) * 100.0).clamp(0.0, 100.0) as u8;
+            (name, pct)
+        } else {
+            (None, 0)
+        };
         let teas = self
             .tea_defs
             .iter()
@@ -3170,14 +3503,22 @@ impl GameEngine {
                 cost: t.cost,
                 duration_mins: (t.duration_secs / 60.0).round() as u32,
                 desc: t.desc.clone(),
-                active: self.tea.active_tea_id.as_deref() == Some(t.id.as_str())
-                    && self.tea.remaining_secs > 0.0,
+                active: (self.tea.active_tea_id.as_deref() == Some(t.id.as_str())
+                    && self.tea.remaining_secs > 0.0)
+                    || (self.tea.second_tea_id.as_deref() == Some(t.id.as_str())
+                        && self.tea.second_remaining_secs > 0.0),
                 discovered: self.tea.discovered_teas.contains(&t.id),
+                dried_count: self.tea.dried_stock.get(&t.id).copied().unwrap_or(0),
             })
             .collect();
         let tea_dto = TeaPanelDto {
             active_tea_name,
             remaining_secs: self.tea.remaining_secs.max(0.0).ceil() as u32,
+            second_tea_name,
+            second_remaining_secs: self.tea.second_remaining_secs.max(0.0).ceil() as u32,
+            auto_refill: self.tea.auto_refill,
+            drying_tea_name,
+            drying_progress_pct,
             total_brewed: self.tea.total_brewed,
             discovered_count: self.tea.discovered_teas.len(),
             total_count: self.tea_defs.len(),
@@ -3849,6 +4190,8 @@ mod tests {
                 tool_id: "hoe".into(),
             })
             .ok);
+        engine.tick(3_750_000); // finish 120s forge queue
+        assert_eq!(engine.craft_panel().tools.tools[0].tier, 1);
         assert!(engine
             .apply_command(GameCommand::ReforgeTool {
                 tool_id: "hoe".into(),
@@ -3870,10 +4213,30 @@ mod tests {
                 tea_id: "calm_offline_tea".into(),
             })
             .ok);
-        assert_eq!(
-            engine.craft_panel().tea.active_tea_name.as_deref(),
-            Some("安神离线茶")
-        );
+        assert!(engine
+            .apply_command(GameCommand::BrewTea {
+                tea_id: "green_tea".into(),
+            })
+            .ok);
+        let craft1 = engine.craft_panel();
+        assert_eq!(craft1.tea.active_tea_name.as_deref(), Some("安神离线茶"));
+        assert_eq!(craft1.tea.second_tea_name.as_deref(), Some("清心绿茶"));
+
+        assert!(engine.apply_command(GameCommand::BuildInsectTrap).ok);
+        engine.tick(4_500_000);
+        if let Some(first_ins) = engine
+            .ecology_panel()
+            .insects
+            .into_iter()
+            .find(|i| i.discovered)
+        {
+            assert!(engine
+                .apply_command(GameCommand::EquipInsectAura {
+                    slot: 0,
+                    insect_id: Some(first_ins.id),
+                })
+                .ok);
+        }
     }
 
     #[test]
