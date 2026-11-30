@@ -243,6 +243,11 @@ export function App() {
   const [workforcePopoverOpen, setWorkforcePopoverOpen] = useState<boolean>(false);
   const [breedParentA, setBreedParentA] = useState<string>("wheat");
   const [breedParentB, setBreedParentB] = useState<string>("soybean");
+  const [graftTreeA, setGraftTreeA] = useState<string>("apple_tree");
+  const [graftTreeB, setGraftTreeB] = useState<string>("peach_tree");
+  const [compendiumFilter, setCompendiumFilter] = useState<"all" | "fog" | "hinted" | "discovered">(
+    "all",
+  );
   const [l3Tab, setL3Tab] = useState<
     | "farming"
     | "fishing"
@@ -2001,11 +2006,55 @@ export function App() {
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
-              桌面案头盆景 · Lv.{wonderPanel.bonsai.stage}/{wonderPanel.bonsai.max_stage}【
-              {wonderPanel.bonsai.stage_name}】· 进度 {wonderPanel.bonsai.progress_pct}% · 树龄{" "}
-              {wonderPanel.bonsai.age_hours}h · 加成 {wonderPanel.bonsai.bonus_mult_pct}% ·{" "}
+              多年生果树双树嫁接 · 已培育 {wonderPanel.genetics.grafts.length}/
+              {wonderPanel.genetics.max_grafts}
+              <HelpTip text="花费铜钱将两种多年生果树进行双树嫁接，融合特性并永久提升全农田产率 +12%。" />
+            </strong>
+            <select value={graftTreeA} onChange={(e) => setGraftTreeA(e.target.value)}>
+              {(farming?.catalog ?? [])
+                .filter((c) => c.category === "perennial")
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+            <span>×</span>
+            <select value={graftTreeB} onChange={(e) => setGraftTreeB(e.target.value)}>
+              {(farming?.catalog ?? [])
+                .filter((c) => c.category === "perennial")
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+            <button
+              className="btn-plain"
+              disabled={wonderPanel.genetics.grafts.length >= wonderPanel.genetics.max_grafts}
+              onClick={async () => {
+                await sendGameCommand({
+                  cmd: "graft_trees",
+                  tree_a: graftTreeA,
+                  tree_b: graftTreeB,
+                });
+                await refreshDrawer();
+              }}
+            >
+              嫁接 ({wonderPanel.genetics.graft_cost}钱)
+            </button>
+            {wonderPanel.genetics.grafts.map((g) => (
+              <span key={g.id} className="badge-warn">
+                {g.name} (+{g.bonus_pct}%)
+              </span>
+            ))}
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              案头三槽纯陪伴盆景 · 总加成 {wonderPanel.bonsai.bonus_mult_pct}% ·{" "}
               {wonderPanel.bonsai.winter_immunity ? "✓ 已触发《岁寒三友》(免疫霜冻)" : "未触发岁寒三友"}
-              <HelpTip text="盆景随在线与离线时间静默生长。冬季升阶或升至 Lv.5 可触发《岁寒三友》，彻底消除霜冻带来的农田减产。" />
+              <HelpTip text="3 个案头盆景槽位均不靠铜钱速成，仅随真实挂机时长与专注满载自然进阶。冬季升阶或达 Lv.5 触发《岁寒三友》。" />
             </strong>
             <button
               className="btn-plain"
@@ -2015,8 +2064,23 @@ export function App() {
                 await refreshDrawer();
               }}
             >
-              修剪滋养 ({wonderPanel.bonsai.nurture_cost} 铜钱)
+              免费拂尘赏景
             </button>
+          </div>
+          <div className="ecology-grid">
+            {wonderPanel.bonsai.slots.map((slot) => (
+              <div key={slot.id} className="insect-card discovered">
+                <div className="insect-title">
+                  <span>
+                    {slot.name} · Lv.{slot.stage}/{slot.max_stage}
+                  </span>
+                  <span className="insect-rarity">{slot.stage_name}</span>
+                </div>
+                <div className="insect-desc">
+                  进度 {slot.progress_pct}% · 陪伴 {slot.age_hours}h
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
@@ -2111,11 +2175,29 @@ export function App() {
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
-              全收集手账 · 已收录 {compendiumPanel.compendium.discovered_total}/
-              {compendiumPanel.compendium.total_entries} · 博物全局加成{" "}
+              全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
+              {compendiumPanel.compendium.total_entries} · 已提示{" "}
+              {compendiumPanel.compendium.hinted_total} · 博物全局加成{" "}
               {compendiumPanel.compendium.bonus_mult_pct}%
-              <HelpTip text="汇总作物、渔获、山货、昆虫、茶饮、基因与《荒野手记》共 264 项收集条目，收集越多全局产率越高，且 100% 永久继承至时代 2。" />
+              <HelpTip text="条目依次经历迷雾态(???)→提示态(使用线索道具100%优先揭示未知条件)→点亮态(永久加成并继承至时代 2)。" />
             </strong>
+          </div>
+          <div className="l3-toolbar">
+            <span>5 类线索道具：</span>
+            {compendiumPanel.compendium.clues.map((cl) => (
+              <button
+                key={cl.id}
+                className="btn-plain"
+                disabled={cl.count === 0}
+                title={cl.source_desc}
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "use_clue", clue_id: cl.id });
+                  await refreshDrawer();
+                }}
+              >
+                {cl.name} ({cl.count})
+              </button>
+            ))}
           </div>
           <table className="l3-table">
             <thead>
@@ -2137,6 +2219,50 @@ export function App() {
               ))}
             </tbody>
           </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <span>图鉴状态筛选：</span>
+            {(
+              [
+                ["all", "全部"],
+                ["hinted", "已提示"],
+                ["fog", "迷雾 ???"],
+                ["discovered", "已点亮"],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                className={`btn-plain ${compendiumFilter === k ? "btn-active" : ""}`}
+                onClick={() => setCompendiumFilter(k)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+          <div className="ecology-grid">
+            {compendiumPanel.compendium.entries
+              .filter((e) => compendiumFilter === "all" || e.state === compendiumFilter)
+              .slice(0, 60)
+              .map((e) => (
+                <div
+                  key={e.id}
+                  className={`insect-card ${e.state === "discovered" ? "discovered" : "undiscovered"}`}
+                >
+                  <div className="insect-title">
+                    <span>{e.display_name}</span>
+                    <span className="insect-rarity">
+                      {e.category_label} ·{" "}
+                      {e.state === "discovered"
+                        ? "已点亮"
+                        : e.state === "hinted"
+                          ? "已提示"
+                          : "迷雾"}
+                    </span>
+                  </div>
+                  <div className="insect-desc">{e.hint_text}</div>
+                </div>
+              ))}
+          </div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>

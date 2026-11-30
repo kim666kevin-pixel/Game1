@@ -13,6 +13,7 @@ use thiserror::Error;
 use crate::bignum::BigNumber;
 use crate::bonsai::BonsaiState;
 use crate::companions::CompanionsState;
+use crate::compendium::CompendiumState;
 use crate::ecology::EcologyState;
 use crate::endgame::EndgameState;
 use crate::events::EventsState;
@@ -92,6 +93,7 @@ pub struct SaveSnapshot {
     pub irrigation_tier: u8,
     pub reclaim_queue: ReclaimQueueState,
     pub last_solar_index: usize,
+    pub compendium_state: CompendiumState,
 }
 
 impl Default for SaveSnapshot {
@@ -144,6 +146,7 @@ impl Default for SaveSnapshot {
             irrigation_tier: 0,
             reclaim_queue: ReclaimQueueState::default(),
             last_solar_index: 0,
+            compendium_state: CompendiumState::default(),
         }
     }
 }

@@ -39,7 +39,9 @@ use crate::companions::{
     CompanionsPanelDto, CompanionsState, MAX_COMPANION_LEVEL,
 };
 use crate::compendium::{
-    compendium_bonus_multiplier, CompendiumCategoryDto, CompendiumPanelDto,
+    compendium_bonus_multiplier, default_clue_defs, ClueItemViewDto, ClueRevealOutcome,
+    CompendiumCategoryDto, CompendiumEntryState, CompendiumEntryViewDto, CompendiumPanelDto,
+    CompendiumState,
 };
 use crate::ecology::{
     default_insects, try_discover_insect, EcologyPanelDto, EcologyState, InsectDef, InsectViewDto,
@@ -69,7 +71,7 @@ use crate::foraging::{
 };
 use crate::genetics::{
     advance_genetics, claim_breeding, default_genes, ActiveBreeding, GeneDef, GeneViewDto,
-    GeneticsPanelDto, GeneticsState, BREEDING_DURATION_SECS,
+    GeneticsPanelDto, GeneticsState, GraftedTree, BREEDING_DURATION_SECS, GRAFT_COST, MAX_GRAFTS,
 };
 use crate::inventory::{
     InventoryItemViewDto, InventoryPanelDto, InventoryState, ItemCategory, SeedStockViewDto,
@@ -197,6 +199,7 @@ pub struct GameEngine {
     irrigation_tier: u8,
     reclaim_queue: ReclaimQueueState,
     last_solar_index: usize,
+    compendium_state: CompendiumState,
 }
 
 impl GameEngine {
@@ -250,6 +253,8 @@ impl GameEngine {
         }
         let mut workforce = snap.workforce;
         workforce.enforce_invariant();
+        let mut bonsai = snap.bonsai;
+        bonsai.ensure_slots();
 
         Ok(Self {
             revision: snap.revision,
@@ -283,7 +288,7 @@ impl GameEngine {
             tea_defs: default_teas(),
             genetics: snap.genetics,
             genes: default_genes(),
-            bonsai: snap.bonsai,
+            bonsai,
             events_state: snap.events_state,
             travelers: default_travelers(),
             techs,
@@ -317,6 +322,7 @@ impl GameEngine {
             irrigation_tier: snap.irrigation_tier.min(3),
             reclaim_queue: snap.reclaim_queue,
             last_solar_index: snap.last_solar_index,
+            compendium_state: snap.compendium_state,
         })
     }
 
@@ -366,6 +372,7 @@ impl GameEngine {
             irrigation_tier: self.irrigation_tier,
             reclaim_queue: self.reclaim_queue.clone(),
             last_solar_index: self.last_solar_index,
+            compendium_state: self.compendium_state.clone(),
         }
     }
 
@@ -586,6 +593,71 @@ impl GameEngine {
         let _ = self.workforce.allocations.remove("reclaim");
         let msg = format!("开垦竣工：新增地块 #{next_id}（{}）", terrain.label());
         self.push_event(msg, Some("fx_unlock"));
+    }
+
+    fn compendium_candidates(&self) -> Vec<(String, String, String, String)> {
+        let mut out = Vec::with_capacity(264);
+        for c in &self.crops {
+            out.push((
+                format!("crop:{}", c.id),
+                "crop".to_string(),
+                c.name.clone(),
+                format!("属于「{}」分类，集市购种或播种收获即可收录", c.category.label()),
+            ));
+        }
+        for f in &self.fish {
+            out.push((
+                format!("fish:{}", f.id),
+                "fish".to_string(),
+                f.name.clone(),
+                format!("在「{}」钓点挂机垂钓有机会捕获", f.spot_id),
+            ));
+        }
+        for it in &self.forage_items {
+            out.push((
+                format!("forage:{}", it.id),
+                "forage".to_string(),
+                it.name.clone(),
+                format!("前往荒野「{}」采集带探索可发现", it.zone_id),
+            ));
+        }
+        for ins in &self.insects {
+            out.push((
+                format!("insect:{}", ins.id),
+                "insect".to_string(),
+                ins.name.clone(),
+                format!("{}；耕作收获或建诱虫灯可捕获", ins.rarity.label()),
+            ));
+        }
+        for t in &self.tea_defs {
+            out.push((
+                format!("tea:{}", t.id),
+                "tea".to_string(),
+                t.name.clone(),
+                format!("在工坊晒茶区冲泡「{}」即可点亮", t.name),
+            ));
+        }
+        out
+    }
+
+    fn compendium_discovered_set(&self) -> Vec<String> {
+        let mut set = Vec::new();
+        for id in &self.discovered_crops {
+            set.push(format!("crop:{id}"));
+        }
+        for id in &self.fishing.discovered_fish {
+            set.push(format!("fish:{id}"));
+        }
+        for id in &self.foraging.discovered_items {
+            set.push(format!("forage:{id}"));
+        }
+        for id in &self.ecology.discovered_insects {
+            set.push(format!("insect:{id}"));
+        }
+        for id in &self.tea.discovered_teas {
+            set.push(format!("tea:{id}"));
+        }
+        set
     }
 
     fn compendium_discovered_total(&self) -> usize {
@@ -947,6 +1019,9 @@ impl GameEngine {
                 if d.newly_discovered {
                     self.push_event(format!("荒野采集发现: {}", d.item_name), Some("fx_forage"));
                 }
+            }
+            if (self.rng.next_u32() % 100) < 15 {
+                self.compendium_state.add_clue("clue_forage", 1);
             }
             if overflow_coins > 0.0 {
                 let coin = self
@@ -1569,6 +1644,9 @@ impl GameEngine {
                         } else {
                             frag_note = format!("，得《荒野手记》残片 ({frags}/{JOURNAL_TOTAL_FRAGMENTS})");
                         }
+                    }
+                    if (self.rng.next_u32() % 100) < 35 {
+                        self.compendium_state.add_clue("clue_fish", 1);
                     }
                     let msg = format!("拆开漂流瓶: +{coin_bonus:.0} 铜钱, +120s 沙漏{frag_note}");
                     self.push_event(msg.clone(), Some("fx_bottle"));
@@ -2522,39 +2600,110 @@ impl GameEngine {
                     "暂无可收获的杂交队列".to_string()
                 }
             }
+            GameCommand::GraftTrees { tree_a, tree_b } => {
+                if self.genetics.grafts.len() >= MAX_GRAFTS {
+                    ok = false;
+                    format!("最多同时培育 {MAX_GRAFTS} 株双树嫁接果树")
+                } else if tree_a == tree_b {
+                    ok = false;
+                    "请选择两种不同的多年生果树进行嫁接".to_string()
+                } else {
+                    let a_def = find_crop(&self.crops, &tree_a)
+                        .filter(|c| c.category == CropCategory::Perennial)
+                        .cloned();
+                    let b_def = find_crop(&self.crops, &tree_b)
+                        .filter(|c| c.category == CropCategory::Perennial)
+                        .cloned();
+                    match (a_def, b_def) {
+                        (Some(a), Some(b)) => {
+                            let cost = BigNumber::from_f64(GRAFT_COST as f64);
+                            let coin = self
+                                .resources
+                                .get("coin")
+                                .copied()
+                                .unwrap_or_else(BigNumber::zero);
+                            if coin.gte(cost) {
+                                self.resources
+                                    .insert("coin".to_string(), coin.sub_clamped(cost));
+                                let g_id = format!("graft_{}_{}", a.id, b.id);
+                                let name = format!("{}×{}嫁接株", a.name, b.name);
+                                self.genetics.grafts.push(GraftedTree {
+                                    id: g_id,
+                                    tree_a: a.id,
+                                    tree_b: b.id,
+                                    name: name.clone(),
+                                    bonus_pct: 12,
+                                });
+                                let msg = format!("双树嫁接成功：「{name}」（全产率 +12%）");
+                                self.push_event(msg.clone(), Some("fx_genetics"));
+                                msg
+                            } else {
+                                ok = false;
+                                format!("双树嫁接需要 {GRAFT_COST} 铜钱")
+                            }
+                        }
+                        _ => {
+                            ok = false;
+                            "嫁接仅支持多年生果树品种".to_string()
+                        }
+                    }
+                }
+            }
             GameCommand::NurtureBonsai => {
                 if self.bonsai.stage >= MAX_BONSAI_STAGE {
                     ok = false;
                     "案头盆景已达最高境界（传世古盆）".to_string()
                 } else {
-                    let cost_u64 = bonsai_nurture_cost(self.bonsai.stage);
-                    let cost = BigNumber::from_f64(cost_u64 as f64);
-                    let coin = self
-                        .resources
-                        .get("coin")
-                        .copied()
-                        .unwrap_or_else(BigNumber::zero);
-                    if coin.gte(cost) {
-                        self.resources
-                            .insert("coin".to_string(), coin.sub_clamped(cost));
-                        let term = current_solar_term(self.world_time_secs, &self.solar_terms);
-                        let up = nurture_bonsai(&mut self.bonsai, term.season == "冬");
-                        let msg = if up {
-                            format!("滋养盆景成功，晋升至 Lv.{}!", self.bonsai.stage)
-                        } else {
-                            "已修剪滋养案头盆景".to_string()
-                        };
-                        self.push_event(msg.clone(), Some("fx_bonsai"));
-                        msg
+                    let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+                    let up = nurture_bonsai(&mut self.bonsai, term.season == "冬");
+                    let msg = if up {
+                        format!("拂尘赏景，案头盆景自然晋升至 Lv.{}!", self.bonsai.stage)
                     } else {
+                        "已免费拂尘赏景，三槽盆景随真实挂机与专注持续成长".to_string()
+                    };
+                    self.push_event(msg.clone(), Some("fx_bonsai"));
+                    msg
+                }
+            }
+            GameCommand::UseClue { clue_id } => {
+                let candidates = self.compendium_candidates();
+                let discovered = self.compendium_discovered_set();
+                match self
+                    .compendium_state
+                    .use_clue_reveal(&clue_id, &candidates, &discovered)
+                {
+                    Ok(ClueRevealOutcome::Revealed {
+                        entry_name,
+                        hint_text,
+                        ..
+                    }) => {
+                        let msg = format!("线索揭示「{entry_name}」：{hint_text}");
+                        self.push_event(msg.clone(), Some("fx_tech"));
+                        msg
+                    }
+                    Ok(ClueRevealOutcome::OverflowConverted { coins }) => {
+                        let coin = self
+                            .resources
+                            .entry("coin".to_string())
+                            .or_insert_with(BigNumber::zero);
+                        *coin = coin.add(BigNumber::from_f64(coins as f64));
+                        self.mastery.add_xp("compendium", 50.0);
+                        let msg = format!("图鉴提示已全揭示，线索自动转化为 +{coins} 铜钱与精通经验");
+                        self.push_event(msg.clone(), Some("fx_sell"));
+                        msg
+                    }
+                    Err(err) => {
                         ok = false;
-                        format!("滋养盆景需要 {cost_u64} 铜钱")
+                        err
                     }
                 }
             }
             GameCommand::ResolveTraveler { choice } => {
                 if let Some(tr) = self.events_state.pending_traveler.take() {
                     self.events_state.travelers_hosted += 1;
+                    if (self.rng.next_u32() % 100) < 40 {
+                        self.compendium_state.add_clue("clue_traveler", 1);
+                    }
                     let msg = if choice == 0 {
                         let coin = self
                             .resources
@@ -3565,6 +3714,9 @@ impl GameEngine {
             total_count: self.genes.len(),
             bonus_mult_pct: (self.genetics.bonus_multiplier() * 100.0).round() as u32,
             total_breeds: self.genetics.total_breeds,
+            grafts: self.genetics.grafts.clone(),
+            graft_cost: GRAFT_COST,
+            max_grafts: MAX_GRAFTS,
             genes,
         };
 
@@ -3820,11 +3972,63 @@ impl GameEngine {
         ];
         let discovered_total: usize = categories.iter().map(|c| c.discovered).sum();
         let total_entries: usize = categories.iter().map(|c| c.total).sum();
+        let discovered_set = self.compendium_discovered_set();
+        let candidates = self.compendium_candidates();
+        let mut hinted_total = 0usize;
+        let entries: Vec<CompendiumEntryViewDto> = candidates
+            .into_iter()
+            .map(|(id, category, entry_name, hint_text)| {
+                let category_label = match category.as_str() {
+                    "crop" => "作物果树",
+                    "fish" => "鱼类奇物",
+                    "forage" => "山货草药",
+                    "insect" => "田间昆虫",
+                    _ => "田园茶饮",
+                }
+                .to_string();
+                let state = if discovered_set.contains(&id) {
+                    CompendiumEntryState::Discovered
+                } else if self.compendium_state.hinted_entries.contains(&id) {
+                    hinted_total += 1;
+                    CompendiumEntryState::Hinted
+                } else {
+                    CompendiumEntryState::Fog
+                };
+                let display_name = match state {
+                    CompendiumEntryState::Fog => "？？？".to_string(),
+                    CompendiumEntryState::Hinted | CompendiumEntryState::Discovered => entry_name,
+                };
+                let visible_hint = match state {
+                    CompendiumEntryState::Fog => "使用对应线索道具可揭示解锁条件".to_string(),
+                    CompendiumEntryState::Hinted | CompendiumEntryState::Discovered => hint_text,
+                };
+                CompendiumEntryViewDto {
+                    id,
+                    category,
+                    category_label,
+                    state,
+                    display_name,
+                    hint_text: visible_hint,
+                }
+            })
+            .collect();
+        let clues = default_clue_defs()
+            .into_iter()
+            .map(|d| ClueItemViewDto {
+                count: self.compendium_state.clue_count(&d.id),
+                id: d.id,
+                name: d.name,
+                source_desc: d.source_desc,
+            })
+            .collect();
         let compendium = CompendiumPanelDto {
             discovered_total,
+            hinted_total,
             total_entries,
             bonus_mult_pct: (compendium_bonus_multiplier(discovered_total) * 100.0).round() as u32,
             categories,
+            clues,
+            entries,
         };
 
         let coin_val = self
@@ -4261,6 +4465,32 @@ mod tests {
             })
             .ok);
         assert!(engine.wonder_panel().events.guessed_weather_name.is_some());
+
+        // 3-slot pure companionship bonsai (free nurture, 0 coin cost)
+        assert_eq!(engine.wonder_panel().bonsai.slots.len(), 3);
+        assert_eq!(engine.wonder_panel().bonsai.nurture_cost, 0);
+        assert!(engine.apply_command(GameCommand::NurtureBonsai).ok);
+
+        // Tree grafting
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(20_000.0));
+        assert!(engine
+            .apply_command(GameCommand::GraftTrees {
+                tree_a: "apple_tree".into(),
+                tree_b: "peach_tree".into(),
+            })
+            .ok);
+        assert_eq!(engine.wonder_panel().genetics.grafts.len(), 1);
+
+        // Clue reveal & overflow conversion
+        engine.compendium_state.add_clue("clue_farm", 1);
+        assert!(engine
+            .apply_command(GameCommand::UseClue {
+                clue_id: "clue_farm".into(),
+            })
+            .ok);
+        assert!(engine.compendium_endgame_panel().compendium.hinted_total >= 1);
     }
 
     #[test]

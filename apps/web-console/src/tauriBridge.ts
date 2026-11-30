@@ -353,6 +353,14 @@ export interface GeneViewDto {
   unlocked: boolean;
 }
 
+export interface GraftedTreeDto {
+  id: string;
+  tree_a: string;
+  tree_b: string;
+  name: string;
+  bonus_pct: number;
+}
+
 export interface GeneticsPanelDto {
   active_parent_a?: string | null;
   active_parent_b?: string | null;
@@ -362,7 +370,20 @@ export interface GeneticsPanelDto {
   total_count: number;
   bonus_mult_pct: number;
   total_breeds: number;
+  grafts: GraftedTreeDto[];
+  graft_cost: number;
+  max_grafts: number;
   genes: GeneViewDto[];
+}
+
+export interface BonsaiSlotViewDto {
+  id: string;
+  name: string;
+  stage: number;
+  max_stage: number;
+  stage_name: string;
+  progress_pct: number;
+  age_hours: number;
 }
 
 export interface BonsaiPanelDto {
@@ -374,6 +395,7 @@ export interface BonsaiPanelDto {
   bonus_mult_pct: number;
   nurture_cost: number;
   winter_immunity: boolean;
+  slots: BonsaiSlotViewDto[];
 }
 
 export interface PendingTravelerDto {
@@ -408,11 +430,30 @@ export interface CompendiumCategoryDto {
   total: number;
 }
 
+export interface ClueItemViewDto {
+  id: string;
+  name: string;
+  source_desc: string;
+  count: number;
+}
+
+export interface CompendiumEntryViewDto {
+  id: string;
+  category: string;
+  category_label: string;
+  state: "fog" | "hinted" | "discovered";
+  display_name: string;
+  hint_text: string;
+}
+
 export interface CompendiumPanelDto {
   discovered_total: number;
+  hinted_total: number;
   total_entries: number;
   bonus_mult_pct: number;
   categories: CompendiumCategoryDto[];
+  clues: ClueItemViewDto[];
+  entries: CompendiumEntryViewDto[];
 }
 
 export interface FestivalRequirementDto {
@@ -581,7 +622,9 @@ export type GameCommand =
   | { cmd: "equip_insect_aura"; slot: number; insect_id: string | null }
   | { cmd: "start_breeding"; parent_a: string; parent_b: string }
   | { cmd: "claim_breeding" }
+  | { cmd: "graft_trees"; tree_a: string; tree_b: string }
   | { cmd: "nurture_bonsai" }
+  | { cmd: "use_clue"; clue_id: string }
   | { cmd: "resolve_traveler"; choice: number }
   | { cmd: "place_weather_guess"; weather_kind: string }
   | { cmd: "claim_milestone"; milestone_id: string }

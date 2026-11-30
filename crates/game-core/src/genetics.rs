@@ -5,6 +5,17 @@ use serde::{Deserialize, Serialize};
 use crate::bignum::softcap;
 
 pub const BREEDING_DURATION_SECS: f64 = 600.0;
+pub const GRAFT_COST: u64 = 5_000;
+pub const MAX_GRAFTS: usize = 4;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GraftedTree {
+    pub id: String,
+    pub tree_a: String,
+    pub tree_b: String,
+    pub name: String,
+    pub bonus_pct: u32,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeneDef {
@@ -39,11 +50,14 @@ pub struct GeneticsState {
     pub active: Option<ActiveBreeding>,
     pub unlocked_genes: Vec<String>,
     pub total_breeds: u64,
+    pub grafts: Vec<GraftedTree>,
 }
 
 impl GeneticsState {
     pub fn bonus_multiplier(&self) -> f64 {
-        1.0 + softcap((self.unlocked_genes.len() as f64) * 0.025, 0.55, 0.65)
+        let gene_bonus = (self.unlocked_genes.len() as f64) * 0.025;
+        let graft_bonus: f64 = self.grafts.iter().map(|g| (g.bonus_pct as f64) / 100.0).sum();
+        1.0 + softcap(gene_bonus + graft_bonus, 0.55, 0.65)
     }
 }
 
@@ -140,6 +154,9 @@ pub struct GeneticsPanelDto {
     pub total_count: usize,
     pub bonus_mult_pct: u32,
     pub total_breeds: u64,
+    pub grafts: Vec<GraftedTree>,
+    pub graft_cost: u64,
+    pub max_grafts: usize,
     pub genes: Vec<GeneViewDto>,
 }
 
