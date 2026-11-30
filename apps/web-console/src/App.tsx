@@ -88,7 +88,7 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
     { id: "irrigate_all", label: "一键灌溉", badge: null, enabled: true },
     { id: "sell_warehouse", label: "出售仓库", badge: null, enabled: false },
   ],
-  next_unlock_hint: "完成首次收获解锁「领取任务」",
+  next_unlock_hint: "收获 1 次解锁「任务旅人与竞猜」",
   unlocked_tabs: ["farming", "inventory"],
   workforce: {
     pool_id: "era1_labor",
@@ -763,7 +763,7 @@ export function App() {
             className={`btn-tab ${activeTab === "farming" ? "active" : ""}`}
             onClick={() => setL3Tab("farming")}
           >
-            01 农田与节气
+            农田与节气
           </button>
         )}
         {unlockedTabs.includes("fishing") && (
@@ -771,7 +771,7 @@ export function App() {
             className={`btn-tab ${activeTab === "fishing" ? "active" : ""}`}
             onClick={() => setL3Tab("fishing")}
           >
-            02 溪畔垂钓
+            溪畔垂钓
           </button>
         )}
         {unlockedTabs.includes("foraging") && (
@@ -779,7 +779,7 @@ export function App() {
             className={`btn-tab ${activeTab === "foraging" ? "active" : ""}`}
             onClick={() => setL3Tab("foraging")}
           >
-            03 荒野采集与伴侣
+            荒野采集与伴侣
           </button>
         )}
         {unlockedTabs.includes("inventory") && (
@@ -787,7 +787,7 @@ export function App() {
             className={`btn-tab ${activeTab === "inventory" ? "active" : ""}`}
             onClick={() => setL3Tab("inventory")}
           >
-            04 背包集市与物价 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
+            背包集市与物价 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
           </button>
         )}
         {unlockedTabs.includes("craft") && (
@@ -795,7 +795,7 @@ export function App() {
             className={`btn-tab ${activeTab === "craft" ? "active" : ""}`}
             onClick={() => setL3Tab("craft")}
           >
-            05 工具晒茶与生态 ({drawer.hud.insects_discovered}/40)
+            工具晒茶与生态 ({drawer.hud.insects_discovered}/40)
           </button>
         )}
         {unlockedTabs.includes("tasks") && (
@@ -803,7 +803,7 @@ export function App() {
             className={`btn-tab ${activeTab === "tasks" ? "active" : ""}`}
             onClick={() => setL3Tab("tasks")}
           >
-            06 任务旅人与竞猜
+            任务旅人与竞猜
             {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
             {drawer.hud.has_traveler ? " (!)" : ""}
           </button>
@@ -813,7 +813,7 @@ export function App() {
             className={`btn-tab ${activeTab === "wonder" ? "active" : ""}`}
             onClick={() => setL3Tab("wonder")}
           >
-            07 育种嫁接与盆景
+            育种嫁接与盆景
           </button>
         )}
         {unlockedTabs.includes("tech") && (
@@ -821,7 +821,7 @@ export function App() {
             className={`btn-tab ${activeTab === "tech" ? "active" : ""}`}
             onClick={() => setL3Tab("tech")}
           >
-            08 农学科技
+            农学科技
           </button>
         )}
         {unlockedTabs.includes("compendium") && (
@@ -829,7 +829,7 @@ export function App() {
             className={`btn-tab ${activeTab === "compendium" ? "active" : ""}`}
             onClick={() => setL3Tab("compendium")}
           >
-            09 线索图鉴与丰收祭
+            线索图鉴与丰收祭
           </button>
         )}
         {drawer.next_unlock_hint && (

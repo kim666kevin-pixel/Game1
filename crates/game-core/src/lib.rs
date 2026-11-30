@@ -3329,17 +3329,24 @@ impl GameEngine {
             unlocked_tabs.push("wonder".to_string());
         }
 
-        if next_unlock_hint.is_none() {
-            if !unlocked_tabs.iter().any(|t| t == "tech") {
-                next_unlock_hint = Some("收获满 4 次解锁「农学科技」页签".to_string());
-            } else if !unlocked_tabs.iter().any(|t| t == "foraging") {
-                next_unlock_hint = Some("研发 2 项科技或扩建居所解锁「荒野采集与伴侣」".to_string());
-            } else if !unlocked_tabs.iter().any(|t| t == "craft") {
-                next_unlock_hint = Some("研发 3 项科技或开垦第 4 块地解锁「工具晒茶与生态」".to_string());
-            } else if !unlocked_tabs.iter().any(|t| t == "wonder") {
-                next_unlock_hint = Some("研发 6 项科技或开垦第 6 块地解锁「育种嫁接与盆景」".to_string());
-            }
-        }
+        let tab_unlock_hint = if !unlocked_tabs.iter().any(|t| t == "tasks") {
+            Some("收获 1 次解锁「任务旅人与竞猜」".to_string())
+        } else if !unlocked_tabs.iter().any(|t| t == "fishing") {
+            Some("收获 2 次或持有 60 铜钱解锁「溪畔垂钓」".to_string())
+        } else if !unlocked_tabs.iter().any(|t| t == "tech") {
+            Some("收获 4 次或开垦第 4 块地解锁「农学科技」".to_string())
+        } else if !unlocked_tabs.iter().any(|t| t == "foraging") {
+            Some("研发 2 项科技或扩建居所解锁「荒野采集与伴侣」".to_string())
+        } else if !unlocked_tabs.iter().any(|t| t == "craft") {
+            Some("研发 3 项科技或开垦第 4 块地解锁「工具晒茶与生态」".to_string())
+        } else if !unlocked_tabs.iter().any(|t| t == "compendium") {
+            Some("图鉴点亮 5 项或研发 3 项科技解锁「线索图鉴与丰收祭」".to_string())
+        } else if !unlocked_tabs.iter().any(|t| t == "wonder") {
+            Some("研发 6 项科技或开垦第 6 块地解锁「育种嫁接与盆景」".to_string())
+        } else {
+            None
+        };
+        let next_unlock_hint = tab_unlock_hint.or(next_unlock_hint);
 
         let has_supply = self.has_morale_supply();
         DrawerQuickDto {
@@ -4891,10 +4898,11 @@ mod tests {
         let mut engine = GameEngine::new(0);
         let d0 = engine.drawer_quick();
         assert_eq!(d0.unlocked_tabs, vec!["farming", "inventory"]);
+        assert!(d0
+            .next_unlock_hint
+            .as_deref()
+            .is_some_and(|h| h.contains("任务旅人与竞猜")));
 
-        engine.apply_command(GameCommand::FillWorkforce {
-            node_id: "fishing".into(),
-        });
         engine.tick(300_000);
         let farm0 = engine.farming_panel();
         assert!(farm0.plots[0].ready_count > 0);
@@ -4906,9 +4914,19 @@ mod tests {
         assert_eq!(farm1.plots[0].ready_count, 0);
         assert!(farm1.plots[1].ready_count > 0);
 
-        // After 1st harvest, "tasks" unlocks; after 2nd harvest, "fishing" unlocks.
-        assert!(engine.drawer_quick().unlocked_tabs.contains(&"tasks".to_string()));
+        // After 1st harvest, "tasks" unlocks and next hint points to "溪畔垂钓".
+        let d1 = engine.drawer_quick();
+        assert!(d1.unlocked_tabs.contains(&"tasks".to_string()));
+        assert!(d1
+            .next_unlock_hint
+            .as_deref()
+            .is_some_and(|h| h.contains("溪畔垂钓")));
         assert!(engine.apply_command(GameCommand::HarvestPlot { plot_id: 2 }).ok);
-        assert!(engine.drawer_quick().unlocked_tabs.contains(&"fishing".to_string()));
+        let d2 = engine.drawer_quick();
+        assert!(d2.unlocked_tabs.contains(&"fishing".to_string()));
+        assert!(d2
+            .next_unlock_hint
+            .as_deref()
+            .is_some_and(|h| h.contains("农学科技")));
     }
 }
