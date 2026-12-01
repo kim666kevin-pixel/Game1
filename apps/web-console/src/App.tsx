@@ -2267,8 +2267,14 @@ export function App() {
               双亲杂交与 24 作物基因库 · 已解锁 {wonderPanel.genetics.unlocked_count}/
               {wonderPanel.genetics.total_count} · 基因全局加成{" "}
               {wonderPanel.genetics.bonus_mult_pct}%
-              <HelpTip text="选择任意两种作物进行双亲杂交授粉，完成后有高概率培育出尚未解锁的永久基因词条，提升全作物产速。" />
+              <HelpTip text="选择任意两种作物进行双亲杂交授粉，并派驻至少 1 名育种人力后推进培育进度，完成后有高概率培育出尚未解锁的永久基因词条。" />
             </strong>
+            <InPlaceWorkforceBar
+              nodeId="breeding"
+              label="育种人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
             {wonderPanel.genetics.active_parent_a ? (
               <span>
                 培育中：{wonderPanel.genetics.active_parent_a} ×{" "}

@@ -465,6 +465,16 @@ impl GameEngine {
         1.0 + 0.15 * (1.0 + age_hours).ln()
     }
 
+    fn focus_tier_multiplier(&self) -> f64 {
+        if self.focus_energy >= 70.0 {
+            2.5
+        } else if self.focus_energy >= 30.0 {
+            1.5
+        } else {
+            1.0
+        }
+    }
+
     fn focus_tier_label(&self) -> &'static str {
         if self.overdrive_secs > 0.0 {
             "农忙狂风"
@@ -810,7 +820,8 @@ impl GameEngine {
             .or_insert_with(BigNumber::zero);
         *entry = entry.add(gain);
 
-        let speed_mult = (1.0 + softcap(self.focus_energy / 60.0, 1.5, 0.55))
+        let speed_mult = self.focus_tier_multiplier()
+            * if self.overdrive_secs > 0.0 { 2.0 } else { 1.0 }
             * if self.irrigation_tier == 1 { 0.85 } else { 1.0 };
         let eff_weather_moisture = match (self.weather.current, self.irrigation_tier) {
             (WeatherKind::Drought, 2) => weather_moisture_delta * 0.5,
@@ -1121,7 +1132,15 @@ impl GameEngine {
             }
         }
 
-        advance_genetics(&mut self.genetics, self.focus_energy, dt_secs);
+        let breeding_workers = self.workforce.allocated_on("breeding");
+        if breeding_workers > 0 || self.endgame.farm_manager_enabled {
+            let breed_coop = if breeding_workers > 0 {
+                WorkforcePool::coop_speed_multiplier(breeding_workers)
+            } else {
+                1.0
+            };
+            advance_genetics(&mut self.genetics, self.focus_energy, dt_secs * breed_coop);
+        }
         if advance_bonsai(&mut self.bonsai, dt_secs, self.focus_energy, term.season == "冬") {
             self.push_event(
                 format!("案头盆景晋升至 Lv.{}!", self.bonsai.stage),
@@ -3141,11 +3160,23 @@ impl GameEngine {
                 if self.workflow_energy >= 20.0 {
                     self.workflow_energy -= 20.0;
                     self.overdrive_secs = OVERDRIVE_DURATION_SECS;
+                    if let Some(mut reclaim) = self.reclaim_queue.active.take() {
+                        reclaim.elapsed_secs += 900.0;
+                        if reclaim.elapsed_secs >= reclaim.duration_secs {
+                            self.complete_reclaim_plot(reclaim.target_plot_id);
+                        } else {
+                            self.reclaim_queue.active = Some(reclaim);
+                        }
+                    }
+                    if let Some(forge) = &mut self.tools.active_forge {
+                        forge.elapsed_secs =
+                            (forge.elapsed_secs + 900.0).min(forge.duration_secs);
+                    }
                     if let Some(active) = &mut self.genetics.active {
                         active.progress_secs =
                             (active.progress_secs + 900.0).min(active.duration_secs);
                     }
-                    let msg = "【农忙精力 -20】开启 10m 农忙狂风（全产速 x2，育种推进 15m）".to_string();
+                    let msg = "【农忙精力 -20】开启 10m 农忙狂风（全产速 x2，开垦/锻造/育种推进 15m）".to_string();
                     self.push_event(msg.clone(), Some("fx_overdrive"));
                     msg
                 } else {
@@ -4691,7 +4722,18 @@ mod tests {
                 parent_b: "soybean".into(),
             })
             .ok);
-        engine.tick(700_000);
+        // 0 workers on breeding: progress remains 0.
+        engine.tick(300_000);
+        assert_eq!(engine.wonder_panel().genetics.progress_pct, 0);
+
+        // Allocate 1 worker to breeding -> completes breeding after ticking.
+        assert!(engine
+            .apply_command(GameCommand::AllocateWorkforce {
+                node_id: "breeding".into(),
+                delta: 1,
+            })
+            .ok);
+        engine.tick(1_000_000);
         assert!(engine.apply_command(GameCommand::ClaimBreeding).ok);
         assert_eq!(engine.wonder_panel().genetics.unlocked_count, 1);
 
