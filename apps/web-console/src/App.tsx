@@ -2,15 +2,33 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CompanionsPanelDto,
   CompendiumEndgamePanelDto,
+  CellarPanelDto,
+  CommercePanelDto,
   CraftPanelDto,
+  CraftsPanelDto,
   DrawerQuickDto,
   EcologyPanelDto,
+  Era2CompendiumPanelDto,
+  Era2OverviewPanelDto,
+  Era2TechPanelDto,
   FarmingPanelDto,
   fetchCompanionsPanel,
   fetchCompendiumPanel,
   fetchCraftPanel,
   fetchDrawerQuick,
   fetchEcologyPanel,
+  fetchEra2CellarPanel,
+  fetchEra2CommercePanel,
+  fetchEra2CompendiumPanel,
+  fetchEra2CraftsPanel,
+  fetchEra2GreenhousePanel,
+  fetchEra2KitchenPanel,
+  fetchEra2LivestockPanel,
+  fetchEra2ManorPanel,
+  fetchEra2OverviewPanel,
+  fetchEra2TechPanel,
+  fetchEra2TrusteeshipPanel,
+  fetchEra2WorkshopsPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchForagingPanel,
@@ -24,10 +42,14 @@ import {
   FocusSensorMode,
   ForagingPanelDto,
   GameCommand,
+  GreenhousePanelDto,
   getL1Position,
   hideL2Drawer,
   HudSummary,
   InventoryPanelDto,
+  KitchenPanelDto,
+  LivestockPanelDto,
+  ManorPanelDto,
   moveL1To,
   openL3Console,
   sendGameCommand,
@@ -37,8 +59,11 @@ import {
   TasksPanelDto,
   TechPanelDto,
   toggleL2Drawer,
+  TrusteeshipPanelDto,
   WonderPanelDto,
+  WorkshopsPanelDto,
 } from "./tauriBridge";
+import { Era2Console, Era2Tab } from "./Era2Console";
 
 const OPACITIES = [1.0, 0.85, 0.65] as const;
 
@@ -182,6 +207,23 @@ function getRoute(): "l1" | "l2" | "l3" {
 }
 
 function formatL1Ticker(hud: HudSummary, frame: number): string {
+  if (hud.era2_unlocked) {
+    switch (frame % 4) {
+      case 0:
+        return `产速 ${hud.era2_rate_display ?? "0/s"} · 口碑 ${hud.era2_reputation ?? 0}`;
+      case 1:
+        return `牧场待收 ${hud.era2_pending_count ?? 0} · 雇工 ${hud.era2_workforce_allocated ?? 0}/${hud.era2_workforce_capacity ?? 12}`;
+      case 2:
+        return `匠心 ${hud.craftsmanship_energy ?? 0}/${hud.craftsmanship_energy_max ?? 150} · 专注 ${hud.focus_pct}%`;
+      default:
+        return (
+          hud.era2_highlight_hint ??
+          ((hud.era2_workforce_idle ?? 0) > 0
+            ? `空闲雇工(${hud.era2_workforce_idle}) · 专注 ${hud.focus_pct}%`
+            : `专注 ${hud.focus_pct}% · 节气 ${hud.season_label}`)
+        );
+    }
+  }
   switch (frame % 4) {
     case 0:
       return `产速 ${hud.rate_display} · 待收 ${hud.pending_count}`;
@@ -237,6 +279,21 @@ export function App() {
   const [craftPanel, setCraftPanel] = useState<CraftPanelDto | null>(null);
   const [wonderPanel, setWonderPanel] = useState<WonderPanelDto | null>(null);
   const [compendiumPanel, setCompendiumPanel] = useState<CompendiumEndgamePanelDto | null>(null);
+  const [era2Overview, setEra2Overview] = useState<Era2OverviewPanelDto | null>(null);
+  const [era2Trusteeship, setEra2Trusteeship] = useState<TrusteeshipPanelDto | null>(null);
+  const [era2Livestock, setEra2Livestock] = useState<LivestockPanelDto | null>(null);
+  const [era2Workshops, setEra2Workshops] = useState<WorkshopsPanelDto | null>(null);
+  const [era2Cellar, setEra2Cellar] = useState<CellarPanelDto | null>(null);
+  const [era2Kitchen, setEra2Kitchen] = useState<KitchenPanelDto | null>(null);
+  const [era2Crafts, setEra2Crafts] = useState<CraftsPanelDto | null>(null);
+  const [era2Greenhouse, setEra2Greenhouse] = useState<GreenhousePanelDto | null>(null);
+  const [era2Commerce, setEra2Commerce] = useState<CommercePanelDto | null>(null);
+  const [era2Manor, setEra2Manor] = useState<ManorPanelDto | null>(null);
+  const [era2Tech, setEra2Tech] = useState<Era2TechPanelDto | null>(null);
+  const [era2Compendium, setEra2Compendium] = useState<Era2CompendiumPanelDto | null>(null);
+  const [eraMode, setEraMode] = useState<"era1" | "era2">("era1");
+  const [era2Tab, setEra2Tab] = useState<Era2Tab>("trusteeship");
+  const era2AutoSwitchedRef = useRef<boolean>(false);
   const [milestoneFilter, setMilestoneFilter] = useState<"todo" | "all">("todo");
   const [workforcePopoverOpen, setWorkforcePopoverOpen] = useState<boolean>(false);
   const [breedParentA, setBreedParentA] = useState<string>("wheat");
@@ -270,37 +327,106 @@ export function App() {
 
   const refreshDrawer = useCallback(async () => {
     const next = await fetchDrawerQuick();
+    let effectiveEraMode = eraMode;
     if (next) {
       setDrawer(next);
       setHud(next.hud);
+      if (next.hud.era2_unlocked && !era2AutoSwitchedRef.current) {
+        era2AutoSwitchedRef.current = true;
+        effectiveEraMode = "era2";
+        setEraMode("era2");
+      }
     }
-    if (route === "l3") {
-      const [f, fi, inv, ta, te, ec, fo, co, cr, wo, cmp] = await Promise.all([
-        fetchFarmingPanel(),
-        fetchFishingPanel(),
-        fetchInventoryPanel(),
-        fetchTasksPanel(),
-        fetchTechPanel(),
-        fetchEcologyPanel(),
-        fetchForagingPanel(),
-        fetchCompanionsPanel(),
-        fetchCraftPanel(),
-        fetchWonderPanel(),
-        fetchCompendiumPanel(),
-      ]);
+    if (route !== "l3") return;
+
+    if (next?.hud.era2_unlocked && effectiveEraMode === "era2") {
+      const ovPromise = fetchEra2OverviewPanel();
+      if (era2Tab === "trusteeship") {
+        const [ov, tr] = await Promise.all([ovPromise, fetchEra2TrusteeshipPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (tr) setEra2Trusteeship(tr);
+      } else if (era2Tab === "livestock") {
+        const [ov, ls] = await Promise.all([ovPromise, fetchEra2LivestockPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (ls) setEra2Livestock(ls);
+      } else if (era2Tab === "workshops") {
+        const [ov, ws] = await Promise.all([ovPromise, fetchEra2WorkshopsPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (ws) setEra2Workshops(ws);
+      } else if (era2Tab === "cellar") {
+        const [ov, cl] = await Promise.all([ovPromise, fetchEra2CellarPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (cl) setEra2Cellar(cl);
+      } else if (era2Tab === "kitchen") {
+        const [ov, kt] = await Promise.all([ovPromise, fetchEra2KitchenPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (kt) setEra2Kitchen(kt);
+      } else if (era2Tab === "crafts") {
+        const [ov, cr] = await Promise.all([ovPromise, fetchEra2CraftsPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (cr) setEra2Crafts(cr);
+      } else if (era2Tab === "greenhouse") {
+        const [ov, gh] = await Promise.all([ovPromise, fetchEra2GreenhousePanel()]);
+        if (ov) setEra2Overview(ov);
+        if (gh) setEra2Greenhouse(gh);
+      } else if (era2Tab === "commerce") {
+        const [ov, cm, tr] = await Promise.all([
+          ovPromise,
+          fetchEra2CommercePanel(),
+          fetchEra2TrusteeshipPanel(),
+        ]);
+        if (ov) setEra2Overview(ov);
+        if (cm) setEra2Commerce(cm);
+        if (tr) setEra2Trusteeship(tr);
+      } else if (era2Tab === "manor") {
+        const [ov, mn] = await Promise.all([ovPromise, fetchEra2ManorPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (mn) setEra2Manor(mn);
+      } else if (era2Tab === "e2_tech") {
+        const [ov, tk] = await Promise.all([ovPromise, fetchEra2TechPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (tk) setEra2Tech(tk);
+      } else if (era2Tab === "e2_compendium") {
+        const [ov, cp] = await Promise.all([ovPromise, fetchEra2CompendiumPanel()]);
+        if (ov) setEra2Overview(ov);
+        if (cp) setEra2Compendium(cp);
+      }
+      return;
+    }
+
+    if (l3Tab === "farming") {
+      const [f, inv] = await Promise.all([fetchFarmingPanel(), fetchInventoryPanel()]);
       if (f) setFarming(f);
-      if (fi) setFishing(fi);
       if (inv) setInventory(inv);
-      if (ta) setTasksPanel(ta);
-      if (te) setTechPanel(te);
-      if (ec) setEcologyPanel(ec);
+    } else if (l3Tab === "fishing") {
+      const fi = await fetchFishingPanel();
+      if (fi) setFishing(fi);
+    } else if (l3Tab === "foraging") {
+      const [fo, co] = await Promise.all([fetchForagingPanel(), fetchCompanionsPanel()]);
       if (fo) setForagingPanel(fo);
       if (co) setCompanionsPanel(co);
+    } else if (l3Tab === "inventory") {
+      const inv = await fetchInventoryPanel();
+      if (inv) setInventory(inv);
+    } else if (l3Tab === "craft") {
+      const [cr, ec] = await Promise.all([fetchCraftPanel(), fetchEcologyPanel()]);
       if (cr) setCraftPanel(cr);
+      if (ec) setEcologyPanel(ec);
+    } else if (l3Tab === "tasks") {
+      const ta = await fetchTasksPanel();
+      if (ta) setTasksPanel(ta);
+    } else if (l3Tab === "wonder") {
+      const [wo, inv] = await Promise.all([fetchWonderPanel(), fetchInventoryPanel()]);
       if (wo) setWonderPanel(wo);
+      if (inv) setInventory(inv);
+    } else if (l3Tab === "tech") {
+      const te = await fetchTechPanel();
+      if (te) setTechPanel(te);
+    } else if (l3Tab === "compendium") {
+      const cmp = await fetchCompendiumPanel();
       if (cmp) setCompendiumPanel(cmp);
     }
-  }, [route]);
+  }, [route, eraMode, era2Tab, l3Tab]);
 
   useEffect(() => {
     const onHashChange = () => setRoute(getRoute());
@@ -351,6 +477,11 @@ export function App() {
       brew_tea: { cmd: "brew_tea", tea_id: "" },
       resolve_traveler: { cmd: "resolve_traveler", choice: 0 },
       weather_guess: { cmd: "place_weather_guess", weather_kind: "hint" },
+      e2_sell_goods: { cmd: "sell_all_era2_goods" },
+      e2_uncork_cellar: { cmd: "uncork_all_ready_cellar" },
+      e2_overdrive: { cmd: "era2_focus_overdrive" },
+      e2_salon: { cmd: "start_tasting_salon" },
+      e2_auction: { cmd: "start_private_auction" },
     };
     const cmd = cmdMap[actionId];
     if (!cmd) return;
@@ -434,8 +565,9 @@ export function App() {
         }}
       >
         <span className="l1-left">
-          🌾 {hud.season_label}
-          {hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · 铜钱 {hud.coin_display}
+          {hud.era2_unlocked
+            ? `🏡 庄园 · 银币 ${hud.silver_display ?? "0"}`
+            : `🌾 ${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · 铜钱 ${hud.coin_display}`}
         </span>
         <span className="l1-right">
           {rightText}
@@ -450,14 +582,19 @@ export function App() {
   }
 
   if (route === "l2") {
+    const isEra2 = Boolean(drawer.hud.era2_unlocked);
     return (
       <div className="l2-drawer">
         <div className="l2-header">
           <span>
-            一亩农田 · {drawer.hud.season_label} ({drawer.hud.plots_count}块地)
+            {isEra2
+              ? `🏡 自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
+              : `一亩农田 · ${drawer.hud.season_label} (${drawer.hud.plots_count}块地)`}
           </span>
           <span>
-            {drawer.hud.rate_display} · 铜钱 {drawer.hud.coin_display}
+            {isEra2
+              ? `${drawer.hud.era2_rate_display ?? "0/s"} · 银币 ${drawer.hud.silver_display ?? "0"}`
+              : `${drawer.hud.rate_display} · 铜钱 ${drawer.hud.coin_display}`}
           </span>
         </div>
         <div className="l2-actions">
@@ -482,11 +619,16 @@ export function App() {
         </div>
         <div className="l2-footer">
           <span>
-            仓库 {drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity} · 沙漏{" "}
-            {drawer.offline_flux_secs}s
+            {isEra2
+              ? `雇工 ${drawer.hud.era2_workforce_allocated ?? 0}/${drawer.hud.era2_workforce_capacity ?? 12} · 匠心 ${drawer.hud.craftsmanship_energy ?? 0}/${drawer.hud.craftsmanship_energy_max ?? 150} · 沙漏 ${drawer.offline_flux_secs}s`
+              : `仓库 ${drawer.hud.warehouse_used}/${drawer.hud.warehouse_capacity} · 沙漏 ${drawer.offline_flux_secs}s`}
           </span>
           <span className="l2-hint">
-            {drawer.next_unlock_hint ? `下项解锁: ${drawer.next_unlock_hint}` : "双击浮条打开控制台"}
+            {isEra2
+              ? drawer.hud.era2_highlight_hint ?? "双击浮条打开时代 2 庄园控制台"
+              : drawer.next_unlock_hint
+                ? `下项解锁: ${drawer.next_unlock_hint}`
+                : "双击浮条打开控制台"}
           </span>
         </div>
       </div>
@@ -518,33 +660,53 @@ export function App() {
           </p>
         </div>
         <div className="l3-quick-bar">
-          <button
-            className="btn-plain btn-primary"
-            onClick={async () => {
-              await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
-              await refreshDrawer();
-            }}
-          >
-            一键收获 ({drawer.hud.pending_count})
-          </button>
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              await sendGameCommand({ cmd: "toggle_auto_replant" });
-              await refreshDrawer();
-            }}
-          >
-            自动补种: {drawer.auto_replant ? "开启" : "暂停"}
-          </button>
-          <button
-            className="btn-plain"
-            onClick={async () => {
-              await sendGameCommand({ cmd: "activate_focus_overdrive" });
-              await refreshDrawer();
-            }}
-          >
-            专注过载
-          </button>
+          {drawer.hud.era2_unlocked && (
+            <>
+              <button
+                className={`btn-plain ${eraMode === "era1" ? "btn-primary" : ""}`}
+                onClick={() => setEraMode("era1")}
+              >
+                时代 1：荒野农耕
+              </button>
+              <button
+                className={`btn-plain ${eraMode === "era2" ? "btn-primary" : ""}`}
+                onClick={() => setEraMode("era2")}
+              >
+                时代 2：自给家园
+              </button>
+            </>
+          )}
+          {!(drawer.hud.era2_unlocked && eraMode === "era2") && (
+            <>
+              <button
+                className="btn-plain btn-primary"
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+                  await refreshDrawer();
+                }}
+              >
+                一键收获 ({drawer.hud.pending_count})
+              </button>
+              <button
+                className="btn-plain"
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "toggle_auto_replant" });
+                  await refreshDrawer();
+                }}
+              >
+                自动补种: {drawer.auto_replant ? "开启" : "暂停"}
+              </button>
+              <button
+                className="btn-plain"
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "activate_focus_overdrive" });
+                  await refreshDrawer();
+                }}
+              >
+                专注过载
+              </button>
+            </>
+          )}
           <button
             className="btn-plain"
             disabled={drawer.offline_flux_secs < 60}
@@ -553,11 +715,12 @@ export function App() {
               await refreshDrawer();
             }}
           >
-            沙漏加速 5m
+            沙漏加速 5m ({drawer.offline_flux_secs}s)
           </button>
         </div>
       </div>
 
+      {!(drawer.hud.era2_unlocked && eraMode === "era2") && (
       <div className="l3-stats-grid">
         <div className="stat-card">
           <div className="stat-label">
@@ -756,8 +919,9 @@ export function App() {
           <div className="stat-value">{drawer.offline_flux_secs}s</div>
         </div>
       </div>
+      )}
 
-      <div className="l3-tabs">
+      <div className="l3-tabs" style={{ display: drawer.hud.era2_unlocked && eraMode === "era2" ? "none" : undefined }}>
         {unlockedTabs.includes("farming") && (
           <button
             className={`btn-tab ${activeTab === "farming" ? "active" : ""}`}
@@ -839,6 +1003,30 @@ export function App() {
         )}
       </div>
 
+      {drawer.hud.era2_unlocked && eraMode === "era2" ? (
+        <Era2Console
+          activeTab={era2Tab}
+          onTabChange={setEra2Tab}
+          overview={era2Overview}
+          trusteeship={era2Trusteeship}
+          livestock={era2Livestock}
+          workshops={era2Workshops}
+          cellar={era2Cellar}
+          kitchen={era2Kitchen}
+          crafts={era2Crafts}
+          greenhouse={era2Greenhouse}
+          commerce={era2Commerce}
+          manor={era2Manor}
+          techPanel={era2Tech}
+          compendiumPanel={era2Compendium}
+          onCommand={async (cmd) => {
+            const res = await sendGameCommand(cmd);
+            await refreshDrawer();
+            return res;
+          }}
+        />
+      ) : (
+        <>
       {activeTab === "farming" && farming && (
         <div className="l3-panel">
           <div className="l3-toolbar">
@@ -1803,15 +1991,29 @@ export function App() {
                     举办【十里丰收祭】
                   </button>
                 ) : (
-                  <button
-                    className="btn-plain btn-primary"
-                    onClick={async () => {
-                      await sendGameCommand({ cmd: "toggle_farm_manager" });
-                      await refreshDrawer();
-                    }}
-                  >
-                    农田管家全托管: {compendiumPanel.endgame.farm_manager_enabled ? "开启" : "暂停"}
-                  </button>
+                  <div className="action-row">
+                    <button
+                      className="btn-plain btn-primary"
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "toggle_farm_manager" });
+                        await refreshDrawer();
+                      }}
+                    >
+                      农田管家全托管: {compendiumPanel.endgame.farm_manager_enabled ? "开启" : "暂停"}
+                    </button>
+                    {!drawer.hud.era2_unlocked && (
+                      <button
+                        className="btn-plain btn-primary"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "enter_era2" });
+                          await refreshDrawer();
+                          setEraMode("era2");
+                        }}
+                      >
+                        迈入时代 2：自给家园
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
               <table className="l3-table">
@@ -2443,6 +2645,8 @@ export function App() {
             ))}
           </div>
         </div>
+      )}
+        </>
       )}
 
       <table className="l3-table">

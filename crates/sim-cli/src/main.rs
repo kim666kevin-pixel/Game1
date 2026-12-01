@@ -136,6 +136,202 @@ fn main() {
         None => println!("Harvest Festival NOT cleared by Day 14."),
     }
 
+    // Era 2 simulation (Day 15 - Day 28)
+    let mut expo_day: Option<u32> = None;
+    if engine.apply_command(GameCommand::EnterEra2).ok {
+        let mut cell_loaded = false;
+        for day in 15..=28 {
+            for _hour in 0..8 {
+                engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
+                now_ms += 3_600 * 1000;
+                engine.tick(now_ms);
+
+                engine.apply_command(GameCommand::UpgradeEra2Dorm);
+                engine.apply_command(GameCommand::AllocateEra2Workforce {
+                    node_id: "pasture".into(),
+                    delta: 2,
+                });
+                engine.apply_command(GameCommand::AllocateEra2Workforce {
+                    node_id: "workshops".into(),
+                    delta: 4,
+                });
+                engine.apply_command(GameCommand::AllocateEra2Workforce {
+                    node_id: "cellar".into(),
+                    delta: 2,
+                });
+                engine.apply_command(GameCommand::AllocateEra2Workforce {
+                    node_id: "kitchen".into(),
+                    delta: 1,
+                });
+                engine.apply_command(GameCommand::AllocateEra2Workforce {
+                    node_id: "crafts".into(),
+                    delta: 3,
+                });
+                engine.apply_command(GameCommand::AllocateEra2Workforce {
+                    node_id: "greenhouse".into(),
+                    delta: 3,
+                });
+
+                engine.apply_command(GameCommand::UnlockMasterAniu);
+                engine.apply_command(GameCommand::UnlockMasterBrewer);
+                engine.apply_command(GameCommand::UnlockMasterChef);
+                engine.apply_command(GameCommand::UnlockMasterEmbroiderer);
+                engine.apply_command(GameCommand::UnlockMasterFlorist);
+                engine.apply_command(GameCommand::UnlockMasterAccountant);
+
+                for barn in engine.era2_livestock_panel().barns {
+                    if barn.ready_count > 0 {
+                        engine.apply_command(GameCommand::HarvestBarn { barn_id: barn.barn_id });
+                    }
+                    if barn.barn_id >= 2 && barn.barn_id <= 4 {
+                        let pool = ["stream_duck", "guard_goose", "high_yield_quail"];
+                        let sp = pool[(barn.barn_id as usize - 2) % pool.len()];
+                        if barn.species_id != sp {
+                            engine.apply_command(GameCommand::AssignBarnSpecies {
+                                barn_id: barn.barn_id,
+                                species_id: sp.into(),
+                            });
+                        }
+                    }
+                    if barn.tier < 4 {
+                        engine.apply_command(GameCommand::BuildOrUpgradeBarn {
+                            barn_id: Some(barn.barn_id),
+                            target_tier: barn.tier + 1,
+                        });
+                    }
+                }
+                if engine.era2_livestock_panel().can_build_new_barn {
+                    engine.apply_command(GameCommand::BuildOrUpgradeBarn {
+                        barn_id: None,
+                        target_tier: 1,
+                    });
+                }
+
+                if !cell_loaded {
+                    for slot in 1..=6 {
+                        engine.apply_command(GameCommand::LoadCellarSlot {
+                            slot_id: slot,
+                            recipe_id: format!("cellar_{:02}", slot),
+                            barrel_id: None,
+                            target_tier: Some(2),
+                        });
+                    }
+                    cell_loaded = true;
+                }
+                engine.apply_command(GameCommand::UncorkAllReadyCellar);
+
+                for z in ["tropical", "mediterranean", "alpine"] {
+                    engine.apply_command(GameCommand::UnlockGreenhouseZone { zone_id: z.into() });
+                }
+                engine.apply_command(GameCommand::UpgradeColdStorage);
+                for i in 1..=8 {
+                    engine.apply_command(GameCommand::BuildLogisticsFacility {
+                        facility_id: format!("log_{:02}", i),
+                    });
+                }
+
+                for ord in engine.era2_commerce_panel().active_orders {
+                    engine.apply_command(GameCommand::CompleteEra2Order { order_id: ord.order_id });
+                }
+                for nob in engine.era2_commerce_panel().active_noble_orders {
+                    engine.apply_command(GameCommand::CompleteNobleOrder { order_id: nob.order_id });
+                }
+                engine.apply_command(GameCommand::StartTastingSalon);
+                engine.apply_command(GameCommand::StartPrivateAuction);
+
+                engine.apply_command(GameCommand::SellAllEra2Goods);
+                engine.apply_command(GameCommand::SellAllCraftGoods);
+                engine.apply_command(GameCommand::SellAllGreenhouseGoods);
+                engine.apply_command(GameCommand::ClaimAllEra2Milestones);
+
+                // Breeding, dyes, rooms, furniture, clues
+                engine.apply_command(GameCommand::ClaimAnimalBreeding);
+                let ls_panel = engine.era2_livestock_panel();
+                let breed_target = ls_panel
+                    .species_catalog
+                    .iter()
+                    .find(|s| ls_panel.species_mastery.get(&s.id).copied().unwrap_or(0) >= 10)
+                    .map(|s| s.id.clone())
+                    .unwrap_or_else(|| "free_range_chicken".into());
+                let pool = ["free_range_chicken", "stream_duck", "guard_goose", "high_yield_quail"];
+                let chosen_breed = pool[(day as usize) % pool.len()];
+                let final_breed = if ls_panel.species_mastery.get(chosen_breed).copied().unwrap_or(0) >= 10 {
+                    chosen_breed.to_string()
+                } else {
+                    breed_target
+                };
+                if !engine
+                    .apply_command(GameCommand::StartAnimalBreeding {
+                        species_id: final_breed.clone(),
+                        use_catalyst: true,
+                    })
+                    .ok
+                {
+                    engine.apply_command(GameCommand::StartAnimalBreeding {
+                        species_id: final_breed,
+                        use_catalyst: false,
+                    });
+                }
+                for d in 1..=16 {
+                    engine.apply_command(GameCommand::UnlockNaturalDye {
+                        dye_id: format!("dye_{:02}", d),
+                    });
+                }
+                for r in 2..=8 {
+                    engine.apply_command(GameCommand::UnlockManorRoom {
+                        room_id: format!("room_{:02}", r),
+                    });
+                }
+                for f in 1..=52 {
+                    engine.apply_command(GameCommand::BuyFurniture {
+                        furniture_id: format!("furn_{:02}", f),
+                    });
+                }
+                for cid in ["e2_clue_vet", "e2_clue_cellar", "e2_clue_chef", "e2_clue_dye", "e2_clue_salon"] {
+                    engine.apply_command(GameCommand::UseEra2Clue { clue_id: cid.into() });
+                }
+
+                for t in engine.era2_tech_panel().techs {
+                    if !t.unlocked {
+                        engine.apply_command(GameCommand::UnlockEra2Tech { tech_id: t.id });
+                    }
+                }
+                for tr in engine.era2_compendium_panel().trials {
+                    if tr.can_complete && !tr.completed {
+                        engine.apply_command(GameCommand::CompleteEra2Trial { trial_id: tr.id });
+                    }
+                }
+                if expo_day.is_none()
+                    && engine.apply_command(GameCommand::CompleteManorExpo).ok
+                {
+                    expo_day = Some(day);
+                }
+            }
+
+            now_ms += 16 * 3_600 * 1000;
+            engine.tick(now_ms);
+            engine.apply_command(GameCommand::Era2FocusOverdrive);
+            engine.apply_command(GameCommand::Era2FocusCellarWarp);
+
+            let ov = engine.era2_overview_panel();
+            let tp = engine.era2_tech_panel();
+            let cp = engine.era2_compendium_panel();
+            println!(
+                "Day {day:02} (Era2) | silver={} | rep={} | techs={}/{} | comp={}/{}",
+                ov.silver_display,
+                ov.reputation,
+                tp.unlocked_tech_count,
+                tp.total_tech_count,
+                cp.discovered_total,
+                cp.total_entries
+            );
+        }
+        match expo_day {
+            Some(d) => println!("Manor Expo cleared on Day {d:02}!"),
+            None => println!("Manor Expo NOT cleared by Day 28."),
+        }
+    }
+
     if let Some(path) = csv_path {
         if let Err(e) = fs::write(&path, csv_lines.join("\n")) {
             eprintln!("failed to write csv {path}: {e}");

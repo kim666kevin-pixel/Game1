@@ -66,6 +66,84 @@ pub enum GameCommand {
     ActivateFocusOverdrive,
     ToggleDisguiseSkin { skin_id: String },
     SetBossHidden { hidden: bool },
+    // Era 2 (M1)
+    EnterEra2,
+    AllocateEra2Workforce { node_id: String, delta: i32 },
+    FillEra2Workforce { node_id: String },
+    ReclaimEra2IdleWorkforce,
+    UpgradeEra2Dorm,
+    SetTrusteeshipRatios { feed_pct: u8, cellar_pct: u8, market_pct: u8 },
+    SetTrusteeshipSafetyFloor { floor: u64 },
+    BuildOrUpgradeBarn { barn_id: Option<u32>, target_tier: u8 },
+    AssignBarnSpecies { barn_id: u32, species_id: String },
+    AssignBarnFeed { barn_id: u32, feed_id: String },
+    HarvestBarn { barn_id: u32 },
+    SellEra2Good { good_id: String, amount: u64 },
+    SellAllEra2Goods,
+    StartAnimalBreeding { species_id: String, use_catalyst: bool },
+    ClaimAnimalBreeding,
+    UnlockMasterAniu,
+    ToggleMasterAniu,
+    Era2FocusOverdrive,
+    Era2FocusCellarWarp,
+    Era2FocusShinyCatalyst,
+    Era2FocusCraftEngrave,
+    // Era 2 (M2)
+    SetWorkshopRecipe { workshop_id: String, queue_idx: u8, recipe_id: String },
+    UpgradeWorkshopQueues { workshop_id: String },
+    ToggleWorkshopLoop { workshop_id: String, queue_idx: u8 },
+    LoadCellarSlot { slot_id: u32, recipe_id: String, barrel_id: Option<String>, target_tier: Option<u8> },
+    UncorkCellarSlot { slot_id: u32 },
+    UncorkAllReadyCellar,
+    ExpandCellarSlots,
+    UnlockBarrelType { barrel_id: String },
+    UnlockMasterBrewer,
+    ToggleMasterBrewer,
+    SetMasterBrewerTargetTier { target_tier: u8 },
+    // Era 2 (M3)
+    SelectKitchenDish { dish_id: String },
+    ToggleKitchenLoop,
+    EatKitchenDish { slot: u8, dish_id: String },
+    UnlockMasterChef,
+    ToggleMasterChef,
+    SetCraftRecipe { line: String, recipe_id: String },
+    ToggleCraftLoop { line: String },
+    UnlockNaturalDye { dye_id: String },
+    EngraveCraftGood { item_id: String },
+    SellCraftGood { item_id: String, amount: u64 },
+    SellAllCraftGoods,
+    UnlockMasterEmbroiderer,
+    ToggleMasterEmbroiderer,
+    // Era 2 (M4)
+    UnlockGreenhouseZone { zone_id: String },
+    SelectGreenhouseCrop { zone_id: String, crop_id: String },
+    SelectFragranceRecipe { recipe_id: String },
+    ToggleFragranceLoop,
+    ToggleManorAura { aura_id: String },
+    UpgradeColdStorage,
+    BuildLogisticsFacility { facility_id: String },
+    SellAllGreenhouseGoods,
+    DrinkGreenhouseCoffee,
+    UnlockMasterFlorist,
+    ToggleMasterFlorist,
+    // Era 2 (M5)
+    CompleteEra2Order { order_id: String },
+    CompleteNobleOrder { order_id: String },
+    StartTastingSalon,
+    StartPrivateAuction,
+    UnlockMasterAccountant,
+    ToggleMasterAccountant,
+    UnlockManorRoom { room_id: String },
+    BuyFurniture { furniture_id: String },
+    PromoteMaster { master_id: String },
+    ToggleMasterRule { rule_id: String },
+    // Era 2 (M6)
+    UnlockEra2Tech { tech_id: String },
+    ClaimEra2Milestone { milestone_id: String },
+    ClaimAllEra2Milestones,
+    UseEra2Clue { clue_id: String },
+    CompleteEra2Trial { trial_id: String },
+    CompleteManorExpo,
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -126,6 +204,30 @@ pub struct HudSummaryDto {
     pub workflow_energy_max: u32,
     pub overdrive_secs: u32,
     pub focus_tier_label: String,
+    #[serde(default)]
+    pub era2_unlocked: bool,
+    #[serde(default)]
+    pub silver_display: String,
+    #[serde(default)]
+    pub era2_rate_display: String,
+    #[serde(default)]
+    pub era2_pending_count: u32,
+    #[serde(default)]
+    pub craftsmanship_energy: u32,
+    #[serde(default)]
+    pub craftsmanship_energy_max: u32,
+    #[serde(default)]
+    pub era2_workforce_allocated: u32,
+    #[serde(default)]
+    pub era2_workforce_capacity: u32,
+    #[serde(default)]
+    pub era2_workforce_idle: u32,
+    #[serde(default)]
+    pub era2_reputation: u64,
+    #[serde(default)]
+    pub era2_nobility_title: String,
+    #[serde(default)]
+    pub era2_highlight_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,6 +252,8 @@ pub struct DrawerQuickDto {
     pub workforce: WorkforceOverviewDto,
     pub tool_enchant_secs: u32,
     pub breeding_catalyst_active: bool,
+    #[serde(default)]
+    pub era2_unlocked_tabs: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

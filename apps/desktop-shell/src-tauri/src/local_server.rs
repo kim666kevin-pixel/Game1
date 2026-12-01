@@ -241,6 +241,102 @@ pub fn spawn_local_server(
                         }
                         Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
                     },
+                    (Method::Get, "/api/panel/era2_overview") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_overview_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_trusteeship") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_trusteeship_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_livestock") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_livestock_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_workshops") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_workshops_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_cellar") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_cellar_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_kitchen") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_kitchen_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_crafts") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_crafts_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_greenhouse") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_greenhouse_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_commerce") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_commerce_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_manor") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_manor_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_tech") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_tech_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era2_compendium") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era2_compendium_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
                     (Method::Post, "/api/command") => {
                         let mut body = String::new();
                         let _ = req.as_reader().read_to_string(&mut body);

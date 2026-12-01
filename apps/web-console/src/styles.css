@@ -512,3 +512,160 @@
   font-weight: 600;
   color: #2f5238;
 }
+
+/* Era 2 Console Styles */
+.era2-wrap {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workforce-top-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #d7e2d7;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.inplace-workforce-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: #f1f7f2;
+  border: 1px solid #cfe0d2;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.btn-tiny {
+  padding: 4px 8px;
+  font-size: 11px;
+  background: #f6f8fa;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: #1f2328;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.btn-tiny:hover:not(:disabled) {
+  background: #eaf3ec;
+  border-color: #9ec5a8;
+}
+
+.btn-tiny.active {
+  background: #2f7d47;
+  border-color: #2f7d47;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-tiny:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.panel-card {
+  background: #ffffff;
+  border: 1px solid #d7e2d7;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2d22;
+}
+
+.panel-card h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f5238;
+}
+
+.card-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.muted-line {
+  font-size: 11px;
+  color: #57606a;
+  line-height: 1.45;
+}
+
+.empty-hint {
+  padding: 20px;
+  text-align: center;
+  color: #57606a;
+  background: #ffffff;
+  border: 1px solid #d7e2d7;
+  border-radius: 6px;
+}
+
+.toast-banner {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #eaf7ee;
+  border: 1px solid #8ec9a0;
+  color: #1a5c2e;
+}
+
+.toast-banner.err {
+  background: #fff1f0;
+  border-color: #f3b2b0;
+  color: #a81c22;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.ratio-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.ratio-slider-row input[type="range"] {
+  flex: 1;
+  accent-color: #2f7d47;
+}
+

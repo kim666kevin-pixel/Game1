@@ -16,6 +16,7 @@ use crate::companions::CompanionsState;
 use crate::compendium::CompendiumState;
 use crate::ecology::EcologyState;
 use crate::endgame::EndgameState;
+use crate::era2::Era2State;
 use crate::events::EventsState;
 use crate::farming::{PlotState, ReclaimQueueState};
 use crate::fishing::FishingState;
@@ -94,6 +95,7 @@ pub struct SaveSnapshot {
     pub reclaim_queue: ReclaimQueueState,
     pub last_solar_index: usize,
     pub compendium_state: CompendiumState,
+    pub era2: Era2State,
 }
 
 impl Default for SaveSnapshot {
@@ -147,6 +149,7 @@ impl Default for SaveSnapshot {
             reclaim_queue: ReclaimQueueState::default(),
             last_solar_index: 0,
             compendium_state: CompendiumState::default(),
+            era2: Era2State::default(),
         }
     }
 }

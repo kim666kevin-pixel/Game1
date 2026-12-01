@@ -32,6 +32,18 @@ export interface HudSummary {
   workflow_energy_max: number;
   overdrive_secs: number;
   focus_tier_label: string;
+  era2_unlocked?: boolean;
+  silver_display?: string;
+  era2_rate_display?: string;
+  era2_pending_count?: number;
+  craftsmanship_energy?: number;
+  craftsmanship_energy_max?: number;
+  era2_workforce_allocated?: number;
+  era2_workforce_capacity?: number;
+  era2_workforce_idle?: number;
+  era2_reputation?: number;
+  era2_nobility_title?: string;
+  era2_highlight_hint?: string | null;
 }
 
 export interface WorkforceAllocationDto {
@@ -91,6 +103,588 @@ export interface DrawerQuickDto {
   workforce: WorkforceOverviewDto;
   tool_enchant_secs: number;
   breeding_catalyst_active: boolean;
+  era2_unlocked_tabs?: string[];
+}
+
+export interface Era2OverviewPanelDto {
+  unlocked: boolean;
+  silver_display: string;
+  silver_raw: number;
+  reputation: number;
+  nobility_title: string;
+  craftsmanship_energy: number;
+  craftsmanship_energy_max: number;
+  workshop_overdrive_secs: number;
+  breeding_shiny_catalyst_active: boolean;
+  craft_engrave_charges: number;
+  cellar_warp_count: number;
+  workforce: WorkforceOverviewDto;
+  unlocked_tabs: string[];
+}
+
+export interface TrusteeshipPanelDto {
+  feed_ratio_pct: number;
+  cellar_kitchen_ratio_pct: number;
+  market_sell_ratio_pct: number;
+  safety_stock_floor: number;
+  raw_feed_supply_pool: number;
+  raw_craft_supply_pool: number;
+  manure_buff_active: boolean;
+  manure_countdown_secs: number;
+  total_manure_cycles: number;
+  era1_plots_count: number;
+  silver_from_trusteeship_rate: number;
+  farm_manager_zero_cost: boolean;
+}
+
+export interface LivestockSpeciesDef {
+  id: string;
+  name: string;
+  tier: number;
+  cycle_secs: number;
+  product_id: string;
+  product_name: string;
+  base_yield: number;
+  base_silver_price: number;
+}
+
+export interface FeedDef {
+  id: string;
+  name: string;
+  speed_bonus: number;
+  yield_bonus: number;
+  breed_bonus: number;
+  raw_feed_cost: number;
+  silver_fallback_cost: number;
+  desc: string;
+}
+
+export interface BarnSlotViewDto {
+  barn_id: number;
+  tier: number;
+  tier_name: string;
+  species_id: string;
+  species_name: string;
+  feed_id: string;
+  feed_name: string;
+  product_name: string;
+  progress_pct: number;
+  ready_count: number;
+  tended: boolean;
+  pureblood: boolean;
+  next_tier_cost?: number | null;
+  next_tier_name?: string | null;
+}
+
+export interface Era2GoodStockDto {
+  good_id: string;
+  name: string;
+  quantity: number;
+  unit_silver_price: number;
+  saturation_pct: number;
+}
+
+export interface LivestockPanelDto {
+  barns: BarnSlotViewDto[];
+  max_barns: number;
+  can_build_new_barn: boolean;
+  new_barn_cost: number;
+  active_build_desc?: string | null;
+  active_build_pct: number;
+  tended_barns_count: number;
+  tend_capacity: number;
+  species_catalog: LivestockSpeciesDef[];
+  feed_catalog: FeedDef[];
+  species_mastery: Record<string, number>;
+  traits_discovered_count: number;
+  traits_total: number;
+  shinies_discovered_count: number;
+  shinies_total: number;
+  pureblood_certified: string[];
+  active_breeding_species?: string | null;
+  active_breeding_pct: number;
+  master_aniu_unlocked: boolean;
+  master_aniu_enabled: boolean;
+  master_aniu_cost: number;
+  goods: Era2GoodStockDto[];
+  total_animal_harvests: number;
+}
+
+export interface WorkshopRecipeDef {
+  id: string;
+  name: string;
+  workshop: string;
+  cycle_secs: number;
+  raw_craft_cost: number;
+  base_silver_price: number;
+  oil_cake_return: number;
+}
+
+export interface WorkshopQueueViewDto {
+  queue_idx: number;
+  recipe_id: string;
+  recipe_name: string;
+  progress_pct: number;
+  loop_enabled: boolean;
+  powered: boolean;
+}
+
+export interface WorkshopBuildingViewDto {
+  workshop_id: string;
+  name: string;
+  unlocked_queues: number;
+  max_queues: number;
+  next_queue_cost?: number | null;
+  mastery_level: number;
+  queues: WorkshopQueueViewDto[];
+}
+
+export interface WorkshopsPanelDto {
+  buildings: WorkshopBuildingViewDto[];
+  recipes: WorkshopRecipeDef[];
+  total_batches: number;
+  fine_batches: number;
+  perfect_batches: number;
+  total_oil_cake_returned: number;
+  overdrive_crit_ready: boolean;
+  active_powered_queues: number;
+  total_unlocked_queues: number;
+}
+
+export interface CellarRecipeDef {
+  id: string;
+  name: string;
+  category: string;
+  base_silver_value: number;
+  raw_craft_cost: number;
+}
+
+export interface BarrelTypeDef {
+  id: string;
+  name: string;
+  silver_cost: number;
+  value_mult: number;
+  speed_mult: number;
+  affix_mult: number;
+  condiment_bonus: number;
+  desc: string;
+}
+
+export interface CellarSlotViewDto {
+  slot_id: number;
+  recipe_id?: string | null;
+  recipe_name?: string | null;
+  barrel_id: string;
+  barrel_name: string;
+  elapsed_hours: number;
+  current_tier: number;
+  current_tier_name: string;
+  value_mult: number;
+  target_tier: number;
+  estimated_silver: number;
+  powered: boolean;
+  ready_to_uncork: boolean;
+}
+
+export interface CellarPanelDto {
+  slot_capacity: number;
+  max_slots: number;
+  next_expand_cost?: number | null;
+  next_expand_rep?: number | null;
+  slots: CellarSlotViewDto[];
+  recipes: CellarRecipeDef[];
+  barrels: BarrelTypeDef[];
+  unlocked_barrels: string[];
+  master_brewer_unlocked: boolean;
+  master_brewer_enabled: boolean;
+  master_brewer_target_tier: number;
+  master_brewer_cost: number;
+  powered_slots_cap: number;
+  total_uncorked: number;
+  legendary_uncorked: number;
+}
+
+export interface DishDef {
+  id: string;
+  name: string;
+  cuisine: string;
+  cook_secs: number;
+  buff_duration_secs: number;
+  speed_bonus: number;
+  silver_bonus: number;
+  raw_craft_cost: number;
+}
+
+export interface ComboSetDef {
+  id: string;
+  name: string;
+  dish_a: string;
+  dish_b: string;
+  needs_tea: boolean;
+  bonus_mult: number;
+  desc: string;
+}
+
+export interface ActiveBuffViewDto {
+  slot: number;
+  dish_id: string;
+  dish_name: string;
+  remaining_secs: number;
+}
+
+export interface DishStockDto {
+  dish_id: string;
+  name: string;
+  quantity: number;
+}
+
+export interface KitchenPanelDto {
+  selected_recipe_id: string;
+  cook_progress_pct: number;
+  loop_cook: boolean;
+  dishes: DishDef[];
+  combo_sets: ComboSetDef[];
+  discovered_count: number;
+  active_buffs: ActiveBuffViewDto[];
+  active_combo_name?: string | null;
+  active_combo_mult: number;
+  combined_speed_mult: number;
+  combined_silver_mult: number;
+  cooked_stock: DishStockDto[];
+  master_chef_unlocked: boolean;
+  master_chef_enabled: boolean;
+  master_chef_cost: number;
+  total_cooked: number;
+}
+
+export interface NaturalDyeDef {
+  id: string;
+  name: string;
+  silver_cost: number;
+  textile_bonus_pct: number;
+}
+
+export interface CraftRecipeDef {
+  id: string;
+  name: string;
+  line: string;
+  craft_secs: number;
+  base_silver_price: number;
+  raw_craft_cost: number;
+}
+
+export interface CraftQueueViewDto {
+  line_id: string;
+  line_name: string;
+  recipe_id: string;
+  recipe_name: string;
+  progress_pct: number;
+  loop_enabled: boolean;
+  powered: boolean;
+}
+
+export interface CraftStockViewDto {
+  item_id: string;
+  name: string;
+  normal_qty: number;
+  engraved_qty: number;
+  unit_silver_price: number;
+}
+
+export interface CraftsPanelDto {
+  queues: CraftQueueViewDto[];
+  recipes: CraftRecipeDef[];
+  dyes: NaturalDyeDef[];
+  unlocked_dyes: string[];
+  dye_bonus_pct: number;
+  stock: CraftStockViewDto[];
+  master_embroiderer_unlocked: boolean;
+  master_embroiderer_enabled: boolean;
+  master_embroiderer_cost: number;
+  total_crafted: number;
+  total_engraved: number;
+  engrave_charges: number;
+}
+
+export interface GreenhouseCropDef {
+  id: string;
+  name: string;
+  zone: string;
+  grow_secs: number;
+  base_silver_price: number;
+}
+
+export interface HoneyProductDef {
+  id: string;
+  name: string;
+  base_silver_price: number;
+}
+
+export interface FragranceDef {
+  id: string;
+  name: string;
+  distill_secs: number;
+  base_silver_price: number;
+  raw_craft_cost: number;
+}
+
+export interface ManorAuraDef {
+  id: string;
+  name: string;
+  desc: string;
+}
+
+export interface LogisticsDef {
+  id: string;
+  name: string;
+  silver_cost: number;
+  speed_bonus_pct: number;
+}
+
+export interface GreenhouseZoneViewDto {
+  zone_id: string;
+  zone_name: string;
+  unlocked: boolean;
+  unlock_cost: number;
+  unlock_rep: number;
+  crop_id: string;
+  crop_name: string;
+  progress_pct: number;
+  powered: boolean;
+}
+
+export interface GreenhouseStockItemDto {
+  id: string;
+  category: string;
+  name: string;
+  quantity: number;
+  unit_silver_price: number;
+}
+
+export interface GreenhousePanelDto {
+  zones: GreenhouseZoneViewDto[];
+  crops: GreenhouseCropDef[];
+  honey_products: HoneyProductDef[];
+  fragrances: FragranceDef[];
+  auras: ManorAuraDef[];
+  active_auras: string[];
+  max_active_auras: number;
+  distill_recipe_id: string;
+  distill_progress_pct: number;
+  distill_loop: boolean;
+  cold_storage_tier: number;
+  cold_storage_name: string;
+  cold_storage_mult_pct: number;
+  next_cold_storage_cost?: number | null;
+  next_cold_storage_name?: string | null;
+  logistics: LogisticsDef[];
+  unlocked_logistics: string[];
+  logistics_speed_pct: number;
+  total_stock_count: number;
+  stock_items: GreenhouseStockItemDto[];
+  coffee_bean_count: number;
+  master_florist_unlocked: boolean;
+  master_florist_enabled: boolean;
+  master_florist_cost: number;
+  total_greenhouse_harvests: number;
+  total_fragrances_distilled: number;
+  continuous_fuel_secs: number;
+}
+
+export interface ActiveOrderDto {
+  order_id: string;
+  title: string;
+  is_urgent: boolean;
+  req_qty: number;
+  silver_reward: number;
+  rep_reward: number;
+  remaining_secs: number;
+}
+
+export interface ActiveNobleOrderDto {
+  order_id: string;
+  title: string;
+  vip_id: string;
+  tier_label: string;
+  silver_reward: number;
+  rep_reward: number;
+}
+
+export interface VipStatusDto {
+  id: string;
+  name: string;
+  role: string;
+  affinity: number;
+  bonus_pct: number;
+}
+
+export interface CommercePanelDto {
+  active_orders: ActiveOrderDto[];
+  active_noble_orders: ActiveNobleOrderDto[];
+  vips: VipStatusDto[];
+  vip_maxed_count: number;
+  salon_ready: boolean;
+  salon_theme_name: string;
+  salon_countdown_secs: number;
+  fame_buff_secs: number;
+  salons_completed: number;
+  last_salon_result?: string | null;
+  auction_ready: boolean;
+  auction_theme_name: string;
+  auction_countdown_secs: number;
+  auctions_completed: number;
+  last_auction_log: string[];
+  master_accountant_unlocked: boolean;
+  master_accountant_enabled: boolean;
+  master_accountant_cost: number;
+  total_orders_completed: number;
+  total_noble_orders_completed: number;
+}
+
+export interface RoomDef {
+  id: string;
+  name: string;
+  silver_cost: number;
+}
+
+export interface StyleSetDef {
+  id: string;
+  name: string;
+  bonus_desc: string;
+}
+
+export interface FurnitureDef {
+  id: string;
+  name: string;
+  room_id: string;
+  style_id: string;
+  silver_cost: number;
+  comfort_points: number;
+}
+
+export interface MasterRankViewDto {
+  master_id: string;
+  name: string;
+  rank: number;
+  rank_label: string;
+  next_promote_cost?: number | null;
+}
+
+export interface AutomationRuleDef {
+  id: string;
+  master_id: string;
+  master_name: string;
+  label: string;
+}
+
+export interface PartnerSynergyDef {
+  id: string;
+  name: string;
+  master_a: string;
+  master_b: string;
+  desc: string;
+}
+
+export interface ManorPanelDto {
+  rooms: RoomDef[];
+  unlocked_rooms: string[];
+  style_sets: StyleSetDef[];
+  active_style_sets: string[];
+  furniture: FurnitureDef[];
+  owned_furniture: string[];
+  comfort_total: number;
+  worker_bonus_pct: number;
+  flux_bonus_pct: number;
+  masters: MasterRankViewDto[];
+  rules: AutomationRuleDef[];
+  enabled_rules: string[];
+  partner_synergies: PartnerSynergyDef[];
+  active_synergies: string[];
+}
+
+export interface Era2TechViewDto {
+  id: string;
+  name: string;
+  branch: string;
+  branch_label: string;
+  silver_cost: number;
+  speed_bonus_pct: number;
+  unlocked: boolean;
+}
+
+export interface Era2InspirationDef {
+  id: string;
+  name: string;
+  condition_desc: string;
+  bonus_desc: string;
+  bonus_pct: number;
+}
+
+export interface Era2MilestoneViewDto {
+  id: string;
+  title: string;
+  progress: number;
+  target: number;
+  reward_silver: number;
+  reward_rep: number;
+  claimed: boolean;
+  claimable: boolean;
+}
+
+export interface Era2TechPanelDto {
+  techs: Era2TechViewDto[];
+  unlocked_tech_count: number;
+  total_tech_count: number;
+  inspirations: Era2InspirationDef[];
+  unlocked_inspirations: string[];
+  milestones: Era2MilestoneViewDto[];
+  claimed_milestone_count: number;
+  total_milestone_count: number;
+  tech_speed_mult_pct: number;
+}
+
+export interface Era2ClueDef {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface Era2TrialDef {
+  id: string;
+  name: string;
+  desc: string;
+  reward_desc: string;
+  completed: boolean;
+  can_complete: boolean;
+}
+
+export interface ExpoRequirementDto {
+  label: string;
+  current: number;
+  target: number;
+  met: boolean;
+}
+
+export interface Era2CompendiumCategoryDto {
+  id: string;
+  name: string;
+  discovered: number;
+  total: number;
+}
+
+export interface Era2CompendiumPanelDto {
+  discovered_total: number;
+  hinted_total: number;
+  total_entries: number;
+  bonus_pct: number;
+  categories: Era2CompendiumCategoryDto[];
+  clues: Era2ClueDef[];
+  trials: Era2TrialDef[];
+  expo_completed: boolean;
+  can_complete_expo: boolean;
+  expo_silver_cost: number;
+  era3_ready: boolean;
+  requirements: ExpoRequirementDto[];
 }
 
 export interface CropCatalogItemDto {
@@ -649,7 +1243,79 @@ export type GameCommand =
   | { cmd: "toggle_auto_replant" }
   | { cmd: "activate_focus_overdrive" }
   | { cmd: "toggle_disguise_skin"; skin_id: string }
-  | { cmd: "set_boss_hidden"; hidden: boolean };
+  | { cmd: "set_boss_hidden"; hidden: boolean }
+  | { cmd: "enter_era2" }
+  | { cmd: "allocate_era2_workforce"; node_id: string; delta: number }
+  | { cmd: "fill_era2_workforce"; node_id: string }
+  | { cmd: "reclaim_era2_idle_workforce" }
+  | { cmd: "upgrade_era2_dorm" }
+  | { cmd: "set_trusteeship_ratios"; feed_pct: number; cellar_pct: number; market_pct: number }
+  | { cmd: "set_trusteeship_safety_floor"; floor: number }
+  | { cmd: "build_or_upgrade_barn"; barn_id: number | null; target_tier: number }
+  | { cmd: "assign_barn_species"; barn_id: number; species_id: string }
+  | { cmd: "assign_barn_feed"; barn_id: number; feed_id: string }
+  | { cmd: "harvest_barn"; barn_id: number }
+  | { cmd: "sell_era2_good"; good_id: string; amount: number }
+  | { cmd: "sell_all_era2_goods" }
+  | { cmd: "start_animal_breeding"; species_id: string; use_catalyst: boolean }
+  | { cmd: "claim_animal_breeding" }
+  | { cmd: "unlock_master_aniu" }
+  | { cmd: "toggle_master_aniu" }
+  | { cmd: "era2_focus_overdrive" }
+  | { cmd: "era2_focus_cellar_warp" }
+  | { cmd: "era2_focus_shiny_catalyst" }
+  | { cmd: "era2_focus_craft_engrave" }
+  | { cmd: "set_workshop_recipe"; workshop_id: string; queue_idx: number; recipe_id: string }
+  | { cmd: "upgrade_workshop_queues"; workshop_id: string }
+  | { cmd: "toggle_workshop_loop"; workshop_id: string; queue_idx: number }
+  | { cmd: "load_cellar_slot"; slot_id: number; recipe_id: string; barrel_id: string | null; target_tier: number | null }
+  | { cmd: "uncork_cellar_slot"; slot_id: number }
+  | { cmd: "uncork_all_ready_cellar" }
+  | { cmd: "expand_cellar_slots" }
+  | { cmd: "unlock_barrel_type"; barrel_id: string }
+  | { cmd: "unlock_master_brewer" }
+  | { cmd: "toggle_master_brewer" }
+  | { cmd: "set_master_brewer_target_tier"; target_tier: number }
+  | { cmd: "select_kitchen_dish"; dish_id: string }
+  | { cmd: "toggle_kitchen_loop" }
+  | { cmd: "eat_kitchen_dish"; slot: number; dish_id: string }
+  | { cmd: "unlock_master_chef" }
+  | { cmd: "toggle_master_chef" }
+  | { cmd: "set_craft_recipe"; line: string; recipe_id: string }
+  | { cmd: "toggle_craft_loop"; line: string }
+  | { cmd: "unlock_natural_dye"; dye_id: string }
+  | { cmd: "engrave_craft_good"; item_id: string }
+  | { cmd: "sell_craft_good"; item_id: string; amount: number }
+  | { cmd: "sell_all_craft_goods" }
+  | { cmd: "unlock_master_embroiderer" }
+  | { cmd: "toggle_master_embroiderer" }
+  | { cmd: "unlock_greenhouse_zone"; zone_id: string }
+  | { cmd: "select_greenhouse_crop"; zone_id: string; crop_id: string }
+  | { cmd: "select_fragrance_recipe"; recipe_id: string }
+  | { cmd: "toggle_fragrance_loop" }
+  | { cmd: "toggle_manor_aura"; aura_id: string }
+  | { cmd: "upgrade_cold_storage" }
+  | { cmd: "build_logistics_facility"; facility_id: string }
+  | { cmd: "sell_all_greenhouse_goods" }
+  | { cmd: "drink_greenhouse_coffee" }
+  | { cmd: "unlock_master_florist" }
+  | { cmd: "toggle_master_florist" }
+  | { cmd: "complete_era2_order"; order_id: string }
+  | { cmd: "complete_noble_order"; order_id: string }
+  | { cmd: "start_tasting_salon" }
+  | { cmd: "start_private_auction" }
+  | { cmd: "unlock_master_accountant" }
+  | { cmd: "toggle_master_accountant" }
+  | { cmd: "unlock_manor_room"; room_id: string }
+  | { cmd: "buy_furniture"; furniture_id: string }
+  | { cmd: "promote_master"; master_id: string }
+  | { cmd: "toggle_master_rule"; rule_id: string }
+  | { cmd: "unlock_era2_tech"; tech_id: string }
+  | { cmd: "claim_era2_milestone"; milestone_id: string }
+  | { cmd: "claim_all_era2_milestones" }
+  | { cmd: "use_era2_clue"; clue_id: string }
+  | { cmd: "complete_era2_trial"; trial_id: string }
+  | { cmd: "complete_manor_expo" };
 
 export interface CommandResult {
   ok: boolean;
@@ -764,6 +1430,66 @@ export async function fetchWonderPanel(): Promise<WonderPanelDto | null> {
 export async function fetchCompendiumPanel(): Promise<CompendiumEndgamePanelDto | null> {
   if (isTauriRuntime()) return invoke<CompendiumEndgamePanelDto>("get_compendium_panel");
   return httpJson<CompendiumEndgamePanelDto>("/api/panel/compendium");
+}
+
+export async function fetchEra2OverviewPanel(): Promise<Era2OverviewPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era2OverviewPanelDto>("get_era2_overview_panel");
+  return httpJson<Era2OverviewPanelDto>("/api/panel/era2_overview");
+}
+
+export async function fetchEra2TrusteeshipPanel(): Promise<TrusteeshipPanelDto | null> {
+  if (isTauriRuntime()) return invoke<TrusteeshipPanelDto>("get_era2_trusteeship_panel");
+  return httpJson<TrusteeshipPanelDto>("/api/panel/era2_trusteeship");
+}
+
+export async function fetchEra2LivestockPanel(): Promise<LivestockPanelDto | null> {
+  if (isTauriRuntime()) return invoke<LivestockPanelDto>("get_era2_livestock_panel");
+  return httpJson<LivestockPanelDto>("/api/panel/era2_livestock");
+}
+
+export async function fetchEra2WorkshopsPanel(): Promise<WorkshopsPanelDto | null> {
+  if (isTauriRuntime()) return invoke<WorkshopsPanelDto>("get_era2_workshops_panel");
+  return httpJson<WorkshopsPanelDto>("/api/panel/era2_workshops");
+}
+
+export async function fetchEra2CellarPanel(): Promise<CellarPanelDto | null> {
+  if (isTauriRuntime()) return invoke<CellarPanelDto>("get_era2_cellar_panel");
+  return httpJson<CellarPanelDto>("/api/panel/era2_cellar");
+}
+
+export async function fetchEra2KitchenPanel(): Promise<KitchenPanelDto | null> {
+  if (isTauriRuntime()) return invoke<KitchenPanelDto>("get_era2_kitchen_panel");
+  return httpJson<KitchenPanelDto>("/api/panel/era2_kitchen");
+}
+
+export async function fetchEra2CraftsPanel(): Promise<CraftsPanelDto | null> {
+  if (isTauriRuntime()) return invoke<CraftsPanelDto>("get_era2_crafts_panel");
+  return httpJson<CraftsPanelDto>("/api/panel/era2_crafts");
+}
+
+export async function fetchEra2GreenhousePanel(): Promise<GreenhousePanelDto | null> {
+  if (isTauriRuntime()) return invoke<GreenhousePanelDto>("get_era2_greenhouse_panel");
+  return httpJson<GreenhousePanelDto>("/api/panel/era2_greenhouse");
+}
+
+export async function fetchEra2CommercePanel(): Promise<CommercePanelDto | null> {
+  if (isTauriRuntime()) return invoke<CommercePanelDto>("get_era2_commerce_panel");
+  return httpJson<CommercePanelDto>("/api/panel/era2_commerce");
+}
+
+export async function fetchEra2ManorPanel(): Promise<ManorPanelDto | null> {
+  if (isTauriRuntime()) return invoke<ManorPanelDto>("get_era2_manor_panel");
+  return httpJson<ManorPanelDto>("/api/panel/era2_manor");
+}
+
+export async function fetchEra2TechPanel(): Promise<Era2TechPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era2TechPanelDto>("get_era2_tech_panel");
+  return httpJson<Era2TechPanelDto>("/api/panel/era2_tech");
+}
+
+export async function fetchEra2CompendiumPanel(): Promise<Era2CompendiumPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era2CompendiumPanelDto>("get_era2_compendium_panel");
+  return httpJson<Era2CompendiumPanelDto>("/api/panel/era2_compendium");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

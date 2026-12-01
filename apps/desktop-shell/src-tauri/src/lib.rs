@@ -12,6 +12,17 @@ use activity::FocusSensorMode;
 use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
 use game_core::companions::CompanionsPanelDto;
 use game_core::ecology::EcologyPanelDto;
+use game_core::era2::cellar::CellarPanelDto;
+use game_core::era2::commerce::CommercePanelDto;
+use game_core::era2::crafts::CraftsPanelDto;
+use game_core::era2::greenhouse::GreenhousePanelDto;
+use game_core::era2::kitchen::KitchenPanelDto;
+use game_core::era2::livestock::LivestockPanelDto;
+use game_core::era2::manor::ManorPanelDto;
+use game_core::era2::progression::{Era2CompendiumPanelDto, Era2TechPanelDto};
+use game_core::era2::trusteeship::TrusteeshipPanelDto;
+use game_core::era2::workshops::WorkshopsPanelDto;
+use game_core::era2::Era2OverviewPanelDto;
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
@@ -236,6 +247,114 @@ fn get_compendium_panel(
 }
 
 #[tauri::command]
+fn get_era2_overview_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era2OverviewPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_overview_panel())
+}
+
+#[tauri::command]
+fn get_era2_trusteeship_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<TrusteeshipPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_trusteeship_panel())
+}
+
+#[tauri::command]
+fn get_era2_livestock_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<LivestockPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_livestock_panel())
+}
+
+#[tauri::command]
+fn get_era2_workshops_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<WorkshopsPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_workshops_panel())
+}
+
+#[tauri::command]
+fn get_era2_cellar_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<CellarPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_cellar_panel())
+}
+
+#[tauri::command]
+fn get_era2_kitchen_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<KitchenPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_kitchen_panel())
+}
+
+#[tauri::command]
+fn get_era2_crafts_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<CraftsPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_crafts_panel())
+}
+
+#[tauri::command]
+fn get_era2_greenhouse_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<GreenhousePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_greenhouse_panel())
+}
+
+#[tauri::command]
+fn get_era2_commerce_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<CommercePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_commerce_panel())
+}
+
+#[tauri::command]
+fn get_era2_manor_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<ManorPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_manor_panel())
+}
+
+#[tauri::command]
+fn get_era2_tech_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era2TechPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_tech_panel())
+}
+
+#[tauri::command]
+fn get_era2_compendium_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era2CompendiumPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_compendium_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -359,6 +478,18 @@ pub fn run() {
             get_craft_panel,
             get_wonder_panel,
             get_compendium_panel,
+            get_era2_overview_panel,
+            get_era2_trusteeship_panel,
+            get_era2_livestock_panel,
+            get_era2_workshops_panel,
+            get_era2_cellar_panel,
+            get_era2_kitchen_panel,
+            get_era2_crafts_panel,
+            get_era2_greenhouse_panel,
+            get_era2_commerce_panel,
+            get_era2_manor_panel,
+            get_era2_tech_panel,
+            get_era2_compendium_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,
