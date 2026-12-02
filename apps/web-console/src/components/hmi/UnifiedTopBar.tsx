@@ -1,0 +1,447 @@
+import { useEffect, useRef, useState } from "react";
+import type { DrawerQuickDto, Era2OverviewPanelDto } from "../../tauriBridge";
+import {
+  CoinIcon,
+  HomeIcon,
+  HourglassIcon,
+  MoonIcon,
+  SparkIcon,
+  SproutIcon,
+  SunIcon,
+  UsersIcon,
+} from "./Icons";
+import { spawnFloatGain } from "./ToastAndFloatGain";
+
+export type EraMode = "era1" | "era2";
+
+interface UnifiedTopBarProps {
+  eraMode: EraMode;
+  onChangeEra: (era: EraMode) => void;
+  drawer: DrawerQuickDto;
+  era2Overview: Era2OverviewPanelDto | null;
+  festivalCompleted: boolean;
+  themeDim: boolean;
+  onToggleTheme: () => void;
+  onCommand: (cmd: Record<string, unknown>, floatText?: string, evt?: React.MouseEvent) => Promise<void>;
+  onJumpTab: (era: EraMode, tab: string) => void;
+}
+
+const ERA1_NODE_TAB_MAP: Record<string, string> = {
+  farming: "farming",
+  fishing: "fishing",
+  foraging: "foraging",
+  reclaim: "farming",
+  craft: "craft",
+  wonder: "wonder",
+};
+
+const ERA2_NODE_TAB_MAP: Record<string, string> = {
+  pasture: "livestock",
+  workshops: "workshops",
+  cellar: "cellar",
+  kitchen: "kitchen",
+  crafts: "crafts",
+  greenhouse: "greenhouse",
+};
+
+function focusColor(pct: number): string {
+  if (pct >= 70) return "var(--amber-600)";
+  if (pct >= 30) return "var(--sage-600)";
+  return "var(--ink-muted)";
+}
+
+export function UnifiedTopBar({
+  eraMode,
+  onChangeEra,
+  drawer,
+  era2Overview,
+  festivalCompleted,
+  themeDim,
+  onToggleTheme,
+  onCommand,
+  onJumpTab,
+}: UnifiedTopBarProps) {
+  const [energyOpen, setEnergyOpen] = useState(false);
+  const [wfOpen, setWfOpen] = useState(false);
+  const energyRef = useRef<HTMLDivElement>(null);
+  const wfRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (energyOpen && energyRef.current && !energyRef.current.contains(e.target as Node)) {
+        setEnergyOpen(false);
+      }
+      if (wfOpen && wfRef.current && !wfRef.current.contains(e.target as Node)) {
+        setWfOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEnergyOpen(false);
+        setWfOpen(false);
+      }
+    };
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [energyOpen, wfOpen]);
+
+  const { hud } = drawer;
+  const isE2 = eraMode === "era2";
+  const era2Unlocked = Boolean(hud.era2_unlocked || era2Overview?.unlocked);
+  const focusPct = hud.focus_pct;
+
+  const wf = isE2 && era2Overview ? era2Overview.workforce : drawer.workforce;
+  const wfAlloc = isE2 ? hud.era2_workforce_allocated ?? wf.allocated_total : hud.workforce_allocated;
+  const wfCap = isE2 ? hud.era2_workforce_capacity ?? wf.total_capacity : hud.workforce_capacity;
+  const wfIdle = isE2 ? hud.era2_workforce_idle ?? wf.idle_count : hud.workforce_idle;
+
+  const energyCur = isE2 ? hud.craftsmanship_energy ?? 0 : hud.workflow_energy;
+  const energyMax = isE2 ? hud.craftsmanship_energy_max ?? 150 : hud.workflow_energy_max;
+  const sandglassMins = Math.floor(drawer.offline_flux_secs / 60);
+
+  return (
+    <header className="hmi-topbar">
+      <div className="hmi-topbar-left">
+        <div className="hmi-era-switcher">
+          <button
+            type="button"
+            className={`hmi-era-btn pressable ${!isE2 ? "active" : ""}`}
+            onClick={() => onChangeEra("era1")}
+          >
+            <SproutIcon size={13} />
+            时代 1 农耕
+          </button>
+          {era2Unlocked ? (
+            <button
+              type="button"
+              className={`hmi-era-btn pressable ${isE2 ? "active" : ""}`}
+              onClick={() => onChangeEra("era2")}
+            >
+              <HomeIcon size={13} />
+              时代 2 庄园
+            </button>
+          ) : festivalCompleted ? (
+            <button
+              type="button"
+              className="hmi-era-btn pressable"
+              style={{ color: "var(--sage-600)", fontWeight: 600 }}
+              onClick={(e) => void onCommand({ cmd: "enter_era2" }, "解锁时代 2！", e)}
+            >
+              <HomeIcon size={13} />
+              开启时代 2 ↗
+            </button>
+          ) : null}
+        </div>
+
+        <span className="hmi-env-pill tabular">
+          {isE2
+            ? `${hud.era2_nobility_title || "1 级 · 见习庄园主"} · 口碑 ${hud.era2_reputation ?? 0}`
+            : `${hud.season_label} · ${hud.weather_label}`}
+        </span>
+      </div>
+
+      <div className="hmi-topbar-right">
+        {/* Currency KPI */}
+        <div className="hmi-kpi-pill tabular">
+          <span className="hmi-kpi-label">
+            <CoinIcon size={13} />
+            {isE2 ? "银币" : "铜钱"}
+          </span>
+          <span className="hmi-kpi-val">
+            {isE2 ? hud.silver_display ?? "0" : hud.coin_display}
+          </span>
+          <span className="hmi-kpi-rate">
+            +{isE2 ? hud.era2_rate_display ?? "0/s" : hud.rate_display}
+          </span>
+        </div>
+
+        {/* Focus & Energy Popover */}
+        <div className="hmi-popover-anchor" ref={energyRef}>
+          <button
+            type="button"
+            className={`hmi-top-trigger pressable tabular ${focusPct >= 70 ? "alert" : ""}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setEnergyOpen((v) => !v);
+              setWfOpen(false);
+            }}
+          >
+            <SparkIcon size={13} style={{ color: "var(--amber-600)" }} />
+            <span>
+              {isE2 ? "匠心" : "精力"} <strong>{energyCur}/{energyMax}</strong>
+            </span>
+            <span className="hmi-mini-bar" title={`专注槽 ${focusPct}%（${hud.focus_tier_label}）`}>
+              <span style={{ width: `${focusPct}%`, background: focusColor(focusPct) }} />
+            </span>
+            <span style={{ fontSize: 10, color: "var(--ink-muted)" }}>▾</span>
+          </button>
+
+          {energyOpen && (
+            <div className="hmi-popover">
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                <strong>
+                  专注槽 {focusPct}%（{hud.focus_tier_label}）
+                </strong>
+                <span className="tabular" style={{ color: "var(--amber-600)", fontWeight: 600 }}>
+                  {isE2 ? "匠心" : "精力"} {energyCur}/{energyMax}
+                </span>
+              </div>
+              <div
+                style={{
+                  width: "100%",
+                  height: 7,
+                  borderRadius: 99,
+                  background: "var(--bg-subtle)",
+                  overflow: "hidden",
+                  marginBottom: 8,
+                }}
+              >
+                <div
+                  style={{
+                    width: `${focusPct}%`,
+                    height: "100%",
+                    background: focusColor(focusPct),
+                  }}
+                />
+              </div>
+              <p className="muted-line" style={{ marginBottom: 10 }}>
+                键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 2 点。
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {isE2 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 25}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era2_focus_overdrive" }, "工坊超频 ×2", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>工坊超频（15m 产速 ×2）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-25</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 30}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era2_focus_cellar_warp" }, "酒窖 +3h", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>酒窖时间折跃（全桶 +3h）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-30</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 30}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era2_focus_shiny_catalyst" }, "异色催化已激活", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>血统异色催化（突变 ×2）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-30</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 20}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era2_focus_craft_engrave" }, "工艺铭刻 +1", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>储备工艺双词条铭刻次数</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-20</strong>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 20}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "activate_focus_overdrive" }, "农忙狂风 ×2", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>农忙狂风（10m 产速 ×2）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-20</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 15}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "focus_enchant_tools" }, "工具锋利 +25%", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>专注磨刀石（1h 锋利 +25%）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-15</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 30 || drawer.breeding_catalyst_active}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "catalyze_breeding" }, "育种催化已激活", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>育种变异催化（紫金 ×2）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-30</strong>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* WorkforcePool Popover */}
+        <div className="hmi-popover-anchor" ref={wfRef}>
+          <button
+            type="button"
+            className={`hmi-top-trigger pressable tabular ${wfIdle > 0 ? "alert" : ""}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setWfOpen((v) => !v);
+              setEnergyOpen(false);
+            }}
+          >
+            <UsersIcon size={13} />
+            <span>
+              {isE2 ? "雇工" : "人口"} {wfAlloc}/{wfCap}
+            </span>
+            {wfIdle > 0 && <span className="hmi-idle-chip">闲 {wfIdle}</span>}
+            <span style={{ fontSize: 10, opacity: 0.65 }}>▾</span>
+          </button>
+
+          {wfOpen && (
+            <div className="hmi-popover">
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                <strong>{isE2 ? "庄园雇工分布概览" : "农田人口分布概览"}</strong>
+                <span className="tabular" style={{ color: "var(--sage-600)", fontWeight: 600 }}>
+                  {wfAlloc}/{wfCap}（闲 {wfIdle}）
+                </span>
+              </div>
+              <p className="muted-line" style={{ marginBottom: 8 }}>
+                无独立人口页，点击任意模块直达就地调配。
+              </p>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 3,
+                  padding: 8,
+                  borderRadius: 10,
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-hairline)",
+                  marginBottom: 10,
+                }}
+              >
+                {wf.allocations.map((a) => {
+                  const targetTab = (isE2 ? ERA2_NODE_TAB_MAP : ERA1_NODE_TAB_MAP)[a.node_id];
+                  return (
+                    <button
+                      key={a.node_id}
+                      type="button"
+                      className="l2-ev-link"
+                      style={{ justifyContent: "space-between" }}
+                      onClick={() => {
+                        if (targetTab) {
+                          onJumpTab(eraMode, targetTab);
+                          setWfOpen(false);
+                        }
+                      }}
+                    >
+                      <span style={{ color: "var(--ink-secondary)" }}>{a.label}</span>
+                      <span className="tabular" style={{ fontWeight: 600 }}>
+                        {a.allocated} 人{" "}
+                        {targetTab && <span style={{ color: "var(--blue-600)" }}>→</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                {wf.next_housing_name && wf.next_housing_cost != null && (
+                  <button
+                    type="button"
+                    className="btn-primary-hmi pressable"
+                    style={{ flex: 1 }}
+                    onClick={(e) => {
+                      void onCommand(
+                        { cmd: isE2 ? "upgrade_era2_dorm" : "upgrade_housing" },
+                        `扩建${wf.next_housing_name}`,
+                        e
+                      );
+                    }}
+                  >
+                    扩建{wf.next_housing_name} ({wf.next_housing_cost})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-plain pressable"
+                  disabled={wfAlloc === 0}
+                  onClick={(e) => {
+                    void onCommand(
+                      { cmd: isE2 ? "reclaim_era2_idle_workforce" : "reclaim_idle_workforce" },
+                      "已召回全部人力",
+                      e
+                    );
+                  }}
+                >
+                  一键召回
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Sandglass */}
+        <button
+          type="button"
+          className="hmi-top-trigger sandglass pressable tabular"
+          disabled={drawer.offline_flux_secs < 60}
+          onClick={(e) => {
+            spawnFloatGain("沙漏 +5m", e.clientX, e.clientY);
+            void onCommand({ cmd: "consume_flux", secs: 300 });
+          }}
+        >
+          <HourglassIcon size={13} />
+          <span>5m ({sandglassMins}m)</span>
+        </button>
+
+        {/* Theme Toggle */}
+        <button
+          type="button"
+          className="hmi-top-trigger pressable"
+          title="切换日间宣纸 / 护眼暗灰主题"
+          onClick={onToggleTheme}
+        >
+          {themeDim ? <SunIcon size={13} /> : <MoonIcon size={13} />}
+          <span>{themeDim ? "宣纸" : "暗灰"}</span>
+        </button>
+      </div>
+    </header>
+  );
+}

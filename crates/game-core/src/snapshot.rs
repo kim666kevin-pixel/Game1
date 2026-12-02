@@ -96,6 +96,7 @@ pub struct SaveSnapshot {
     pub last_solar_index: usize,
     pub compendium_state: CompendiumState,
     pub era2: Era2State,
+    pub lifetime_coins_earned: f64,
 }
 
 impl Default for SaveSnapshot {
@@ -150,6 +151,7 @@ impl Default for SaveSnapshot {
             last_solar_index: 0,
             compendium_state: CompendiumState::default(),
             era2: Era2State::default(),
+            lifetime_coins_earned: 0.0,
         }
     }
 }

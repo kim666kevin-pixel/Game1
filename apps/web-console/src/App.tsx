@@ -11,6 +11,7 @@ import {
   Era2CompendiumPanelDto,
   Era2OverviewPanelDto,
   Era2TechPanelDto,
+  Era2WarehousePanelDto,
   FarmingPanelDto,
   fetchCompanionsPanel,
   fetchCompendiumPanel,
@@ -28,6 +29,7 @@ import {
   fetchEra2OverviewPanel,
   fetchEra2TechPanel,
   fetchEra2TrusteeshipPanel,
+  fetchEra2WarehousePanel,
   fetchEra2WorkshopsPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
@@ -64,8 +66,21 @@ import {
   WorkshopsPanelDto,
 } from "./tauriBridge";
 import { Era2Console, Era2Tab } from "./Era2Console";
+import { HelpTip } from "./components/hmi/HelpTip";
+import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
+import {
+  ArrowUpRightIcon,
+  HomeIcon,
+  HourglassIcon,
+  SparkIcon,
+  SproutIcon,
+  UsersIcon,
+} from "./components/hmi/Icons";
+import { NavGroupDef, SidebarNav } from "./components/hmi/SidebarNav";
+import { GlobalToast, ToastState, spawnFloatGain } from "./components/hmi/ToastAndFloatGain";
+import { UnifiedTopBar } from "./components/hmi/UnifiedTopBar";
 
-const OPACITIES = [1.0, 0.85, 0.65] as const;
+const OPACITIES = [1.0, 0.85, 0.65, 0.45] as const;
 
 const DEFAULT_HUD: HudSummary = {
   skin_id: "game",
@@ -133,71 +148,6 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
   tool_enchant_secs: 0,
   breeding_catalyst_active: false,
 };
-
-function HelpTip({ text }: { text: string }) {
-  return (
-    <span className="help-tip" tabIndex={0} aria-label="功能说明">
-      ?
-      <span className="help-tip-pop" role="tooltip">
-        {text}
-      </span>
-    </span>
-  );
-}
-
-function InPlaceWorkforceBar({
-  nodeId,
-  label,
-  drawer,
-  onDone,
-}: {
-  nodeId: string;
-  label: string;
-  drawer: DrawerQuickDto;
-  onDone: () => Promise<void>;
-}) {
-  const info = drawer.workforce.allocations.find((a) => a.node_id === nodeId);
-  const allocated = info?.allocated ?? 0;
-  const cap = info?.cap ?? 16;
-  const idle = drawer.hud.workforce_idle;
-  return (
-    <span className="inplace-wf-bar">
-      <span>
-        👥 {label}: <strong>{allocated}</strong>/{cap}
-      </span>
-      <button
-        className="btn-plain"
-        disabled={allocated <= 0}
-        onClick={async () => {
-          await sendGameCommand({ cmd: "allocate_workforce", node_id: nodeId, delta: -1 });
-          await onDone();
-        }}
-      >
-        -
-      </button>
-      <button
-        className="btn-plain"
-        disabled={idle <= 0 || allocated >= cap}
-        onClick={async () => {
-          await sendGameCommand({ cmd: "allocate_workforce", node_id: nodeId, delta: 1 });
-          await onDone();
-        }}
-      >
-        +
-      </button>
-      <button
-        className="btn-plain"
-        disabled={idle <= 0 || allocated >= cap}
-        onClick={async () => {
-          await sendGameCommand({ cmd: "fill_workforce", node_id: nodeId });
-          await onDone();
-        }}
-      >
-        满编
-      </button>
-    </span>
-  );
-}
 
 function getRoute(): "l1" | "l2" | "l3" {
   const hash = window.location.hash.split("?")[0].replace(/^#\/?/, "");
@@ -291,11 +241,22 @@ export function App() {
   const [era2Manor, setEra2Manor] = useState<ManorPanelDto | null>(null);
   const [era2Tech, setEra2Tech] = useState<Era2TechPanelDto | null>(null);
   const [era2Compendium, setEra2Compendium] = useState<Era2CompendiumPanelDto | null>(null);
+  const [era2Warehouse, setEra2Warehouse] = useState<Era2WarehousePanelDto | null>(null);
   const [eraMode, setEraMode] = useState<"era1" | "era2">("era1");
   const [era2Tab, setEra2Tab] = useState<Era2Tab>("trusteeship");
   const era2AutoSwitchedRef = useRef<boolean>(false);
+  const [themeDim, setThemeDim] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("game1_theme_dim") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const [l1HoverPaused, setL1HoverPaused] = useState<boolean>(false);
+  const l1ClickTimerRef = useRef<number | null>(null);
   const [milestoneFilter, setMilestoneFilter] = useState<"todo" | "all">("todo");
-  const [workforcePopoverOpen, setWorkforcePopoverOpen] = useState<boolean>(false);
   const [breedParentA, setBreedParentA] = useState<string>("wheat");
   const [breedParentB, setBreedParentB] = useState<string>("soybean");
   const [graftTreeA, setGraftTreeA] = useState<string>("apple_tree");
@@ -390,6 +351,10 @@ export function App() {
         const [ov, cp] = await Promise.all([ovPromise, fetchEra2CompendiumPanel()]);
         if (ov) setEra2Overview(ov);
         if (cp) setEra2Compendium(cp);
+      } else if (era2Tab === "warehouse") {
+        const [ov, wh] = await Promise.all([ovPromise, fetchEra2WarehousePanel()]);
+        if (ov) setEra2Overview(ov);
+        if (wh) setEra2Warehouse(wh);
       }
       return;
     }
@@ -429,6 +394,34 @@ export function App() {
   }, [route, eraMode, era2Tab, l3Tab]);
 
   useEffect(() => {
+    document.body.classList.toggle("theme-dim", themeDim);
+    document.body.classList.toggle("l3-body", route === "l3");
+    try {
+      localStorage.setItem("game1_theme_dim", themeDim ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+  }, [themeDim, route]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qEra = params.get("era");
+    const qTab = params.get("tab");
+    if (qEra === "era1" || qEra === "era2") {
+      era2AutoSwitchedRef.current = true;
+      setEraMode(qEra);
+    }
+    if (qTab) {
+      if (qEra === "era2") {
+        const mapped = qTab === "tech" ? "e2_tech" : qTab === "compendium" ? "e2_compendium" : qTab;
+        setEra2Tab(mapped as Era2Tab);
+      } else {
+        setL3Tab(qTab as typeof l3Tab);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     const onHashChange = () => setRoute(getRoute());
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -436,7 +429,9 @@ export function App() {
 
   useEffect(() => {
     const timer = window.setInterval(async () => {
-      setTickerTick((t) => t + 1);
+      if (!l1HoverPaused) {
+        setTickerTick((t) => t + 1);
+      }
       if (route === "l2" || route === "l3") {
         await refreshDrawer();
       } else {
@@ -445,7 +440,7 @@ export function App() {
       }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [route, refreshDrawer]);
+  }, [route, l1HoverPaused, refreshDrawer]);
 
   useEffect(() => {
     if (route === "l3") {
@@ -465,6 +460,25 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [route, refreshDrawer]);
 
+  const showToast = useCallback((text: string, ok = true) => {
+    setToast({ text, ok });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  const execCommand = useCallback(
+    async (cmd: GameCommand | Record<string, unknown>, floatText?: string, evt?: React.MouseEvent) => {
+      const res = await sendGameCommand(cmd as GameCommand);
+      if (res) showToast(res.message, res.ok);
+      if (res?.ok && floatText && evt) {
+        spawnFloatGain(floatText, evt.clientX, evt.clientY);
+      }
+      await refreshDrawer();
+      return res;
+    },
+    [refreshDrawer, showToast]
+  );
+
   const runQuickAction = async (actionId: string) => {
     const cmdMap: Record<string, GameCommand> = {
       harvest_all: { cmd: "harvest_all", node_group: "farming" },
@@ -478,6 +492,8 @@ export function App() {
       resolve_traveler: { cmd: "resolve_traveler", choice: 0 },
       weather_guess: { cmd: "place_weather_guess", weather_kind: "hint" },
       e2_sell_goods: { cmd: "sell_all_era2_goods" },
+      e2_harvest_barns: { cmd: "harvest_all_barns" },
+      e2_sell_overflow: { cmd: "sell_all_era2_overflow" },
       e2_uncork_cellar: { cmd: "uncork_all_ready_cellar" },
       e2_overdrive: { cmd: "era2_focus_overdrive" },
       e2_salon: { cmd: "start_tasting_salon" },
@@ -492,11 +508,27 @@ export function App() {
   if (route === "l1") {
     const frame = Math.floor(tickerTick / 3) % 4;
     const rightText = formatL1Ticker(hud, frame);
+    const hasAlert = hud.era2_unlocked
+      ? Boolean(
+          (hud.era2_pending_count ?? 0) > 0 ||
+            (hud.era2_workforce_idle ?? 0) > 0 ||
+            (hud.era2_highlight_hint ?? "").includes("可")
+        )
+      : hud.pending_count > 0 || hud.bottle_count > 0 || hud.workforce_idle > 0 || hud.has_traveler;
+    const focusColor =
+      hud.focus_pct >= 70
+        ? "var(--amber-600)"
+        : hud.focus_pct >= 30
+          ? "var(--sage-600)"
+          : "var(--ink-muted)";
+
     return (
       <div
-        className="l1-bar"
+        className={`l1-bar ${hasAlert ? "alert-state" : ""}`}
         style={{ opacity: OPACITIES[opacityIdx] }}
-        title="单击展开快捷操作栏 | 双击打开游戏控制台 | 拖拽吸附边缘 | Alt+单击调节透明度"
+        title="单击展开快捷操作栏 | 双击打开控制台 | 悬停暂停轮播 | Alt+单击调透明度"
+        onMouseEnter={() => setL1HoverPaused(true)}
+        onMouseLeave={() => setL1HoverPaused(false)}
         onPointerDown={(e) => {
           if (e.button === 0 && !e.altKey) {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -542,7 +574,10 @@ export function App() {
           if (st.didDrag) {
             void snapL1ToEdge();
           } else if (e.button === 0 && !e.altKey) {
-            void toggleL2Drawer();
+            if (l1ClickTimerRef.current) window.clearTimeout(l1ClickTimerRef.current);
+            l1ClickTimerRef.current = window.setTimeout(() => {
+              void toggleL2Drawer();
+            }, 180);
           }
         }}
         onPointerCancel={(e) => {
@@ -557,79 +592,158 @@ export function App() {
             }
           }
         }}
-        onDoubleClick={() => void openL3Console()}
+        onDoubleClick={() => {
+          if (l1ClickTimerRef.current) window.clearTimeout(l1ClickTimerRef.current);
+          void openL3Console();
+        }}
         onClick={(e) => {
           if (e.altKey) {
             setOpacityIdx((i) => (i + 1) % OPACITIES.length);
           }
         }}
       >
-        <span className="l1-left">
-          {hud.era2_unlocked
-            ? `🏡 庄园 · 银币 ${hud.silver_display ?? "0"}`
-            : `🌾 ${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · 铜钱 ${hud.coin_display}`}
+        <span className="l1-left tabular">
+          <span style={{ color: "var(--sage-600)", display: "inline-flex" }}>
+            {hud.era2_unlocked ? <HomeIcon size={12} /> : <SproutIcon size={12} />}
+          </span>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+            {hud.era2_unlocked
+              ? `庄园 · ${hud.silver_display ?? "0"}`
+              : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
+          </span>
         </span>
-        <span className="l1-right">
-          {rightText}
+        <span className={`l1-right tabular ${hasAlert ? "alert" : ""}`}>
+          {hasAlert && <span className="pulse-dot" />}
+          <span>{rightText}</span>
           <span className="l1-dots" aria-hidden="true">
             {[0, 1, 2, 3].map((idx) => (
-              <span key={idx} className={idx === frame ? "l1-dot active" : "l1-dot"} />
+              <span
+                key={idx}
+                className={`l1-dot ${idx === frame ? "active" : ""} ${idx === frame && hasAlert ? "alert" : ""}`}
+              />
             ))}
           </span>
         </span>
+        <div
+          className="l1-focus-hairline"
+          style={{ width: `${hud.focus_pct}%`, background: focusColor }}
+        />
       </div>
     );
   }
 
   if (route === "l2") {
     const isEra2 = Boolean(drawer.hud.era2_unlocked);
+    const wfAlloc = isEra2 ? drawer.hud.era2_workforce_allocated ?? 0 : drawer.hud.workforce_allocated;
+    const wfCap = isEra2 ? drawer.hud.era2_workforce_capacity ?? 12 : drawer.hud.workforce_capacity;
+    const wfIdle = isEra2 ? drawer.hud.era2_workforce_idle ?? 0 : drawer.hud.workforce_idle;
+    const eCur = isEra2 ? drawer.hud.craftsmanship_energy ?? 0 : drawer.hud.workflow_energy;
+    const eMax = isEra2 ? drawer.hud.craftsmanship_energy_max ?? 150 : drawer.hud.workflow_energy_max;
+
     return (
       <div className="l2-drawer">
+        {/* 1. Header */}
         <div className="l2-header">
-          <span>
-            {isEra2
-              ? `🏡 自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
-              : `一亩农田 · ${drawer.hud.season_label} (${drawer.hud.plots_count}块地)`}
+          <span className="l2-header-title">
+            <span style={{ color: "var(--sage-600)", display: "inline-flex" }}>
+              {isEra2 ? <HomeIcon size={13} /> : <SproutIcon size={13} />}
+            </span>
+            <span>
+              {isEra2
+                ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
+                : `一亩农田 · ${drawer.hud.season_label}`}
+            </span>
           </span>
-          <span>
+          <span className="l2-header-rate tabular">
             {isEra2
-              ? `${drawer.hud.era2_rate_display ?? "0/s"} · 银币 ${drawer.hud.silver_display ?? "0"}`
-              : `${drawer.hud.rate_display} · 铜钱 ${drawer.hud.coin_display}`}
+              ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
+              : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
           </span>
         </div>
+
+        {/* 2. Micro Status Bar */}
+        <div className="l2-micro-bar tabular">
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              color: wfIdle > 0 ? "var(--amber-600)" : "var(--ink-secondary)",
+              fontWeight: wfIdle > 0 ? 600 : 500,
+            }}
+          >
+            <UsersIcon size={11} />
+            {isEra2 ? "雇工" : "人口"} {wfAlloc}/{wfCap}
+            {wfIdle > 0 ? ` (闲${wfIdle})` : ""}
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+            <SparkIcon size={11} style={{ color: "var(--amber-600)" }} />
+            {eCur}/{eMax}
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: "var(--blue-600)" }}>
+            <HourglassIcon size={11} />
+            {Math.floor(drawer.offline_flux_secs / 60)}m
+          </span>
+        </div>
+
+        {/* 3. 3x2 Tiered Action Grid */}
         <div className="l2-actions">
-          {drawer.quick_actions.map((act) => (
-            <button
-              key={act.id}
-              className="btn-plain"
-              disabled={!act.enabled}
-              onClick={() => void runQuickAction(act.id)}
-            >
-              {act.label}
-              {act.badge ? ` (${act.badge})` : ""}
-            </button>
-          ))}
+          {drawer.quick_actions.slice(0, 6).map((act) => {
+            const isPrimary = act.enabled && act.priority === "primary";
+            const sub = act.sub_label ?? act.badge ?? "";
+            return (
+              <button
+                key={act.id}
+                type="button"
+                className={`l2-act-btn pressable ${isPrimary ? "primary" : ""}`}
+                disabled={!act.enabled}
+                onClick={() => void runQuickAction(act.id)}
+              >
+                <span className="l2-act-label">{act.label}</span>
+                {sub && <span className="l2-act-sub tabular">{sub}</span>}
+              </button>
+            );
+          })}
         </div>
+
+        {/* 4. 5-Line Semantic Event Feed (Click to Deep-Link L3) */}
         <div className="l2-events">
-          {drawer.recent_events.slice(0, 5).map((ev, idx) => (
-            <div key={`${ev.ts_ms}-${idx}`} className="l2-event-line">
-              · {ev.text}
-            </div>
-          ))}
+          {drawer.recent_events.slice(0, 5).map((ev, idx) => {
+            const lvl = ev.level === "gold" || ev.level === "sage" || ev.level === "blue" ? ev.level : "muted";
+            return (
+              <button
+                key={`${ev.ts_ms}-${idx}`}
+                type="button"
+                className="l2-ev-link"
+                title="点击直达 L3 对应业务页签"
+                onClick={() => void openL3Console(isEra2 ? "era2" : "era1", ev.target_tab ?? undefined)}
+              >
+                <span className={`l2-ev-dot ${lvl}`} />
+                <span className="l2-ev-text">{ev.text}</span>
+              </button>
+            );
+          })}
         </div>
+
+        {/* 5. Footer */}
         <div className="l2-footer">
-          <span>
-            {isEra2
-              ? `雇工 ${drawer.hud.era2_workforce_allocated ?? 0}/${drawer.hud.era2_workforce_capacity ?? 12} · 匠心 ${drawer.hud.craftsmanship_energy ?? 0}/${drawer.hud.craftsmanship_energy_max ?? 150} · 沙漏 ${drawer.offline_flux_secs}s`
-              : `仓库 ${drawer.hud.warehouse_used}/${drawer.hud.warehouse_capacity} · 沙漏 ${drawer.offline_flux_secs}s`}
-          </span>
           <span className="l2-hint">
             {isEra2
-              ? drawer.hud.era2_highlight_hint ?? "双击浮条打开时代 2 庄园控制台"
+              ? drawer.era2_next_unlock_hint
+                ? `下项：${drawer.era2_next_unlock_hint}`
+                : drawer.hud.era2_highlight_hint ?? "点击动态可直达庄园对应页签"
               : drawer.next_unlock_hint
-                ? `下项解锁: ${drawer.next_unlock_hint}`
-                : "双击浮条打开控制台"}
+                ? `下项：${drawer.next_unlock_hint}`
+                : "全板块已解锁，挂机稳步增值中"}
           </span>
+          <button
+            type="button"
+            className="l2-console-btn"
+            onClick={() => void openL3Console(isEra2 ? "era2" : "era1")}
+          >
+            <span>控制台</span>
+            <ArrowUpRightIcon size={11} />
+          </button>
         </div>
       </div>
     );
@@ -647,363 +761,130 @@ export function App() {
   const filteredTechs =
     techPanel?.techs.filter((t) => techBranch === "all" || t.branch === techBranch) ?? [];
 
+  const isEra2Active = Boolean(drawer.hud.era2_unlocked && eraMode === "era2");
+  const era2UnlockedTabs = era2Overview?.unlocked_tabs ?? drawer.era2_unlocked_tabs ?? ["trusteeship", "livestock", "warehouse"];
+  const era2NavGroups: NavGroupDef[] = [
+    {
+      title: "核心产线",
+      items: [
+        { id: "trusteeship", label: "农田托管", badge: "0占" },
+        { id: "livestock", label: "牧场与百兽血统", badge: drawer.hud.era2_pending_count || "" },
+        { id: "workshops", label: "四系加工坊" },
+        { id: "cellar", label: "地下陈酿酒窖" },
+        { id: "kitchen", label: "灶台料理与套餐" },
+        { id: "crafts", label: "纺织印染与手工艺" },
+        { id: "greenhouse", label: "温室蜂场与内部物流" },
+      ].filter((it) => era2UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "经营与事件",
+      items: [
+        { id: "warehouse", label: "庄园总仓与自由市集", badge: era2Warehouse?.total_items || "" },
+        {
+          id: "commerce",
+          label: "订单沙龙与拍卖",
+          badge: era2Commerce?.salon_ready || era2Commerce?.auction_ready ? "就绪" : "",
+        },
+        { id: "manor", label: "宅院装潢" },
+      ].filter((it) => era2UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "成长与收藏",
+      items: [
+        { id: "e2_tech", label: "工艺科技" },
+        { id: "e2_compendium", label: "线索图鉴" },
+      ].filter((it) => era2UnlockedTabs.includes(it.id)),
+    },
+  ];
+
+  const era1NavGroups: NavGroupDef[] = [
+    {
+      title: "核心产线",
+      items: [
+        { id: "farming", label: "农田与节气", badge: drawer.hud.pending_count || "" },
+        { id: "fishing", label: "溪畔垂钓", badge: drawer.hud.bottle_count ? `瓶 ${drawer.hud.bottle_count}` : "" },
+        { id: "foraging", label: "荒野采集与伴侣" },
+      ].filter((it) => unlockedTabs.includes(it.id)),
+    },
+    {
+      title: "经营与事件",
+      items: [
+        { id: "inventory", label: "背包集市与物价", badge: `${drawer.hud.warehouse_used}/${drawer.hud.warehouse_capacity}` },
+        {
+          id: "tasks",
+          label: "任务旅人与竞猜",
+          badge: drawer.hud.claimable_tasks > 0 ? drawer.hud.claimable_tasks : drawer.hud.has_traveler ? "旅人" : "",
+        },
+        { id: "craft", label: "工具晒茶与生态", badge: `${drawer.hud.insects_discovered}/40` },
+      ].filter((it) => unlockedTabs.includes(it.id)),
+    },
+    {
+      title: "成长与收藏",
+      items: [
+        { id: "wonder", label: "育种嫁接与盆景" },
+        { id: "tech", label: "农学科技" },
+        { id: "compendium", label: "线索图鉴与丰收祭" },
+      ].filter((it) => unlockedTabs.includes(it.id)),
+    },
+  ];
+
   return (
-    <div className="l3-shell">
-      <div className="l3-header">
-        <div>
-          <h2>
-            一亩农田 · 游戏控制台{" "}
-            <HelpTip text="游戏主管理界面（9 大核心页签）：农田与节气、溪畔垂钓、荒野采集与伴侣、背包集市与物价、工具晒茶与生态、任务旅人与竞猜、育种嫁接与盆景、农学科技、线索图鉴与丰收祭。日常挂机只需关注桌面小浮条（L1）和快捷操作栏（L2）。" />
-          </h2>
-          <p className="l3-subtitle">
-            从一亩农田到人类文明 · 桌面轻量挂机端（快捷键 Ctrl+Shift+H 可随时隐藏/呼出浮条）
-          </p>
-        </div>
-        <div className="l3-quick-bar">
-          {drawer.hud.era2_unlocked && (
-            <>
-              <button
-                className={`btn-plain ${eraMode === "era1" ? "btn-primary" : ""}`}
-                onClick={() => setEraMode("era1")}
-              >
-                时代 1：荒野农耕
-              </button>
-              <button
-                className={`btn-plain ${eraMode === "era2" ? "btn-primary" : ""}`}
-                onClick={() => setEraMode("era2")}
-              >
-                时代 2：自给家园
-              </button>
-            </>
-          )}
-          {!(drawer.hud.era2_unlocked && eraMode === "era2") && (
-            <>
-              <button
-                className="btn-plain btn-primary"
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
-                  await refreshDrawer();
-                }}
-              >
-                一键收获 ({drawer.hud.pending_count})
-              </button>
-              <button
-                className="btn-plain"
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "toggle_auto_replant" });
-                  await refreshDrawer();
-                }}
-              >
-                自动补种: {drawer.auto_replant ? "开启" : "暂停"}
-              </button>
-              <button
-                className="btn-plain"
-                onClick={async () => {
-                  await sendGameCommand({ cmd: "activate_focus_overdrive" });
-                  await refreshDrawer();
-                }}
-              >
-                专注过载
-              </button>
-            </>
-          )}
-          <button
-            className="btn-plain"
-            disabled={drawer.offline_flux_secs < 60}
-            onClick={async () => {
-              await sendGameCommand({ cmd: "consume_offline_flux", secs: 300 });
-              await refreshDrawer();
-            }}
-          >
-            沙漏加速 5m ({drawer.offline_flux_secs}s)
-          </button>
-        </div>
-      </div>
+    <div className="hmi-shell">
+      <UnifiedTopBar
+        eraMode={eraMode}
+        onChangeEra={setEraMode}
+        drawer={drawer}
+        era2Overview={era2Overview}
+        festivalCompleted={Boolean(compendiumPanel?.endgame.festival_completed)}
+        themeDim={themeDim}
+        onToggleTheme={() => setThemeDim((v) => !v)}
+        onCommand={async (cmd, ft, evt) => {
+          await execCommand(cmd, ft, evt);
+        }}
+        onJumpTab={(era, tab) => {
+          setEraMode(era);
+          if (era === "era2") {
+            setEra2Tab(tab as Era2Tab);
+          } else {
+            setL3Tab(tab as typeof l3Tab);
+          }
+        }}
+      />
 
-      {!(drawer.hud.era2_unlocked && eraMode === "era2") && (
-      <div className="l3-stats-grid">
-        <div className="stat-card">
-          <div className="stat-label">
-            铜钱储备{" "}
-            <HelpTip text="游戏内核心通用货币，可通过出售仓库作物/渔获、完成日常任务或拆开漂流瓶获得，用于开垦地块、扩容仓库与研发科技。" />
-          </div>
-          <div className="stat-value">{drawer.hud.coin_display}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">
-            当前节气{" "}
-            <HelpTip text="每 240 秒自动推进一个节气，全年 24 节气循环。不同节气会给特定作物或土壤湿度带来加成或特殊售价（如霜降根茎售价 x2）。" />
-          </div>
-          <div className="stat-value">
-            {drawer.hud.season_label} ({drawer.hud.solar_remaining_secs}s)
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">
-            农田综合产速{" "}
-            <HelpTip text="综合产速 = 地块基础产速 × 专注倍率 × 多年生树龄加成 × 通用精通池加成 × 科技修饰符。" />
-          </div>
-          <div className="stat-value">{drawer.hud.rate_display}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">
-            仓库容量 / 估值{" "}
-            <HelpTip text="收获的作物与非漂流瓶渔获会先存入仓库。若仓库已满，超出部分将自动按当前市价折算为铜钱发放，避免挂机损失。" />
-          </div>
-          <div className="stat-value">
-            {drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity} (估{" "}
-            {drawer.hud.warehouse_value_display})
-          </div>
-        </div>
-        <div className="stat-card stat-card-interactive" style={{ position: "relative" }}>
-          <div
-            className="stat-label"
-            onClick={() => setWorkforcePopoverOpen((v) => !v)}
-            style={{ cursor: "pointer" }}
-          >
-            👥 {drawer.hud.workforce_label}{" "}
-            <HelpTip text="同一人力不可同时兼岗（互斥占用）。点击此卡片展开各岗位分布、一键召回或花费铜钱扩建居所（1→12人）；各模块内也可就地调配。" />
-          </div>
-          <div
-            className="stat-value"
-            onClick={() => setWorkforcePopoverOpen((v) => !v)}
-            style={{ cursor: "pointer" }}
-          >
-            {drawer.hud.workforce_allocated}/{drawer.hud.workforce_capacity} · 空闲{" "}
-            {drawer.hud.workforce_idle}{" "}
-            <span className="muted" style={{ fontSize: 11 }}>
-              {workforcePopoverOpen ? "▲" : "▼"}
-            </span>
-          </div>
-          {workforcePopoverOpen && (
-            <div className="workforce-popover">
-              <div className="workforce-pop-head">
-                <strong>
-                  {drawer.workforce.housing_name}（Lv.{drawer.workforce.housing_level}）
-                </strong>
-                <button
-                  className="btn-plain"
-                  onClick={() => setWorkforcePopoverOpen(false)}
-                >
-                  关闭
-                </button>
-              </div>
-              <div className="workforce-pop-list">
-                {drawer.workforce.allocations.map((a) => (
-                  <div key={a.node_id} className="workforce-pop-row">
-                    <span>
-                      {a.label}（{a.allocated}/{a.cap}）
-                    </span>
-                    <span className="workforce-pop-btns">
-                      <button
-                        className="btn-plain"
-                        disabled={a.allocated <= 0}
-                        onClick={async () => {
-                          await sendGameCommand({
-                            cmd: "allocate_workforce",
-                            node_id: a.node_id,
-                            delta: -1,
-                          });
-                          await refreshDrawer();
-                        }}
-                      >
-                        -
-                      </button>
-                      <button
-                        className="btn-plain"
-                        disabled={
-                          drawer.hud.workforce_idle <= 0 || a.allocated >= a.cap
-                        }
-                        onClick={async () => {
-                          await sendGameCommand({
-                            cmd: "allocate_workforce",
-                            node_id: a.node_id,
-                            delta: 1,
-                          });
-                          await refreshDrawer();
-                        }}
-                      >
-                        +
-                      </button>
-                      <button
-                        className="btn-plain"
-                        disabled={
-                          drawer.hud.workforce_idle <= 0 || a.allocated >= a.cap
-                        }
-                        onClick={async () => {
-                          await sendGameCommand({
-                            cmd: "fill_workforce",
-                            node_id: a.node_id,
-                          });
-                          await refreshDrawer();
-                        }}
-                      >
-                        满编
-                      </button>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="workforce-pop-actions">
-                <button
-                  className="btn-plain"
-                  disabled={drawer.hud.workforce_allocated <= 0}
-                  onClick={async () => {
-                    await sendGameCommand({ cmd: "reclaim_idle_workforce" });
-                    await refreshDrawer();
-                  }}
-                >
-                  一键召回
-                </button>
-                <button
-                  className="btn-plain"
-                  onClick={async () => {
-                    await sendGameCommand({ cmd: "toggle_morale_ration" });
-                    await refreshDrawer();
-                  }}
-                >
-                  干劲补给:{" "}
-                  {drawer.workforce.morale_ration_enabled
-                    ? drawer.workforce.morale_active
-                      ? "+25%生效"
-                      : "待供粮茶"
-                    : "关"}
-                </button>
-                {drawer.workforce.next_housing_name && (
-                  <button
-                    className="btn-plain btn-primary"
-                    onClick={async () => {
-                      await sendGameCommand({ cmd: "upgrade_housing" });
-                      await refreshDrawer();
-                    }}
-                  >
-                    扩建 {drawer.workforce.next_housing_name} (
-                    {drawer.workforce.next_housing_cost} 钱)
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">
-            专注与农忙精力{" "}
-            <HelpTip text="持续活跃约 8 分钟可满槽（每分钟 +12%），停手 1 分钟缓冲后每分钟 -15% 衰减；0–29% 为 1.0x，30–69% 为 1.5x，70–100% 为 2.5x。≥80% 每分钟凝结 2 点农忙精力，用于过载、工具免费洗练(10)、全套附魔(15)与育种催化(30)。" />
-          </div>
-          <div className="stat-value">
-            {drawer.hud.focus_pct}% · {drawer.hud.focus_tier_label}
-          </div>
-          <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
-            农忙精力 {drawer.hud.workflow_energy}/{drawer.hud.workflow_energy_max}
-            {drawer.hud.overdrive_secs > 0 ? ` · 狂风 ${drawer.hud.overdrive_secs}s` : ""}
-            {drawer.tool_enchant_secs > 0 ? ` · 附魔 ${Math.ceil(drawer.tool_enchant_secs / 60)}m` : ""}
-          </div>
-          <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-            <button
-              className="btn-plain"
-              disabled={drawer.hud.workflow_energy < 15}
-              onClick={async () => {
-                await sendGameCommand({ cmd: "focus_enchant_tools" });
-                await refreshDrawer();
-              }}
-            >
-              磨刀附魔(15)
-            </button>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">
-            离线时间沙漏{" "}
-            <HelpTip text="离线期间除了补算离线收益，还会按离线时长的 25% 积攒时间沙漏（上限 16 小时）。可在上线后随时消耗沙漏加速推进。" />
-          </div>
-          <div className="stat-value">{drawer.offline_flux_secs}s</div>
-        </div>
-      </div>
-      )}
+      <div className="hmi-body">
+        <SidebarNav
+          groups={isEra2Active ? era2NavGroups : era1NavGroups}
+          activeTab={isEra2Active ? era2Tab : activeTab}
+          onSelectTab={(tabId) => {
+            if (isEra2Active) {
+              setEra2Tab(tabId as Era2Tab);
+            } else {
+              setL3Tab(tabId as typeof l3Tab);
+            }
+          }}
+          nextUnlockHint={
+            isEra2Active
+              ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
+              : drawer.next_unlock_hint
+          }
+          captureExcluded={captureExcluded}
+          onToggleCaptureExcluded={(next) => {
+            setCaptureExcludedState(next);
+            void setCaptureExcluded(next);
+            showToast(next ? "已开启防截屏/投屏隐形" : "已关闭防截屏隐形");
+          }}
+          themeDim={themeDim}
+          onToggleTheme={setThemeDim}
+          sensorMode={sensor}
+          onChangeSensorMode={(next) => {
+            setSensor(next);
+            void setSensorMode(next);
+            showToast("已更新专注采集模式");
+          }}
+        />
 
-      <div className="l3-tabs" style={{ display: drawer.hud.era2_unlocked && eraMode === "era2" ? "none" : undefined }}>
-        {unlockedTabs.includes("farming") && (
-          <button
-            className={`btn-tab ${activeTab === "farming" ? "active" : ""}`}
-            onClick={() => setL3Tab("farming")}
-          >
-            农田与节气
-          </button>
-        )}
-        {unlockedTabs.includes("fishing") && (
-          <button
-            className={`btn-tab ${activeTab === "fishing" ? "active" : ""}`}
-            onClick={() => setL3Tab("fishing")}
-          >
-            溪畔垂钓
-          </button>
-        )}
-        {unlockedTabs.includes("foraging") && (
-          <button
-            className={`btn-tab ${activeTab === "foraging" ? "active" : ""}`}
-            onClick={() => setL3Tab("foraging")}
-          >
-            荒野采集与伴侣
-          </button>
-        )}
-        {unlockedTabs.includes("inventory") && (
-          <button
-            className={`btn-tab ${activeTab === "inventory" ? "active" : ""}`}
-            onClick={() => setL3Tab("inventory")}
-          >
-            背包集市与物价 ({drawer.hud.warehouse_used}/{drawer.hud.warehouse_capacity})
-          </button>
-        )}
-        {unlockedTabs.includes("craft") && (
-          <button
-            className={`btn-tab ${activeTab === "craft" ? "active" : ""}`}
-            onClick={() => setL3Tab("craft")}
-          >
-            工具晒茶与生态 ({drawer.hud.insects_discovered}/40)
-          </button>
-        )}
-        {unlockedTabs.includes("tasks") && (
-          <button
-            className={`btn-tab ${activeTab === "tasks" ? "active" : ""}`}
-            onClick={() => setL3Tab("tasks")}
-          >
-            任务旅人与竞猜
-            {drawer.hud.claimable_tasks > 0 ? ` (${drawer.hud.claimable_tasks})` : ""}
-            {drawer.hud.has_traveler ? " (!)" : ""}
-          </button>
-        )}
-        {unlockedTabs.includes("wonder") && (
-          <button
-            className={`btn-tab ${activeTab === "wonder" ? "active" : ""}`}
-            onClick={() => setL3Tab("wonder")}
-          >
-            育种嫁接与盆景
-          </button>
-        )}
-        {unlockedTabs.includes("tech") && (
-          <button
-            className={`btn-tab ${activeTab === "tech" ? "active" : ""}`}
-            onClick={() => setL3Tab("tech")}
-          >
-            农学科技
-          </button>
-        )}
-        {unlockedTabs.includes("compendium") && (
-          <button
-            className={`btn-tab ${activeTab === "compendium" ? "active" : ""}`}
-            onClick={() => setL3Tab("compendium")}
-          >
-            线索图鉴与丰收祭
-          </button>
-        )}
-        {drawer.next_unlock_hint && (
-          <span className="muted" style={{ fontSize: 11, alignSelf: "center", marginLeft: 6 }}>
-            🔒 下项解锁：{drawer.next_unlock_hint}
-          </span>
-        )}
-      </div>
-
-      {drawer.hud.era2_unlocked && eraMode === "era2" ? (
+        <main className="hmi-workspace">
+      {isEra2Active ? (
         <Era2Console
           activeTab={era2Tab}
           onTabChange={setEra2Tab}
@@ -1015,15 +896,12 @@ export function App() {
           kitchen={era2Kitchen}
           crafts={era2Crafts}
           greenhouse={era2Greenhouse}
+          warehouse={era2Warehouse}
           commerce={era2Commerce}
           manor={era2Manor}
           techPanel={era2Tech}
           compendiumPanel={era2Compendium}
-          onCommand={async (cmd) => {
-            const res = await sendGameCommand(cmd);
-            await refreshDrawer();
-            return res;
-          }}
+          onCommand={execCommand}
         />
       ) : (
         <>
@@ -2648,63 +2526,9 @@ export function App() {
       )}
         </>
       )}
-
-      <table className="l3-table">
-        <thead>
-          <tr>
-            <th>
-              最近游戏动态（最新 5 条）{" "}
-              <HelpTip text="实时记录收获、仓库出售、新图鉴解锁、科技研发与离线结算事件。" />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {drawer.recent_events.slice(0, 5).map((ev, idx) => (
-            <tr key={`${ev.ts_ms}-${idx}`}>
-              <td>{ev.text}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <details className="l3-settings">
-        <summary>
-          系统设置{" "}
-          <HelpTip text="管理专注能量采集方式与防截屏隐私保护。进度每 60 秒自动原子保存至程序同目录 saves 文件夹，无需手动存档或读档。" />
-        </summary>
-        <div className="l3-toolbar">
-          <label>
-            专注采集模式{" "}
-            <HelpTip text="默认为 Windows GetLastInputInfo 零钩子活跃度轮询（不拦截键盘按键）；也可切换为纯时间挂机或番茄钟稳态充能。" />
-            ：
-            <select
-              value={sensor}
-              onChange={async (e) => {
-                const next = e.target.value as FocusSensorMode;
-                setSensor(next);
-                await setSensorMode(next);
-              }}
-            >
-              <option value="activity_poll">键鼠活跃度轮询（零钩子）</option>
-              <option value="pure_time">纯时间挂机（禁用输入检测）</option>
-              <option value="pomodoro">番茄钟稳态充能</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={captureExcluded}
-              onChange={(e) => {
-                const next = e.target.checked;
-                setCaptureExcludedState(next);
-                void setCaptureExcluded(next);
-              }}
-            />{" "}
-            防截屏/投屏隐身{" "}
-            <HelpTip text="开启后桌面浮条（L1）与快捷栏（L2）不会出现在会议共享屏幕或系统截图中。" />
-          </label>
-        </div>
-      </details>
+        </main>
+      </div>
+      <GlobalToast toast={toast} />
     </div>
   );
 }

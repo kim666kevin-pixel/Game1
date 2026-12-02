@@ -32,8 +32,8 @@ use crate::bignum::{softcap, BigNumber};
 use crate::bonsai::{advance_bonsai, nurture_bonsai, BonsaiPanelDto, BonsaiState, MAX_BONSAI_STAGE};
 use crate::capability::{CapabilityContext, CapabilityGate};
 use crate::command::{
-    CommandResult, DrawerQuickDto, EventLogItem, GameCommand, HudSummaryDto, OfflineReportDto,
-    QuickActionItemDto,
+    CommandResult, DrawerQuickDto, Era2WarehouseItemDto, Era2WarehousePanelDto, EventLogItem,
+    GameCommand, HudSummaryDto, OfflineReportDto, QuickActionItemDto,
 };
 use crate::companions::{
     advance_companions, companion_feed_cost, default_companions, CompanionDef, CompanionViewDto,
@@ -108,9 +108,9 @@ use crate::era2::workshops::{
     WorkshopsPanelDto, MAX_QUEUES_PER_WORKSHOP,
 };
 use crate::era2::{
-    era2_dorm_tiers, era2_workforce_nodes, market_saturation_multiplier, nobility_title_for_rep,
-    Era2OverviewPanelDto, Era2State, ERA2_OVERDRIVE_DURATION_SECS, ERA2_STARTING_SILVER_CAP,
-    MAX_CRAFTSMANSHIP_ENERGY,
+    era2_dorm_tiers, era2_workforce_nodes, market_saturation_multiplier, nobility_level_for_rep,
+    nobility_title_for_rep, Era2OverviewPanelDto, Era2State, ERA2_OVERDRIVE_DURATION_SECS,
+    ERA2_STARTING_SILVER_CAP, MAX_CRAFTSMANSHIP_ENERGY,
 };
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
@@ -143,8 +143,8 @@ use crate::inventory::{
 };
 use crate::modifier::StatCache;
 use crate::progression::{
-    default_inspirations, default_milestones, default_techs, inspiration_multiplier, roll_task,
-    tech_to_modifier, ActiveTaskState, InspirationDef, InspirationViewDto, MasteryState,
+    default_inspirations, default_milestones, default_techs, inspiration_multiplier, mastery_level,
+    roll_task, tech_to_modifier, ActiveTaskState, InspirationDef, InspirationViewDto, MasteryState,
     MilestoneDef, MilestoneMetric, MilestoneViewDto, MiniTaskKind, ProgressionPanelDto,
     TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
 };
@@ -268,6 +268,7 @@ pub struct GameEngine {
     compendium_state: CompendiumState,
     farm_auto_harvest_accum_secs: f64,
     era2: Era2State,
+    lifetime_coins_earned: f64,
 }
 
 impl GameEngine {
@@ -288,6 +289,8 @@ impl GameEngine {
             ts_ms: snap.last_tick_ms,
             text: "农田引擎就绪，开始挂机演算".to_string(),
             fx_event: None,
+            level: Some("blue".to_string()),
+            target_tab: Some("farming".to_string()),
         });
         let plots = if snap.plots.is_empty() {
             starter_plots()
@@ -326,6 +329,13 @@ impl GameEngine {
         let mut era2 = snap.era2;
         era2.workforce.enforce_invariant();
 
+        let coin_f64 = snap
+            .resources
+            .get("coin")
+            .copied()
+            .unwrap_or_else(BigNumber::zero)
+            .to_f64_clamped();
+        let lifetime_coins_earned = snap.lifetime_coins_earned.max(coin_f64);
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -395,6 +405,7 @@ impl GameEngine {
             compendium_state: snap.compendium_state,
             farm_auto_harvest_accum_secs: 0.0,
             era2,
+            lifetime_coins_earned,
         })
     }
 
@@ -446,6 +457,7 @@ impl GameEngine {
             last_solar_index: self.last_solar_index,
             compendium_state: self.compendium_state.clone(),
             era2: self.era2.clone(),
+            lifetime_coins_earned: self.lifetime_coins_earned,
         }
     }
 
@@ -829,7 +841,24 @@ impl GameEngine {
         }
     }
 
+    fn coin_f64(&self) -> f64 {
+        self.resources
+            .get("coin")
+            .copied()
+            .unwrap_or_else(BigNumber::zero)
+            .to_f64_clamped()
+    }
+
     fn step(&mut self, dt_secs: f64) {
+        let before = self.coin_f64();
+        self.step_inner(dt_secs);
+        let after = self.coin_f64();
+        if after > before {
+            self.lifetime_coins_earned += after - before;
+        }
+    }
+
+    fn step_inner(&mut self, dt_secs: f64) {
         self.world_time_secs += dt_secs;
         let term = current_solar_term(self.world_time_secs, &self.solar_terms).clone();
         if term.index != self.last_solar_index {
@@ -1605,10 +1634,79 @@ impl GameEngine {
         if self.events.len() >= MAX_EVENT_LOG_LEN {
             self.events.pop_back();
         }
+        let level = match fx_event {
+            Some("fx_unlock") | Some("fx_bottle") | Some("fx_rare") | Some("fx_auction")
+            | Some("fx_breeding") => "gold",
+            Some("fx_harvest") | Some("fx_sell") | Some("fx_task") | Some("fx_forage")
+            | Some("fx_fish") => "sage",
+            Some("fx_weather") | Some("fx_guess") | Some("fx_tech") | Some("fx_tea") => "blue",
+            _ => {
+                if text.contains("传世")
+                    || text.contains("异色")
+                    || text.contains("纯血")
+                    || text.contains("解锁")
+                    || text.contains("拍卖")
+                    || text.contains("沙龙")
+                    || text.contains("博览会")
+                {
+                    "gold"
+                } else if text.contains("售出")
+                    || text.contains("收获")
+                    || text.contains("出窖")
+                    || text.contains("任务")
+                {
+                    "sage"
+                } else if text.contains("节气") || text.contains("自动") || text.contains("离线") {
+                    "blue"
+                } else {
+                    "muted"
+                }
+            }
+        };
+        let target_tab = if text.contains("酒窖") || text.contains("陈酿") || text.contains("出窖")
+        {
+            "cellar"
+        } else if text.contains("拍卖") || text.contains("沙龙") || text.contains("订单") {
+            "commerce"
+        } else if text.contains("牧场") || text.contains("血统") || text.contains("幼崽") {
+            "livestock"
+        } else if text.contains("加工") || text.contains("石磨") || text.contains("榨油") {
+            "workshops"
+        } else if text.contains("料理") || text.contains("灶台") {
+            "kitchen"
+        } else if text.contains("工艺") || text.contains("铭刻") {
+            "crafts"
+        } else if text.contains("温室") || text.contains("香氛") || text.contains("蜂") {
+            "greenhouse"
+        } else if text.contains("宅院") || text.contains("家具") {
+            "manor"
+        } else if text.contains("总仓") || text.contains("溢出品") {
+            "warehouse"
+        } else if text.contains("垂钓") || text.contains("漂流瓶") || text.contains("钓") {
+            "fishing"
+        } else if text.contains("采集") || text.contains("伴侣") {
+            "foraging"
+        } else if text.contains("任务") || text.contains("旅人") || text.contains("竞猜") {
+            "tasks"
+        } else if text.contains("图鉴") || text.contains("线索") {
+            "compendium"
+        } else if text.contains("科技") {
+            "tech"
+        } else if text.contains("集市") || text.contains("售出") || text.contains("仓库") {
+            if self.era2.unlocked && !text.contains("铜钱") {
+                "warehouse"
+            } else {
+                "inventory"
+            }
+        } else {
+            "farming"
+        };
         self.events.push_front(EventLogItem {
             ts_ms: self.last_tick_ms,
             text,
             fx_event: fx_event.map(ToString::to_string),
+            level: Some(level.to_string()),
+            target_tab: Some(target_tab.to_string()),
         });
     }
 
@@ -1841,6 +1939,16 @@ impl GameEngine {
     }
 
     pub fn apply_command(&mut self, cmd: GameCommand) -> CommandResult {
+        let before = self.coin_f64();
+        let res = self.apply_command_inner(cmd);
+        let after = self.coin_f64();
+        if after > before {
+            self.lifetime_coins_earned += after - before;
+        }
+        res
+    }
+
+    fn apply_command_inner(&mut self, cmd: GameCommand) -> CommandResult {
         let mut ok = true;
         let message = match cmd {
             GameCommand::HarvestAll { node_group } => {
@@ -3539,7 +3647,10 @@ impl GameEngine {
                         .to_f64_clamped();
                     let converted = (copper / 1000.0).min(ERA2_STARTING_SILVER_CAP).max(100.0);
                     self.era2.unlocked = true;
-                    self.era2.add_silver(converted);
+                    // 启动银币不计入时代 2 新增累计赚取银币（total_silver_earned），避免污染后续板块解锁门槛
+                    self.era2.silver_coins = BigNumber::from_f64(
+                        self.era2.silver_coins.to_f64_clamped() + converted,
+                    );
                     let released = self.workforce.total_capacity.clamp(4, 12);
                     self.era2.workforce.total_capacity = released;
                     self.era2.workforce.enforce_invariant();
@@ -3756,6 +3867,62 @@ impl GameEngine {
                     format!("未找到牧舍 #{barn_id}")
                 }
             }
+            GameCommand::HarvestAllBarns => {
+                let mut total_qty = 0_u64;
+                let mut barns_cnt = 0_u32;
+                let trial_pure = self
+                    .era2
+                    .progression
+                    .completed_trials
+                    .iter()
+                    .any(|t| t == "trial_pureblood");
+                for barn in &mut self.era2.livestock.barns {
+                    if barn.ready_count == 0 {
+                        continue;
+                    }
+                    if let Some(sp) = find_species(&barn.species_id) {
+                        let pure_mult = if self
+                            .era2
+                            .livestock
+                            .pureblood_certified
+                            .contains(&barn.species_id)
+                        {
+                            2
+                        } else {
+                            1
+                        };
+                        let trial_mult = if trial_pure { 1.3 } else { 1.0 };
+                        let qty = ((barn.ready_count.saturating_mul(sp.base_yield) * pure_mult)
+                            as f64
+                            * trial_mult)
+                            .round() as u64;
+                        barn.ready_count = 0;
+                        *self.era2.goods.entry(sp.product_id).or_insert(0) += qty.max(1);
+                        self.era2.livestock.total_animal_harvests += 1;
+                        let cur_xp = self
+                            .era2
+                            .livestock
+                            .species_mastery
+                            .get(&barn.species_id)
+                            .copied()
+                            .unwrap_or(0);
+                        self.era2
+                            .livestock
+                            .species_mastery
+                            .insert(barn.species_id.clone(), (cur_xp + 1).min(99));
+                        total_qty += qty.max(1);
+                        barns_cnt += 1;
+                    }
+                }
+                if barns_cnt == 0 {
+                    ok = false;
+                    "暂无可收获的牧舍产出".to_string()
+                } else {
+                    let msg = format!("一键收牧 {barns_cnt} 座牧舍，获得 {total_qty} 件牧场物产");
+                    self.push_event(msg.clone(), Some("fx_harvest"));
+                    msg
+                }
+            }
             GameCommand::SellEra2Good { good_id, amount } => {
                 let owned = self.era2.goods.get(&good_id).copied().unwrap_or(0);
                 let qty = amount.min(owned);
@@ -3925,6 +4092,9 @@ impl GameEngine {
                 if self.era2.livestock.master_aniu_unlocked {
                     ok = false;
                     "大师【牧童阿牛】已驻扎牧场".to_string()
+                } else if self.era2.livestock.barns.len() < 2 {
+                    ok = false;
+                    format!("聘请【牧童阿牛】需拥有牧舍 ≥ 2 座（当前 {}/2）", self.era2.livestock.barns.len())
                 } else if self.era2.spend_silver(MASTER_ANIU_UNLOCK_COST as f64) {
                     self.era2.livestock.master_aniu_unlocked = true;
                     self.era2.livestock.master_aniu_enabled = true;
@@ -4297,6 +4467,9 @@ impl GameEngine {
                 if self.era2.cellar.master_brewer_unlocked {
                     ok = false;
                     "大师【老酿酒师】已驻扎酒窖".to_string()
+                } else if self.era2.cellar.total_uncorked < 5 {
+                    ok = false;
+                    format!("聘请【老酿酒师】需累计出窖 ≥ 5 桶（当前 {}/5）", self.era2.cellar.total_uncorked)
                 } else if self.era2.spend_silver(MASTER_BREWER_UNLOCK_COST as f64) {
                     self.era2.cellar.master_brewer_unlocked = true;
                     self.era2.cellar.master_brewer_enabled = true;
@@ -4375,6 +4548,9 @@ impl GameEngine {
                 if self.era2.kitchen.master_chef_unlocked {
                     ok = false;
                     "大师【灶台大厨】已驻扎厨房".to_string()
+                } else if self.era2.kitchen.total_cooked < 15 {
+                    ok = false;
+                    format!("聘请【灶台大厨】需累计烹饪 ≥ 15 道（当前 {}/15）", self.era2.kitchen.total_cooked)
                 } else if self.era2.spend_silver(MASTER_CHEF_UNLOCK_COST as f64) {
                     self.era2.kitchen.master_chef_unlocked = true;
                     self.era2.kitchen.master_chef_enabled = true;
@@ -4557,6 +4733,9 @@ impl GameEngine {
                 if self.era2.crafts.master_embroiderer_unlocked {
                     ok = false;
                     "大师【巧手绣娘】已驻扎工坊".to_string()
+                } else if self.era2.crafts.total_crafted < 12 {
+                    ok = false;
+                    format!("聘请【巧手绣娘】需制作工艺品 ≥ 12 件（当前 {}/12）", self.era2.crafts.total_crafted)
                 } else if self.era2.spend_silver(MASTER_EMBROIDERER_UNLOCK_COST as f64) {
                     self.era2.crafts.master_embroiderer_unlocked = true;
                     self.era2.crafts.master_embroiderer_enabled = true;
@@ -4694,7 +4873,20 @@ impl GameEngine {
             }
             GameCommand::UpgradeColdStorage => {
                 let next_tier = self.era2.greenhouse.cold_storage_tier + 1;
-                if let Some(t) = cold_storage_tiers().into_iter().find(|t| t.tier == next_tier) {
+                let nob_lv = nobility_level_for_rep(self.era2.reputation);
+                let tech_cnt = self.era2.progression.unlocked_techs.len();
+                let gh_unlocked = self
+                    .era2
+                    .unlocked_tabs_with_compendium(self.era2_compendium_counts().0)
+                    .iter()
+                    .any(|t| t == "greenhouse");
+                if next_tier == 2 && !gh_unlocked && !self.era2.greenhouse.zones.iter().any(|z| z.unlocked) {
+                    ok = false;
+                    "升级【恒温冰窖】需先解锁「温室蜂场与内部物流」".to_string()
+                } else if next_tier == 3 && (nob_lv < 6 || tech_cnt < 50) {
+                    ok = false;
+                    format!("升级【真空珍品库】需爵位 ≥ 6 级（当前 {nob_lv}）且时代 2 科技 ≥ 50 项（当前 {tech_cnt}）")
+                } else if let Some(t) = cold_storage_tiers().into_iter().find(|t| t.tier == next_tier) {
                     if self.era2.spend_silver(t.silver_cost as f64) {
                         self.era2.greenhouse.cold_storage_tier = t.tier;
                         let msg = format!(
@@ -4826,9 +5018,13 @@ impl GameEngine {
                 }
             }
             GameCommand::UnlockMasterFlorist => {
+                let unlocked_zones = self.era2.greenhouse.zones.iter().filter(|z| z.unlocked).count();
                 if self.era2.greenhouse.master_florist_unlocked {
                     ok = false;
                     "大师【温室花匠】已驻扎温室".to_string()
+                } else if unlocked_zones < 2 {
+                    ok = false;
+                    format!("聘请【温室花匠】需解锁温室分区 ≥ 2 个（当前 {unlocked_zones}/2）")
                 } else if self.era2.spend_silver(MASTER_FLORIST_UNLOCK_COST as f64) {
                     self.era2.greenhouse.master_florist_unlocked = true;
                     self.era2.greenhouse.master_florist_enabled = true;
@@ -4973,42 +5169,59 @@ impl GameEngine {
                 }
             }
             GameCommand::StartTastingSalon => {
-                match run_tasting_salon(
-                    &mut self.era2.commerce,
-                    &mut self.era2.reputation,
-                    &mut self.rng,
-                ) {
-                    Ok((sv, msg)) => {
-                        self.era2.add_silver(sv);
-                        self.push_event(msg.clone(), Some("fx_era2"));
-                        msg
-                    }
-                    Err(err) => {
-                        ok = false;
-                        err
+                if self.era2.commerce.salons_completed == 0
+                    && (self.era2.commerce.total_orders_completed < 6 || self.era2.reputation < 40)
+                {
+                    ok = false;
+                    format!(
+                        "开启品鉴沙龙需完成日常订单 ≥ 6 单（当前 {}/6）且口碑 ≥ 40（当前 {}）",
+                        self.era2.commerce.total_orders_completed, self.era2.reputation
+                    )
+                } else {
+                    match run_tasting_salon(
+                        &mut self.era2.commerce,
+                        &mut self.era2.reputation,
+                        &mut self.rng,
+                    ) {
+                        Ok((sv, msg)) => {
+                            self.era2.add_silver(sv);
+                            self.push_event(msg.clone(), Some("fx_era2"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
                     }
                 }
             }
             GameCommand::StartPrivateAuction => {
-                let style_05_mult = if self.era2.manor.has_style_set("style_05") {
-                    1.12
+                if self.era2.commerce.auctions_completed == 0
+                    && self.era2.commerce.total_noble_orders_completed < 1
+                {
+                    ok = false;
+                    "开启私密拍卖需先交付至少 1 套贵族定制大单".to_string()
                 } else {
-                    1.0
-                };
-                match run_private_auction_with_mult(
-                    &mut self.era2.commerce,
-                    &mut self.era2.reputation,
-                    &mut self.rng,
-                    style_05_mult,
-                ) {
-                    Ok((sv, msg)) => {
-                        self.era2.add_silver(sv);
-                        self.push_event(msg.clone(), Some("fx_era2"));
-                        msg
-                    }
-                    Err(err) => {
-                        ok = false;
-                        err
+                    let style_05_mult = if self.era2.manor.has_style_set("style_05") {
+                        1.12
+                    } else {
+                        1.0
+                    };
+                    match run_private_auction_with_mult(
+                        &mut self.era2.commerce,
+                        &mut self.era2.reputation,
+                        &mut self.rng,
+                        style_05_mult,
+                    ) {
+                        Ok((sv, msg)) => {
+                            self.era2.add_silver(sv);
+                            self.push_event(msg.clone(), Some("fx_era2"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
                     }
                 }
             }
@@ -5016,6 +5229,12 @@ impl GameEngine {
                 if self.era2.commerce.master_accountant_unlocked {
                     ok = false;
                     "大师【账房先生】已驻扎账房".to_string()
+                } else if self.era2.commerce.total_noble_orders_completed < 5 {
+                    ok = false;
+                    format!(
+                        "聘请【账房先生】需交付贵族大单 ≥ 5 套（当前 {}/5）",
+                        self.era2.commerce.total_noble_orders_completed
+                    )
                 } else if self.era2.spend_silver(MASTER_ACCOUNTANT_UNLOCK_COST as f64) {
                     self.era2.commerce.master_accountant_unlocked = true;
                     self.era2.commerce.master_accountant_enabled = true;
@@ -5267,6 +5486,129 @@ impl GameEngine {
                     format!("博览会筹备需 {} 银币", EXPO_SILVER_COST)
                 }
             }
+            GameCommand::SetEra2WarehouseAutoLock { enabled } => {
+                self.era2.warehouse_auto_lock = enabled;
+                if enabled {
+                    "已开启：自动锁留订单与队列所需原料".to_string()
+                } else {
+                    "已关闭：允许出售全部非滞销库存".to_string()
+                }
+            }
+            GameCommand::SellAllEra2Overflow => {
+                let panel = self.era2_warehouse_panel();
+                let mut total_silver = 0.0;
+                let mut total_qty = 0_u64;
+                let cold_mult = self.era2.greenhouse.cold_storage_price_multiplier();
+                let has_aura_09 = self.era2.greenhouse.has_aura("aura_09");
+                for item in &panel.items {
+                    if item.quantity == 0
+                        || item.locked_for_orders
+                        || item.saturation_pct <= 50
+                        || item.sell_kind == "craft_engraved"
+                        || item.sell_kind == "readonly_pool"
+                    {
+                        continue;
+                    }
+                    match item.sell_kind.as_str() {
+                        "era2_good" => {
+                            if let Some(q) = self.era2.goods.get_mut(&item.item_id) {
+                                let qty = *q;
+                                if qty > 0 {
+                                    let is_dairy = item.item_id.starts_with("ws_dairy_")
+                                        || matches!(
+                                            item.item_id.as_str(),
+                                            "fresh_milk" | "goat_milk" | "rich_milk" | "buffalo_milk"
+                                        );
+                                    let aura_09_mult =
+                                        if is_dairy && has_aura_09 { 1.25 } else { 1.0 };
+                                    let cold_factor = if item.cold_chain_applied {
+                                        cold_mult
+                                    } else {
+                                        1.0
+                                    };
+                                    let sat = item.saturation_pct as f64 / 100.0;
+                                    total_silver += (qty as f64)
+                                        * (item.unit_silver_price as f64)
+                                        * sat
+                                        * aura_09_mult
+                                        * cold_factor;
+                                    total_qty += qty;
+                                    *q = 0;
+                                    let cur_sold = self
+                                        .era2
+                                        .market_sales_count
+                                        .entry(item.item_id.clone())
+                                        .or_insert(0);
+                                    *cur_sold =
+                                        cur_sold.saturating_add(qty.min(u32::MAX as u64) as u32);
+                                }
+                            }
+                        }
+                        "craft_normal" => {
+                            if let Some(q) = self.era2.crafts.craft_stock.get_mut(&item.item_id) {
+                                let qty = *q;
+                                if qty > 0 {
+                                    total_silver +=
+                                        (qty as f64) * (item.unit_silver_price as f64);
+                                    total_qty += qty;
+                                    *q = 0;
+                                }
+                            }
+                        }
+                        "greenhouse_crop" => {
+                            if let Some(q) =
+                                self.era2.greenhouse.greenhouse_stock.get_mut(&item.item_id)
+                            {
+                                let qty = *q;
+                                if qty > 0 {
+                                    total_silver +=
+                                        (qty as f64) * (item.unit_silver_price as f64) * cold_mult;
+                                    total_qty += qty;
+                                    *q = 0;
+                                }
+                            }
+                        }
+                        "greenhouse_apiary" => {
+                            if let Some(q) =
+                                self.era2.greenhouse.apiary_stock.get_mut(&item.item_id)
+                            {
+                                let qty = *q;
+                                if qty > 0 {
+                                    total_silver +=
+                                        (qty as f64) * (item.unit_silver_price as f64) * cold_mult;
+                                    total_qty += qty;
+                                    *q = 0;
+                                }
+                            }
+                        }
+                        "greenhouse_fragrance" => {
+                            if let Some(q) =
+                                self.era2.greenhouse.fragrance_stock.get_mut(&item.item_id)
+                            {
+                                let qty = *q;
+                                if qty > 0 {
+                                    total_silver +=
+                                        (qty as f64) * (item.unit_silver_price as f64) * cold_mult;
+                                    total_qty += qty;
+                                    *q = 0;
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if total_qty == 0 {
+                    ok = false;
+                    "暂无可出售的非滞销溢出品（已自动跳过滞销品与锁留原料）".to_string()
+                } else {
+                    self.era2.add_silver(total_silver);
+                    let msg = format!(
+                        "庄园总仓一键售出 {total_qty} 件溢出品，结算 +{total_silver:.0} 银币"
+                    );
+                    self.push_event(msg.clone(), Some("fx_sell"));
+                    msg
+                }
+            }
         };
         self.check_inspirations();
         CommandResult {
@@ -5418,13 +5760,17 @@ impl GameEngine {
                 id: "harvest_all".to_string(),
                 label: "一键收获".to_string(),
                 badge: (hud.pending_count > 0).then(|| hud.pending_count.to_string()),
-                enabled: true,
+                enabled: hud.pending_count > 0,
+                priority: Some(if hud.pending_count > 0 { "primary" } else { "normal" }.to_string()),
+                sub_label: Some(format!("{} 轮待收", hud.pending_count)),
             },
             QuickActionItemDto {
                 id: "irrigate_all".to_string(),
                 label: "一键灌溉".to_string(),
                 badge: None,
                 enabled: true,
+                priority: Some("normal".to_string()),
+                sub_label: Some("免费免人".to_string()),
             },
             QuickActionItemDto {
                 id: "sell_warehouse".to_string(),
@@ -5432,6 +5778,8 @@ impl GameEngine {
                 badge: (sellable_count > 0)
                     .then(|| BigNumber::from_f64(wh_val).format_short()),
                 enabled: sellable_count > 0,
+                priority: Some(if sellable_count >= 100 { "primary" } else { "normal" }.to_string()),
+                sub_label: Some(format!("{sellable_count} 件")),
             },
         ];
 
@@ -5447,6 +5795,8 @@ impl GameEngine {
                 label: "领取任务".to_string(),
                 badge: (hud.claimable_tasks > 0).then(|| hud.claimable_tasks.to_string()),
                 enabled: hud.claimable_tasks > 0,
+                priority: Some(if hud.claimable_tasks > 0 { "primary" } else { "normal" }.to_string()),
+                sub_label: Some(format!("{} 个可领", hud.claimable_tasks)),
             });
         } else if next_unlock_hint.is_none() {
             next_unlock_hint = Some("完成首次收获解锁「领取任务」".to_string());
@@ -5459,6 +5809,8 @@ impl GameEngine {
                 badge: (self.fishing.bottle_count > 0)
                     .then(|| self.fishing.bottle_count.to_string()),
                 enabled: self.fishing.bottle_count > 0,
+                priority: Some(if self.fishing.bottle_count > 0 { "primary" } else { "normal" }.to_string()),
+                sub_label: Some(format!("{} 只可拆", self.fishing.bottle_count)),
             });
         } else if next_unlock_hint.is_none() {
             next_unlock_hint = Some("钓到首条渔获解锁「拆漂流瓶」".to_string());
@@ -5469,18 +5821,23 @@ impl GameEngine {
                 id: "focus_overdrive".to_string(),
                 label: "专注过载".to_string(),
                 badge: Some(format!("{}%", hud.focus_pct)),
-                enabled: self.focus_energy < 99.0,
+                enabled: self.workflow_energy >= 20.0,
+                priority: Some("normal".to_string()),
+                sub_label: Some("-20 精力".to_string()),
             });
         } else if next_unlock_hint.is_none() {
             next_unlock_hint = Some("专注达 20% 或开垦第 4 块地解锁「专注过载」".to_string());
         }
 
         if self.offline_flux_secs >= 60.0 {
+            let mins = (self.offline_flux_secs / 60.0).floor() as u64;
             quick_actions.push(QuickActionItemDto {
                 id: "consume_flux".to_string(),
                 label: "沙漏加速".to_string(),
-                badge: Some(format!("{}m", (self.offline_flux_secs / 60.0).floor() as u64)),
+                badge: Some(format!("{mins}m")),
                 enabled: true,
+                priority: Some("normal".to_string()),
+                sub_label: Some(format!("推进 5m ({mins}m)")),
             });
         } else if next_unlock_hint.is_none() {
             next_unlock_hint = Some("离线积攒满 60s 沙漏解锁「沙漏加速」".to_string());
@@ -5495,8 +5852,10 @@ impl GameEngine {
             quick_actions.push(QuickActionItemDto {
                 id: "brew_tea".to_string(),
                 label: "泡茶".to_string(),
-                badge: tea_badge,
+                badge: tea_badge.clone(),
                 enabled: true,
+                priority: Some("normal".to_string()),
+                sub_label: tea_badge,
             });
         }
 
@@ -5506,6 +5865,8 @@ impl GameEngine {
                 label: "接待旅人".to_string(),
                 badge: Some(tr.name.clone()),
                 enabled: true,
+                priority: Some("primary".to_string()),
+                sub_label: Some(tr.name.clone()),
             });
         }
 
@@ -5515,11 +5876,24 @@ impl GameEngine {
                 label: "气象竞猜".to_string(),
                 badge: Some(self.events_state.guess.hint_weather.name().to_string()),
                 enabled: true,
+                priority: Some("normal".to_string()),
+                sub_label: Some(self.events_state.guess.hint_weather.name().to_string()),
             });
         }
 
+        let e2_comp_cnt = self.era2_compendium_counts().0;
+        let e2_tabs = self.era2.unlocked_tabs_with_compendium(e2_comp_cnt);
+        let e2_next_hint = self.era2.next_unlock_hint(e2_comp_cnt);
+
         if self.era2.unlocked {
-            let e2_goods: u64 = self.era2.goods.values().sum();
+            let wh_panel = self.era2_warehouse_panel();
+            let pending_barns: u64 = self
+                .era2
+                .livestock
+                .barns
+                .iter()
+                .map(|b| b.ready_count)
+                .sum();
             let ready_cellar = self
                 .era2
                 .cellar
@@ -5532,105 +5906,172 @@ impl GameEngine {
                 .count();
             quick_actions = vec![
                 QuickActionItemDto {
-                    id: "e2_sell_goods".to_string(),
-                    label: "卖庄园货".to_string(),
-                    badge: (e2_goods > 0).then(|| e2_goods.to_string()),
-                    enabled: e2_goods > 0,
+                    id: "e2_harvest_barns".to_string(),
+                    label: "收牧/工坊".to_string(),
+                    badge: (pending_barns > 0).then(|| pending_barns.to_string()),
+                    enabled: pending_barns > 0,
+                    priority: Some(if pending_barns > 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("{pending_barns} 轮待收")),
                 },
                 QuickActionItemDto {
-                    id: "e2_uncork_cellar".to_string(),
-                    label: "出窖陈酿".to_string(),
-                    badge: (ready_cellar > 0).then(|| ready_cellar.to_string()),
-                    enabled: true,
+                    id: "e2_sell_overflow".to_string(),
+                    label: "卖溢出品".to_string(),
+                    badge: (wh_panel.overflow_sell_silver > 0)
+                        .then(|| BigNumber::from_f64(wh_panel.overflow_sell_silver as f64).format_short()),
+                    enabled: wh_panel.overflow_sell_silver > 0,
+                    priority: Some(if wh_panel.overflow_sell_silver > 0 && pending_barns == 0 && ready_cellar == 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some("跳过滞销/锁留".to_string()),
                 },
-                QuickActionItemDto {
+            ];
+            if e2_tabs.iter().any(|t| t == "workshops") {
+                quick_actions.push(QuickActionItemDto {
                     id: "e2_overdrive".to_string(),
-                    label: "匠心超频".to_string(),
+                    label: "工坊超频".to_string(),
                     badge: (self.era2.workshop_overdrive_secs > 0.0)
                         .then(|| format!("{}m", (self.era2.workshop_overdrive_secs / 60.0).ceil() as u64)),
                     enabled: self.era2.craftsmanship_energy >= 25.0,
-                },
-            ];
-            if self.era2.commerce.salon_ready {
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-25 匠心".to_string()),
+                });
+            }
+            if e2_tabs.iter().any(|t| t == "cellar") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e2_uncork_cellar".to_string(),
+                    label: "酒窖出窖".to_string(),
+                    badge: (ready_cellar > 0).then(|| ready_cellar.to_string()),
+                    enabled: ready_cellar > 0,
+                    priority: Some(if ready_cellar > 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("{ready_cellar} 桶就绪")),
+                });
+            }
+            if e2_tabs.iter().any(|t| t == "commerce") && self.era2.commerce.salon_ready {
                 quick_actions.push(QuickActionItemDto {
                     id: "e2_salon".to_string(),
                     label: "品鉴沙龙".to_string(),
                     badge: Some("可开".to_string()),
                     enabled: true,
+                    priority: Some("primary".to_string()),
+                    sub_label: Some("沙龙就绪".to_string()),
                 });
             }
-            if self.era2.commerce.auction_ready {
+            if e2_tabs.iter().any(|t| t == "commerce") && self.era2.commerce.auction_ready {
                 quick_actions.push(QuickActionItemDto {
                     id: "e2_auction".to_string(),
                     label: "私密拍卖".to_string(),
                     badge: Some("可拍".to_string()),
                     enabled: true,
+                    priority: Some("primary".to_string()),
+                    sub_label: Some("可开拍".to_string()),
                 });
             }
             if self.offline_flux_secs >= 60.0 {
+                let mins = (self.offline_flux_secs / 60.0).floor() as u64;
                 quick_actions.push(QuickActionItemDto {
                     id: "consume_flux".to_string(),
                     label: "沙漏加速".to_string(),
-                    badge: Some(format!("{}m", (self.offline_flux_secs / 60.0).floor() as u64)),
+                    badge: Some(format!("{mins}m")),
                     enabled: true,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some(format!("推进 5m ({mins}m)")),
                 });
             }
         }
 
-        let coin_f64 = self
-            .resources
-            .get("coin")
-            .copied()
-            .unwrap_or_else(BigNumber::zero)
-            .to_f64_clamped();
+        let lifetime_coins = self.lifetime_coins_earned.max(self.coin_f64());
+        let plots_cnt = self.plots.len();
+        let pop_cap = self.workforce.total_capacity;
+        let tech_cnt = self.unlocked_techs.len();
+        let has_stone_hoe = self.tools.tools.iter().any(|t| t.id == "hoe" && t.tier >= 1);
+        let bronze_plus_tools = self.tools.tools.iter().filter(|t| t.tier >= 2).count();
+        let comp_total = self.compendium_discovered_total();
+        let mastery_10_crops = self
+            .crops
+            .iter()
+            .filter(|c| {
+                mastery_level(self.mastery.item_xp.get(&c.id).copied().unwrap_or(0.0)) >= 10
+            })
+            .count();
+        let legacy_unlocked = self.era2.unlocked || self.endgame.festival_completed;
+
         let mut unlocked_tabs = vec!["farming".to_string(), "inventory".to_string()];
-        if self.total_harvests >= 1 || self.completed_tasks >= 1 {
+        if legacy_unlocked || (plots_cnt >= 2 && self.total_harvests >= 20) {
             unlocked_tabs.push("tasks".to_string());
         }
-        if self.total_harvests >= 2
-            || coin_f64 >= 60.0
+        if legacy_unlocked
             || self.fishing.total_catches > 0
-            || self.workforce.allocated_on("fishing") > 0
+            || (pop_cap >= 2 && lifetime_coins >= 500.0)
         {
             unlocked_tabs.push("fishing".to_string());
         }
-        if self.total_harvests >= 4 || !self.unlocked_techs.is_empty() || self.plots.len() >= 4 {
+        if legacy_unlocked
+            || !self.unlocked_techs.is_empty()
+            || (plots_cnt >= 3 && self.completed_tasks >= 3 && lifetime_coins >= 1500.0)
+        {
             unlocked_tabs.push("tech".to_string());
         }
-        if self.unlocked_techs.len() >= 2
-            || self.workforce.housing_level >= 1
+        if legacy_unlocked
             || self.foraging.total_forages > 0
-            || self.workforce.allocated_on("foraging") > 0
+            || (pop_cap >= 3 && has_stone_hoe && tech_cnt >= 4)
         {
             unlocked_tabs.push("foraging".to_string());
         }
-        if self.unlocked_techs.len() >= 3
-            || self.plots.len() >= 4
-            || self.tools.tools.iter().any(|t| t.tier > 0)
+        if legacy_unlocked
+            || self.tea.total_brewed > 0
+            || (plots_cnt >= 5
+                && self.fishing.total_catches >= 40
+                && self.foraging.total_forages >= 30
+                && tech_cnt >= 10)
         {
             unlocked_tabs.push("craft".to_string());
         }
-        if self.compendium_discovered_total() >= 5 || self.unlocked_techs.len() >= 3 {
+        if legacy_unlocked || (comp_total >= 25 && bronze_plus_tools >= 2 && tech_cnt >= 16) {
             unlocked_tabs.push("compendium".to_string());
         }
-        if self.unlocked_techs.len() >= 6 || self.plots.len() >= 6 {
+        if legacy_unlocked
+            || self.genetics.total_breeds > 0
+            || (plots_cnt >= 8
+                && mastery_10_crops >= 2
+                && tech_cnt >= 24
+                && lifetime_coins >= 150_000.0)
+        {
             unlocked_tabs.push("wonder".to_string());
         }
 
         let tab_unlock_hint = if !unlocked_tabs.iter().any(|t| t == "tasks") {
-            Some("收获 1 次解锁「任务旅人与竞猜」".to_string())
+            Some(format!(
+                "需农田 {plots_cnt}/2 · 累计收获 {}/20 解锁「任务旅人与竞猜」",
+                self.total_harvests
+            ))
         } else if !unlocked_tabs.iter().any(|t| t == "fishing") {
-            Some("收获 2 次或持有 60 铜钱解锁「溪畔垂钓」".to_string())
+            Some(format!(
+                "需人口上限 {pop_cap}/2 · 累计铜钱 {}/500 解锁「溪畔垂钓」",
+                BigNumber::from_f64(lifetime_coins).format_short()
+            ))
         } else if !unlocked_tabs.iter().any(|t| t == "tech") {
-            Some("收获 4 次或开垦第 4 块地解锁「农学科技」".to_string())
+            Some(format!(
+                "需农田 {plots_cnt}/3 · 完成任务 {}/3 · 累计铜钱 {}/1.5k 解锁「农学科技」",
+                self.completed_tasks,
+                BigNumber::from_f64(lifetime_coins).format_short()
+            ))
         } else if !unlocked_tabs.iter().any(|t| t == "foraging") {
-            Some("研发 2 项科技或扩建居所解锁「荒野采集与伴侣」".to_string())
+            Some(format!(
+                "需人口上限 {pop_cap}/3 · 石制锄头 {} · 科技 {tech_cnt}/4 解锁「荒野采集与伴侣」",
+                if has_stone_hoe { "✓" } else { "✗" }
+            ))
         } else if !unlocked_tabs.iter().any(|t| t == "craft") {
-            Some("研发 3 项科技或开垦第 4 块地解锁「工具晒茶与生态」".to_string())
+            Some(format!(
+                "需农田 {plots_cnt}/5 · 垂钓 {}/40 · 采集 {}/30 · 科技 {tech_cnt}/10 解锁「工具晒茶与生态」",
+                self.fishing.total_catches, self.foraging.total_forages
+            ))
         } else if !unlocked_tabs.iter().any(|t| t == "compendium") {
-            Some("图鉴点亮 5 项或研发 3 项科技解锁「线索图鉴与丰收祭」".to_string())
+            Some(format!(
+                "需图鉴 {comp_total}/25 · 铜制及以上农具 {bronze_plus_tools}/2 · 科技 {tech_cnt}/16 解锁「线索图鉴与丰收祭」"
+            ))
         } else if !unlocked_tabs.iter().any(|t| t == "wonder") {
-            Some("研发 6 项科技或开垦第 6 块地解锁「育种嫁接与盆景」".to_string())
+            Some(format!(
+                "需农田 {plots_cnt}/8 · Lv.10作物 {mastery_10_crops}/2 · 科技 {tech_cnt}/24 · 铜钱 {}/150k 解锁「育种嫁接与盆景」",
+                BigNumber::from_f64(lifetime_coins).format_short()
+            ))
         } else {
             None
         };
@@ -5650,7 +6091,8 @@ impl GameEngine {
             workforce: self.workforce.to_overview(has_supply),
             tool_enchant_secs: self.tool_enchant_secs.ceil() as u32,
             breeding_catalyst_active: self.breeding_catalyst_active,
-            era2_unlocked_tabs: self.era2.unlocked_tabs(),
+            era2_unlocked_tabs: e2_tabs,
+            era2_next_unlock_hint: e2_next_hint,
         }
     }
 
@@ -6507,7 +6949,9 @@ impl GameEngine {
             craft_engrave_charges: self.era2.craft_engrave_charges,
             cellar_warp_count: self.era2.cellar_warp_count,
             workforce: self.era2.workforce_overview(),
-            unlocked_tabs: self.era2.unlocked_tabs(),
+            unlocked_tabs: self
+                .era2
+                .unlocked_tabs_with_compendium(self.era2_compendium_counts().0),
         }
     }
 
@@ -6910,6 +7354,288 @@ impl GameEngine {
             total_crafted: cr.total_crafted,
             total_engraved: cr.total_engraved,
             engrave_charges: self.era2.craft_engrave_charges,
+        }
+    }
+
+    pub fn era2_warehouse_panel(&self) -> Era2WarehousePanelDto {
+        let gh = &self.era2.greenhouse;
+        let cold_tiers = cold_storage_tiers();
+        let cur_tier = cold_tiers
+            .iter()
+            .find(|t| t.tier == gh.cold_storage_tier)
+            .cloned()
+            .unwrap_or_else(|| cold_tiers[0].clone());
+        let next_tier = cold_tiers
+            .iter()
+            .find(|t| t.tier == gh.cold_storage_tier + 1)
+            .cloned();
+        let cold_mult = gh.cold_storage_price_multiplier();
+        let has_aura_09 = gh.has_aura("aura_09");
+        let auto_lock = self.era2.warehouse_auto_lock;
+
+        let order_req_total: u64 = self
+            .era2
+            .commerce
+            .active_orders
+            .iter()
+            .map(|o| o.req_qty)
+            .sum();
+        let raw_supply = self.era2.trusteeship.raw_craft_supply_pool.floor() as u64;
+        let mut order_reserve_needed = if auto_lock {
+            order_req_total.saturating_sub(raw_supply)
+        } else {
+            0
+        };
+
+        let ws_recipes = default_workshop_recipes();
+
+        let mut items: Vec<Era2WarehouseItemDto> = Vec::new();
+        let mut total_items = 0_u64;
+        let mut overflow_sell_silver = 0.0_f64;
+
+        // 1. 托管原料（只读原料池）
+        let tr = &self.era2.trusteeship;
+        for (id, name, qty) in [
+            ("pool_feed", "牧草饲料原料池", tr.raw_feed_supply_pool.floor() as u64),
+            ("pool_craft", "工坊订单原料池", tr.raw_craft_supply_pool.floor() as u64),
+        ] {
+            if qty > 0 {
+                total_items += qty;
+                items.push(Era2WarehouseItemDto {
+                    item_id: id.to_string(),
+                    name: name.to_string(),
+                    category: "托管原料".to_string(),
+                    quantity: qty,
+                    unit_silver_price: 0,
+                    saturation_pct: 100,
+                    cold_chain_applied: false,
+                    locked_for_orders: true,
+                    recommend_tag: Some("供料底座".to_string()),
+                    sell_kind: "readonly_pool".to_string(),
+                });
+            }
+        }
+
+        // 2. 牧场物产 & 四系加工
+        let species = default_livestock_species();
+        let mut good_keys: Vec<String> = self.era2.goods.keys().cloned().collect();
+        good_keys.sort();
+        for gid in good_keys {
+            let qty = self.era2.goods.get(&gid).copied().unwrap_or(0);
+            if qty == 0 {
+                continue;
+            }
+            total_items += qty;
+            let sp = species.iter().find(|s| s.product_id == gid);
+            let ws = ws_recipes.iter().find(|r| r.id == gid);
+            let (name, cat, base_price, is_fresh) = if let Some(s) = sp {
+                (s.product_name.clone(), "牧场物产".to_string(), s.base_silver_price, true)
+            } else if let Some(r) = ws {
+                (
+                    r.name.clone(),
+                    "四系加工".to_string(),
+                    r.base_silver_price,
+                    gid.starts_with("ws_dairy_"),
+                )
+            } else {
+                (gid.clone(), "牧场物产".to_string(), 10, false)
+            };
+            let sold_prev = self.era2.market_sales_count.get(&gid).copied().unwrap_or(0);
+            let sat_f = market_saturation_multiplier(sold_prev);
+            let sat_pct = (sat_f * 100.0).round() as u32;
+            let cold_applied = is_fresh && gh.cold_storage_tier > 0;
+            let needed_for_order = auto_lock && order_reserve_needed > 0;
+            if needed_for_order {
+                order_reserve_needed = order_reserve_needed.saturating_sub(qty);
+            }
+            let locked = needed_for_order;
+            let recommend = if sat_pct <= 50 {
+                Some("滞销 · 建议转加工/待回暖".to_string())
+            } else if locked {
+                Some("锁留 · 供订单/加工队列".to_string())
+            } else {
+                None
+            };
+            if !locked && sat_pct > 50 {
+                let is_dairy = gid.starts_with("ws_dairy_")
+                    || matches!(
+                        gid.as_str(),
+                        "fresh_milk" | "goat_milk" | "rich_milk" | "buffalo_milk"
+                    );
+                let aura_09_mult = if is_dairy && has_aura_09 { 1.25 } else { 1.0 };
+                let cold_factor = if cold_applied { cold_mult } else { 1.0 };
+                overflow_sell_silver +=
+                    (qty as f64) * (base_price as f64) * sat_f * aura_09_mult * cold_factor;
+            }
+            items.push(Era2WarehouseItemDto {
+                item_id: gid,
+                name,
+                category: cat,
+                quantity: qty,
+                unit_silver_price: base_price,
+                saturation_pct: sat_pct,
+                cold_chain_applied: cold_applied,
+                locked_for_orders: locked,
+                recommend_tag: recommend,
+                sell_kind: "era2_good".to_string(),
+            });
+        }
+
+        // 3. 酒窖陈酿（在窖统计）
+        let cellar_recipes = default_cellar_recipes();
+        for slot in &self.era2.cellar.slots {
+            if let Some(rid) = &slot.recipe_id {
+                total_items += 1;
+                let cname = cellar_recipes
+                    .iter()
+                    .find(|r| &r.id == rid)
+                    .map(|r| r.name.clone())
+                    .unwrap_or_else(|| rid.clone());
+                let (tier, tier_name, mult, _) = aging_tier_for_secs(slot.elapsed_secs);
+                items.push(Era2WarehouseItemDto {
+                    item_id: format!("cellar_slot_{}", slot.slot_id),
+                    name: format!("{cname} ({tier_name})"),
+                    category: "酒窖陈酿".to_string(),
+                    quantity: 1,
+                    unit_silver_price: (120.0 * mult).round() as u64,
+                    saturation_pct: 100,
+                    cold_chain_applied: false,
+                    locked_for_orders: true,
+                    recommend_tag: Some(if tier >= slot.target_tier {
+                        "可出窖".to_string()
+                    } else {
+                        "陈酿中".to_string()
+                    }),
+                    sell_kind: "readonly_pool".to_string(),
+                });
+            }
+        }
+
+        // 4. 工艺品（普通 + 铭刻）
+        let craft_recipes = default_craft_recipes();
+        for r in &craft_recipes {
+            let norm = self.era2.crafts.craft_stock.get(&r.id).copied().unwrap_or(0);
+            if norm > 0 {
+                total_items += norm;
+                overflow_sell_silver += (norm as f64) * (r.base_silver_price as f64);
+                items.push(Era2WarehouseItemDto {
+                    item_id: r.id.clone(),
+                    name: r.name.clone(),
+                    category: "工艺品".to_string(),
+                    quantity: norm,
+                    unit_silver_price: r.base_silver_price,
+                    saturation_pct: 100,
+                    cold_chain_applied: false,
+                    locked_for_orders: false,
+                    recommend_tag: Some("免降价工艺品".to_string()),
+                    sell_kind: "craft_normal".to_string(),
+                });
+            }
+            let eng = self.era2.crafts.engraved_stock.get(&r.id).copied().unwrap_or(0);
+            if eng > 0 {
+                total_items += eng;
+                items.push(Era2WarehouseItemDto {
+                    item_id: r.id.clone(),
+                    name: format!("{}（铭刻孤品）", r.name),
+                    category: "工艺品".to_string(),
+                    quantity: eng,
+                    unit_silver_price: ((r.base_silver_price as f64) * 1.8).round() as u64,
+                    saturation_pct: 100,
+                    cold_chain_applied: false,
+                    locked_for_orders: true,
+                    recommend_tag: Some("建议留拍卖 / 贵族单".to_string()),
+                    sell_kind: "craft_engraved".to_string(),
+                });
+            }
+        }
+
+        // 5. 温室蜂香
+        let crops = default_greenhouse_crops();
+        for (id, &qty) in &gh.greenhouse_stock {
+            if qty == 0 {
+                continue;
+            }
+            total_items += qty;
+            let (name, price) = crops
+                .iter()
+                .find(|c| &c.id == id)
+                .map(|c| (c.name.clone(), c.base_silver_price))
+                .unwrap_or_else(|| (id.clone(), 100));
+            overflow_sell_silver += (qty as f64) * (price as f64) * cold_mult;
+            items.push(Era2WarehouseItemDto {
+                item_id: id.clone(),
+                name,
+                category: "温室蜂香".to_string(),
+                quantity: qty,
+                unit_silver_price: price,
+                saturation_pct: 100,
+                cold_chain_applied: gh.cold_storage_tier > 0,
+                locked_for_orders: false,
+                recommend_tag: Some("温室珍品".to_string()),
+                sell_kind: "greenhouse_crop".to_string(),
+            });
+        }
+        let honeys = default_honey_products();
+        for (id, &qty) in &gh.apiary_stock {
+            if qty == 0 {
+                continue;
+            }
+            total_items += qty;
+            let (name, price) = honeys
+                .iter()
+                .find(|h| &h.id == id)
+                .map(|h| (h.name.clone(), h.base_silver_price))
+                .unwrap_or_else(|| (id.clone(), 80));
+            overflow_sell_silver += (qty as f64) * (price as f64) * cold_mult;
+            items.push(Era2WarehouseItemDto {
+                item_id: id.clone(),
+                name,
+                category: "温室蜂香".to_string(),
+                quantity: qty,
+                unit_silver_price: price,
+                saturation_pct: 100,
+                cold_chain_applied: gh.cold_storage_tier > 0,
+                locked_for_orders: false,
+                recommend_tag: Some("蜂场臻品".to_string()),
+                sell_kind: "greenhouse_apiary".to_string(),
+            });
+        }
+        let frags = default_fragrances();
+        for (id, &qty) in &gh.fragrance_stock {
+            if qty == 0 {
+                continue;
+            }
+            total_items += qty;
+            let (name, price) = frags
+                .iter()
+                .find(|f| &f.id == id)
+                .map(|f| (f.name.clone(), f.base_silver_price))
+                .unwrap_or_else(|| (id.clone(), 200));
+            overflow_sell_silver += (qty as f64) * (price as f64) * cold_mult;
+            items.push(Era2WarehouseItemDto {
+                item_id: id.clone(),
+                name,
+                category: "温室蜂香".to_string(),
+                quantity: qty,
+                unit_silver_price: price,
+                saturation_pct: 100,
+                cold_chain_applied: gh.cold_storage_tier > 0,
+                locked_for_orders: false,
+                recommend_tag: Some("香氛精品".to_string()),
+                sell_kind: "greenhouse_fragrance".to_string(),
+            });
+        }
+
+        Era2WarehousePanelDto {
+            auto_lock,
+            cold_storage_level: cur_tier.tier,
+            cold_storage_name: cur_tier.name,
+            cold_storage_mult_pct: (cold_mult * 100.0).round() as u32,
+            next_cold_storage_name: next_tier.as_ref().map(|t| t.name.clone()),
+            next_cold_storage_cost: next_tier.as_ref().map(|t| t.silver_cost),
+            total_items,
+            overflow_sell_silver: overflow_sell_silver.round() as u64,
+            items,
         }
     }
 
@@ -8177,17 +8903,27 @@ mod tests {
         assert_eq!(farm1.plots[0].ready_count, 0);
         assert!(farm1.plots[1].ready_count > 0);
 
-        // After 1st harvest, "tasks" unlocks and next hint points to "溪畔垂钓".
+        // Section 2.5 AND-lock: 1 harvest keeps "tasks" locked until total_harvests >= 20.
         let d1 = engine.drawer_quick();
-        assert!(d1.unlocked_tabs.contains(&"tasks".to_string()));
+        assert!(!d1.unlocked_tabs.contains(&"tasks".to_string()));
         assert!(d1
             .next_unlock_hint
             .as_deref()
-            .is_some_and(|h| h.contains("溪畔垂钓")));
+            .is_some_and(|h| h.contains("任务旅人与竞猜") && h.contains("1/20")));
         assert!(engine.apply_command(GameCommand::HarvestPlot { plot_id: 2 }).ok);
+        engine.total_harvests = 20;
         let d2 = engine.drawer_quick();
-        assert!(d2.unlocked_tabs.contains(&"fishing".to_string()));
+        assert!(d2.unlocked_tabs.contains(&"tasks".to_string()));
+        assert!(!d2.unlocked_tabs.contains(&"fishing".to_string()));
         assert!(d2
+            .next_unlock_hint
+            .as_deref()
+            .is_some_and(|h| h.contains("溪畔垂钓")));
+        engine.workforce.total_capacity = 2;
+        engine.lifetime_coins_earned = 500.0;
+        let d3 = engine.drawer_quick();
+        assert!(d3.unlocked_tabs.contains(&"fishing".to_string()));
+        assert!(d3
             .next_unlock_hint
             .as_deref()
             .is_some_and(|h| h.contains("农学科技")));
@@ -8446,7 +9182,8 @@ mod tests {
         assert!(engine.apply_command(GameCommand::UncorkCellarSlot { slot_id: 1 }).ok);
         assert!(engine.era2_overview_panel().silver_raw > silver_before);
 
-        // Unlock Master Brewer (0 workforce cost)
+        // Unlock Master Brewer (0 workforce cost; requires >= 5 uncorked)
+        engine.era2.cellar.total_uncorked = 5;
         assert!(engine.apply_command(GameCommand::UnlockMasterBrewer).ok);
         assert!(engine.era2_cellar_panel().master_brewer_enabled);
     }
@@ -8463,6 +9200,7 @@ mod tests {
         assert!(engine.apply_command(GameCommand::EnterEra2).ok);
 
         // Cook & eat dish_23 + dish_38 to trigger combo_03 (冬日暖胃宴 1.7x, no tea needed)
+        engine.era2.kitchen.total_cooked = 15;
         assert!(engine.apply_command(GameCommand::UnlockMasterChef).ok);
         assert!(engine
             .apply_command(GameCommand::SelectKitchenDish {
@@ -8504,6 +9242,7 @@ mod tests {
         let mut engine = GameEngine::from_snapshot(snap).unwrap();
         assert!(engine.apply_command(GameCommand::EnterEra2).ok);
 
+        engine.era2.crafts.total_crafted = 12;
         assert!(engine.apply_command(GameCommand::UnlockMasterEmbroiderer).ok);
         assert!(engine
             .apply_command(GameCommand::UnlockNaturalDye {
@@ -8540,11 +9279,17 @@ mod tests {
         snap.era2.reputation = 100;
         let mut engine = GameEngine::from_snapshot(snap).unwrap();
         assert!(engine.apply_command(GameCommand::EnterEra2).ok);
-        engine.era2.add_silver(5_000.0);
+        engine.era2.add_silver(100_000.0);
+        engine.era2.reputation = 500;
 
         assert!(engine
             .apply_command(GameCommand::UnlockGreenhouseZone {
                 zone_id: "tropical".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::UnlockGreenhouseZone {
+                zone_id: "mediterranean".into(),
             })
             .ok);
         assert!(engine
@@ -8612,8 +9357,11 @@ mod tests {
                 order_id: "nob_01".into(),
             })
             .ok);
+        engine.era2.commerce.total_orders_completed = 6;
+        engine.era2.reputation = 40;
         assert!(engine.apply_command(GameCommand::StartTastingSalon).ok);
         assert!(engine.apply_command(GameCommand::StartPrivateAuction).ok);
+        engine.era2.commerce.total_noble_orders_completed = 5;
         assert!(engine.apply_command(GameCommand::UnlockMasterAccountant).ok);
 
         let cp = engine.era2_commerce_panel();
@@ -8780,5 +9528,101 @@ mod tests {
         let expected_flux_gain = 3600.0 * 0.25 * engine.era2.manor.comfort_flux_multiplier();
         engine.tick(120_000 + 3_600_000);
         assert!((engine.offline_flux_secs - flux_before - expected_flux_gain).abs() < 1.0);
+    }
+
+    #[test]
+    fn era2_warehouse_overflow_auto_lock_and_compat_work() {
+        let mut engine = GameEngine::new(0);
+        engine.era2.unlocked = true;
+        engine.era2.greenhouse.cold_storage_tier = 2; // 1.8x cold chain
+
+        // Old save compatibility: warehouse_auto_lock defaults to true
+        let legacy_json = serde_json::json!({
+            "unlocked": true,
+            "reputation": 10
+        });
+        let legacy_state: Era2State = serde_json::from_value(legacy_json).expect("legacy Era2State");
+        assert!(legacy_state.warehouse_auto_lock);
+
+        // Seed inventory:
+        // 1) "egg" saturated to <= 50% (sluggish, should be skipped)
+        engine.era2.goods.insert("egg".into(), 10);
+        engine.era2.market_sales_count.insert("egg".into(), 10_000);
+        // 2) "fresh_milk" healthy saturation, but active order locks it if raw_craft_supply_pool < req
+        engine.era2.goods.insert("fresh_milk".into(), 5);
+        engine.era2.commerce.active_orders = vec![crate::era2::commerce::ActiveOrder {
+            order_id: "o1".into(),
+            title: "t".into(),
+            is_urgent: false,
+            req_qty: 20,
+            silver_reward: 100,
+            rep_reward: 1,
+            remaining_secs: 100.0,
+        }];
+        // 3) Engraved craft item (always reserved for auction/VIP)
+        engine.era2.crafts.engraved_stock.insert("craft_01".into(), 2);
+        // 4) Greenhouse item (cold chain applies, not locked)
+        engine.era2.greenhouse.greenhouse_stock.insert("gh_coffee".into(), 3);
+
+        let wh0 = engine.era2_warehouse_panel();
+        assert!(wh0.auto_lock);
+        assert!(wh0.items.iter().any(|i| i.item_id == "egg" && i.saturation_pct <= 50));
+        assert!(wh0.items.iter().any(|i| i.item_id == "fresh_milk" && i.locked_for_orders));
+
+        let s0 = engine.era2.silver_coins.to_f64_clamped();
+        let res0 = engine.apply_command(GameCommand::SellAllEra2Overflow);
+        assert!(res0.ok);
+        // egg & fresh_milk & engraved craft_01 must remain, gh_coffee sold
+        assert_eq!(engine.era2.goods.get("egg").copied().unwrap_or(0), 10);
+        assert_eq!(engine.era2.goods.get("fresh_milk").copied().unwrap_or(0), 5);
+        assert_eq!(engine.era2.crafts.engraved_stock.get("craft_01").copied().unwrap_or(0), 2);
+        assert_eq!(engine.era2.greenhouse.greenhouse_stock.get("gh_coffee").copied().unwrap_or(0), 0);
+        assert!(engine.era2.silver_coins.to_f64_clamped() > s0);
+
+        // Disable auto-lock -> fresh_milk can now be sold as overflow, while sluggish egg still skipped
+        assert!(engine.apply_command(GameCommand::SetEra2WarehouseAutoLock { enabled: false }).ok);
+        let res1 = engine.apply_command(GameCommand::SellAllEra2Overflow);
+        assert!(res1.ok);
+        assert_eq!(engine.era2.goods.get("fresh_milk").copied().unwrap_or(0), 0);
+        assert_eq!(engine.era2.goods.get("egg").copied().unwrap_or(0), 10);
+    }
+
+    #[test]
+    fn era2_strict_and_lock_and_harvest_all_barns_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.resources.insert("coin".into(), BigNumber::from_f64(20_000_000.0));
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra2).ok);
+
+        // Even with max starting silver (5,000), only initial 3 tabs are unlocked
+        let dq0 = engine.drawer_quick();
+        assert_eq!(
+            dq0.era2_unlocked_tabs,
+            vec!["trusteeship", "livestock", "warehouse"]
+        );
+        assert!(dq0
+            .era2_next_unlock_hint
+            .as_deref()
+            .is_some_and(|h| h.contains("四系加工坊")));
+        assert_eq!(
+            dq0.quick_actions.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            vec!["e2_harvest_barns", "e2_sell_overflow"]
+        );
+
+        // HarvestAllBarns works
+        engine.era2.livestock.barns[0].ready_count = 3;
+        assert!(engine.apply_command(GameCommand::HarvestAllBarns).ok);
+        assert_eq!(engine.era2.livestock.barns[0].ready_count, 0);
+        assert!(engine.era2.livestock.total_animal_harvests >= 1);
+
+        // Unlock workshops only when ALL 3 AND conditions are met
+        engine.era2.livestock.barns.push(engine.era2.livestock.barns[0].clone());
+        engine.era2.livestock.total_animal_harvests = 60;
+        engine.era2.add_silver(2_000.0);
+        let dq1 = engine.drawer_quick();
+        assert!(dq1.era2_unlocked_tabs.contains(&"workshops".to_string()));
+        assert!(!dq1.era2_unlocked_tabs.contains(&"e2_tech".to_string()));
+        assert!(dq1.quick_actions.iter().any(|a| a.id == "e2_overdrive"));
     }
 }

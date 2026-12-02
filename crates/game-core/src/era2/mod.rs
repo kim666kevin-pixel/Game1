@@ -71,6 +71,21 @@ pub fn market_saturation_multiplier(sold_count: u32) -> f64 {
     }
 }
 
+pub fn nobility_level_for_rep(rep: u64) -> u8 {
+    match rep {
+        0..=99 => 1,
+        100..=299 => 2,
+        300..=699 => 3,
+        700..=1_499 => 4,
+        1_500..=2_999 => 5,
+        3_000..=5_999 => 6,
+        6_000..=11_999 => 7,
+        12_000..=23_999 => 8,
+        24_000..=49_999 => 9,
+        _ => 10,
+    }
+}
+
 pub fn nobility_title_for_rep(rep: u64) -> &'static str {
     match rep {
         0..=99 => "1 级 · 见习庄主",
@@ -111,6 +126,12 @@ pub struct Era2State {
     pub progression: Era2ProgressionState,
     pub goods: HashMap<String, u64>,
     pub market_sales_count: HashMap<String, u32>,
+    #[serde(default = "default_true")]
+    pub warehouse_auto_lock: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for Era2State {
@@ -145,6 +166,7 @@ impl Default for Era2State {
             progression: Era2ProgressionState::default(),
             goods: HashMap::new(),
             market_sales_count: HashMap::new(),
+            warehouse_auto_lock: true,
         }
     }
 }
@@ -190,54 +212,128 @@ impl Era2State {
     }
 
     pub fn unlocked_tabs(&self) -> Vec<String> {
+        self.unlocked_tabs_with_compendium(0)
+    }
+
+    pub fn unlocked_tabs_with_compendium(&self, discovered_compendium: usize) -> Vec<String> {
         if !self.unlocked {
             return Vec::new();
         }
-        let mut tabs = vec!["trusteeship".to_string(), "livestock".to_string()];
-        if self.livestock.total_animal_harvests >= 1
-            || self.reputation >= 10
-            || self.silver_coins.to_f64_clamped() >= 200.0
-        {
+        let earned = self.total_silver_earned.to_f64_clamped();
+        let barns_cnt = self.livestock.barns.len();
+        let harvests = self.livestock.total_animal_harvests;
+        let batches = self.workshops.total_batches;
+        let techs = self.progression.unlocked_techs.len();
+        let uncorked = self.cellar.total_uncorked;
+        let orders = self.commerce.total_orders_completed;
+        let nobles = self.commerce.total_noble_orders_completed;
+        let auctions = self.commerce.auctions_completed;
+        let cooked = self.kitchen.total_cooked;
+        let crafted = self.crafts.total_crafted;
+        let nob_lv = nobility_level_for_rep(self.reputation);
+        let legacy = self.progression.expo_completed;
+
+        let mut tabs = vec![
+            "trusteeship".to_string(),
+            "livestock".to_string(),
+            "warehouse".to_string(),
+        ];
+        if legacy || batches > 0 || (barns_cnt >= 2 && harvests >= 60 && earned >= 2_000.0) {
             tabs.push("workshops".to_string());
         }
-        if self.workshops.total_batches >= 1
-            || self.reputation >= 25
-            || self.livestock.barns.len() >= 2
-        {
+        if legacy || techs > 0 || (batches >= 25 && earned >= 8_000.0) {
+            tabs.push("e2_tech".to_string());
+        }
+        if legacy || uncorked > 0 || (batches >= 80 && barns_cnt >= 3 && techs >= 8) {
             tabs.push("cellar".to_string());
         }
-        if self.cellar.total_uncorked >= 1 || self.reputation >= 40 || self.workshops.total_batches >= 3 {
+        if legacy || orders > 0 || (uncorked >= 3 && earned >= 30_000.0) {
+            tabs.push("commerce".to_string());
+        }
+        if legacy || cooked > 0 || (orders >= 10 && self.reputation >= 60 && techs >= 18) {
             tabs.push("kitchen".to_string());
         }
-        if self.kitchen.total_cooked >= 1 || self.reputation >= 60 {
+        if legacy || crafted > 0 || (cooked >= 20 && nob_lv >= 3 && earned >= 120_000.0) {
             tabs.push("crafts".to_string());
         }
-        if self.crafts.total_crafted >= 1
-            || self.reputation >= 80
-            || self.silver_coins.to_f64_clamped() >= 3_000.0
+        if legacy
+            || self.greenhouse.total_greenhouse_harvests > 0
+            || (crafted >= 15 && self.reputation >= 200 && techs >= 35)
         {
             tabs.push("greenhouse".to_string());
         }
-        if self.livestock.total_animal_harvests >= 1
-            || self.reputation >= 15
-            || self.silver_coins.to_f64_clamped() >= 500.0
-        {
-            tabs.push("commerce".to_string());
-        }
-        if self.commerce.total_orders_completed >= 1
-            || self.commerce.auctions_completed >= 1
-            || self.reputation >= 100
+        if legacy
+            || !self.manor.owned_furniture.is_empty()
+            || (nobles >= 3 && auctions >= 2 && nob_lv >= 5)
         {
             tabs.push("manor".to_string());
         }
-        if self.livestock.total_animal_harvests >= 1
-            || self.reputation >= 15
-            || self.silver_coins.to_f64_clamped() >= 300.0
-        {
-            tabs.push("e2_tech".to_string());
+        if legacy || (discovered_compendium >= 60 && techs >= 55 && self.reputation >= 450) {
             tabs.push("e2_compendium".to_string());
         }
         tabs
+    }
+
+    pub fn next_unlock_hint(&self, discovered_compendium: usize) -> Option<String> {
+        if !self.unlocked {
+            return None;
+        }
+        let tabs = self.unlocked_tabs_with_compendium(discovered_compendium);
+        let earned_s = BigNumber::from_f64(self.total_silver_earned.to_f64_clamped()).format_short();
+        let barns_cnt = self.livestock.barns.len();
+        let harvests = self.livestock.total_animal_harvests;
+        let batches = self.workshops.total_batches;
+        let techs = self.progression.unlocked_techs.len();
+        let uncorked = self.cellar.total_uncorked;
+        let orders = self.commerce.total_orders_completed;
+        let nobles = self.commerce.total_noble_orders_completed;
+        let auctions = self.commerce.auctions_completed;
+        let cooked = self.kitchen.total_cooked;
+        let crafted = self.crafts.total_crafted;
+        let nob_lv = nobility_level_for_rep(self.reputation);
+
+        if !tabs.iter().any(|t| t == "workshops") {
+            Some(format!(
+                "需牧舍 {barns_cnt}/2 · 牧场收获 {harvests}/60 · 新增银币 {earned_s}/2.0k 解锁「四系加工坊」"
+            ))
+        } else if !tabs.iter().any(|t| t == "e2_tech") {
+            Some(format!(
+                "需加工 {batches}/25 批 · 新增银币 {earned_s}/8.0k 解锁「工艺科技」"
+            ))
+        } else if !tabs.iter().any(|t| t == "cellar") {
+            Some(format!(
+                "需加工 {batches}/80 批 · 牧舍 {barns_cnt}/3 · 科技 {techs}/8 解锁「地下陈酿酒窖」"
+            ))
+        } else if !tabs.iter().any(|t| t == "commerce") {
+            Some(format!(
+                "需出窖 {uncorked}/3 桶 · 新增银币 {earned_s}/30.0k 解锁「订单沙龙与拍卖」"
+            ))
+        } else if !tabs.iter().any(|t| t == "kitchen") {
+            Some(format!(
+                "需订单 {orders}/10 单 · 口碑 {}/60 · 科技 {techs}/18 解锁「灶台料理与套餐」",
+                self.reputation
+            ))
+        } else if !tabs.iter().any(|t| t == "crafts") {
+            Some(format!(
+                "需料理 {cooked}/20 道 · 爵位 {nob_lv}/3 级 · 新增银币 {earned_s}/120.0k 解锁「纺织印染与手工艺」"
+            ))
+        } else if !tabs.iter().any(|t| t == "greenhouse") {
+            Some(format!(
+                "需工艺品 {crafted}/15 件 · 口碑 {}/200 · 科技 {techs}/35 解锁「温室蜂场与内部物流」",
+                self.reputation
+            ))
+        } else if !tabs.iter().any(|t| t == "manor") {
+            Some(format!(
+                "需贵族单 {nobles}/3 套 · 拍卖 {auctions}/2 场 · 爵位 {nob_lv}/5 级 解锁「宅院装潢」"
+            ))
+        } else if !tabs.iter().any(|t| t == "e2_compendium") {
+            Some(format!(
+                "需图鉴 {discovered_compendium}/60 格 · 科技 {techs}/55 · 口碑 {}/450 解锁「线索图鉴」",
+                self.reputation
+            ))
+        } else {
+            None
+        }
     }
 
     pub fn workforce_overview(&self) -> WorkforceOverviewDto {

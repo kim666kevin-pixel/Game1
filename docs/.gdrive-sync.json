@@ -22,6 +22,21 @@
       "exportFormat": "md"
     },
     {
+      "localPath": "docs/01_技术架构/PC 端 L1-L2-L3 统一 HMI 设计规范.md",
+      "fileId": "1n58EjUuZn65Qo-RBAN6fd6vXuFe5yHZ22Ty0joN0v64",
+      "parentId": "1eCqfyNCh0t6DbbIiRfVeMJ1jsUYcJh4g",
+      "driveName": "PC 端 L1-L2-L3 统一 HMI 设计规范",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/01_技术架构/game1_unified_hmi_design.html",
+      "fileId": "1nPYxbuxxgBrBOZUp0vuncrnPqLzZWylc",
+      "parentId": "1eCqfyNCh0t6DbbIiRfVeMJ1jsUYcJh4g",
+      "driveName": "game1_unified_hmi_design.html",
+      "mimeType": "text/html"
+    },
+    {
       "localPath": "docs/02_游戏策划/00_第一阶段游戏内容总纲：从一亩农田到人类文明.md",
       "fileId": "1DIkXauIFwzGCK-bqf56cqVG2KY1EPj8LYn2H6tAjzXA",
       "parentId": "16CFyfuiijrmcDy29c7D_p6wLNFc-tKeX",
@@ -122,6 +137,38 @@
       "fileId": "1pwCKTiRV-iV7Vr7V1aCadvRFsjq_GgorWjW1rTLdLkg",
       "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
       "driveName": "Game1 v0.2 发布说明与验收报告",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/CHANGELOG_v0.21.md",
+      "fileId": "1kqmKRJAvSqby4abJex2aSZrZW8IednjoWxOGs1_L2dE",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "CHANGELOG_v0.21.md",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/CHANGELOG_v0.22.md",
+      "fileId": "14-oAkFs9QTnJM-YhVZU2iSzizGbaiz6viRacqEpAnV8",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "CHANGELOG_v0.22.md",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/v0.3_需求规划与迭代计划.md",
+      "fileId": "1HN4mhZ1jEhy_zcNTMfVCC_dXWNhzwItTj_nWLXAUYyA",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "v0.3_需求规划与迭代计划.md",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/CHANGELOG_v0.3.md",
+      "fileId": "1iNumY-Hcv79oLVYSWufldPQV8sTUx9KrnlXcK0DWXRs",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "CHANGELOG_v0.3.md",
       "mimeType": "application/vnd.google-apps.document",
       "exportFormat": "md"
     }

@@ -78,6 +78,7 @@ pub enum GameCommand {
     AssignBarnSpecies { barn_id: u32, species_id: String },
     AssignBarnFeed { barn_id: u32, feed_id: String },
     HarvestBarn { barn_id: u32 },
+    HarvestAllBarns,
     SellEra2Good { good_id: String, amount: u64 },
     SellAllEra2Goods,
     StartAnimalBreeding { species_id: String, use_catalyst: bool },
@@ -144,6 +145,8 @@ pub enum GameCommand {
     UseEra2Clue { clue_id: String },
     CompleteEra2Trial { trial_id: String },
     CompleteManorExpo,
+    SetEra2WarehouseAutoLock { enabled: bool },
+    SellAllEra2Overflow,
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -160,6 +163,10 @@ pub struct EventLogItem {
     pub ts_ms: i64,
     pub text: String,
     pub fx_event: Option<String>,
+    #[serde(default)]
+    pub level: Option<String>,
+    #[serde(default)]
+    pub target_tab: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -236,6 +243,37 @@ pub struct QuickActionItemDto {
     pub label: String,
     pub badge: Option<String>,
     pub enabled: bool,
+    #[serde(default)]
+    pub priority: Option<String>,
+    #[serde(default)]
+    pub sub_label: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Era2WarehouseItemDto {
+    pub item_id: String,
+    pub name: String,
+    pub category: String,
+    pub quantity: u64,
+    pub unit_silver_price: u64,
+    pub saturation_pct: u32,
+    pub cold_chain_applied: bool,
+    pub locked_for_orders: bool,
+    pub recommend_tag: Option<String>,
+    pub sell_kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Era2WarehousePanelDto {
+    pub auto_lock: bool,
+    pub cold_storage_level: u8,
+    pub cold_storage_name: String,
+    pub cold_storage_mult_pct: u32,
+    pub next_cold_storage_name: Option<String>,
+    pub next_cold_storage_cost: Option<u64>,
+    pub total_items: u64,
+    pub overflow_sell_silver: u64,
+    pub items: Vec<Era2WarehouseItemDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -254,6 +292,8 @@ pub struct DrawerQuickDto {
     pub breeding_catalyst_active: bool,
     #[serde(default)]
     pub era2_unlocked_tabs: Vec<String>,
+    #[serde(default)]
+    pub era2_next_unlock_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

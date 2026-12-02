@@ -74,12 +74,41 @@ export interface QuickActionItemDto {
   label: string;
   badge?: string | null;
   enabled: boolean;
+  priority?: "primary" | "normal" | string | null;
+  sub_label?: string | null;
 }
 
 export interface EventLogItem {
   ts_ms: number;
   text: string;
   fx_event?: string | null;
+  level?: "gold" | "sage" | "blue" | "muted" | string | null;
+  target_tab?: string | null;
+}
+
+export interface Era2WarehouseItemDto {
+  item_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit_silver_price: number;
+  saturation_pct: number;
+  cold_chain_applied: boolean;
+  locked_for_orders: boolean;
+  recommend_tag?: string | null;
+  sell_kind: string;
+}
+
+export interface Era2WarehousePanelDto {
+  auto_lock: boolean;
+  cold_storage_level: number;
+  cold_storage_name: string;
+  cold_storage_mult_pct: number;
+  next_cold_storage_name?: string | null;
+  next_cold_storage_cost?: number | null;
+  total_items: number;
+  overflow_sell_silver: number;
+  items: Era2WarehouseItemDto[];
 }
 
 export interface OfflineReportDto {
@@ -104,6 +133,7 @@ export interface DrawerQuickDto {
   tool_enchant_secs: number;
   breeding_catalyst_active: boolean;
   era2_unlocked_tabs?: string[];
+  era2_next_unlock_hint?: string | null;
 }
 
 export interface Era2OverviewPanelDto {
@@ -1255,6 +1285,7 @@ export type GameCommand =
   | { cmd: "assign_barn_species"; barn_id: number; species_id: string }
   | { cmd: "assign_barn_feed"; barn_id: number; feed_id: string }
   | { cmd: "harvest_barn"; barn_id: number }
+  | { cmd: "harvest_all_barns" }
   | { cmd: "sell_era2_good"; good_id: string; amount: number }
   | { cmd: "sell_all_era2_goods" }
   | { cmd: "start_animal_breeding"; species_id: string; use_catalyst: boolean }
@@ -1315,7 +1346,9 @@ export type GameCommand =
   | { cmd: "claim_all_era2_milestones" }
   | { cmd: "use_era2_clue"; clue_id: string }
   | { cmd: "complete_era2_trial"; trial_id: string }
-  | { cmd: "complete_manor_expo" };
+  | { cmd: "complete_manor_expo" }
+  | { cmd: "set_era2_warehouse_auto_lock"; enabled: boolean }
+  | { cmd: "sell_all_era2_overflow" };
 
 export interface CommandResult {
   ok: boolean;
@@ -1472,6 +1505,11 @@ export async function fetchEra2GreenhousePanel(): Promise<GreenhousePanelDto | n
   return httpJson<GreenhousePanelDto>("/api/panel/era2_greenhouse");
 }
 
+export async function fetchEra2WarehousePanel(): Promise<Era2WarehousePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era2WarehousePanelDto>("get_era2_warehouse_panel");
+  return httpJson<Era2WarehousePanelDto>("/api/panel/era2_warehouse");
+}
+
 export async function fetchEra2CommercePanel(): Promise<CommercePanelDto | null> {
   if (isTauriRuntime()) return invoke<CommercePanelDto>("get_era2_commerce_panel");
   return httpJson<CommercePanelDto>("/api/panel/era2_commerce");
@@ -1550,7 +1588,7 @@ export async function toggleBossKey(): Promise<void> {
   await invoke("toggle_boss_key");
 }
 
-export async function openL3Console(): Promise<void> {
+export async function openL3Console(era?: string, tab?: string): Promise<void> {
   if (!isTauriRuntime()) return;
-  await invoke("open_l3_console");
+  await invoke("open_l3_console", { era: era ?? null, tab: tab ?? null });
 }

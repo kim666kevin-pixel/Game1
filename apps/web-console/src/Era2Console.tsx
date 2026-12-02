@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   CellarPanelDto,
   CommandResult,
@@ -7,6 +7,7 @@ import {
   Era2CompendiumPanelDto,
   Era2OverviewPanelDto,
   Era2TechPanelDto,
+  Era2WarehousePanelDto,
   GameCommand,
   GreenhousePanelDto,
   KitchenPanelDto,
@@ -15,17 +16,8 @@ import {
   TrusteeshipPanelDto,
   WorkshopsPanelDto,
 } from "./tauriBridge";
-
-function HelpTip({ text }: { text: string }) {
-  return (
-    <span className="help-tip" tabIndex={0} aria-label="功能说明">
-      ?
-      <span className="help-tip-pop" role="tooltip">
-        {text}
-      </span>
-    </span>
-  );
-}
+import { HelpTip } from "./components/hmi/HelpTip";
+import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 
 export type Era2Tab =
   | "trusteeship"
@@ -35,24 +27,11 @@ export type Era2Tab =
   | "kitchen"
   | "crafts"
   | "greenhouse"
+  | "warehouse"
   | "commerce"
   | "manor"
   | "e2_tech"
   | "e2_compendium";
-
-const ERA2_TAB_LABELS: { id: Era2Tab; label: string }[] = [
-  { id: "trusteeship", label: "农田托管" },
-  { id: "livestock", label: "牧场与百兽血统" },
-  { id: "workshops", label: "四系加工坊" },
-  { id: "cellar", label: "地下陈酿酒窖" },
-  { id: "kitchen", label: "灶台料理与套餐" },
-  { id: "crafts", label: "纺织印染与手工艺" },
-  { id: "greenhouse", label: "温室蜂场与冷链物流" },
-  { id: "commerce", label: "订单沙龙与拍卖" },
-  { id: "manor", label: "宅院装潢" },
-  { id: "e2_tech", label: "工艺科技" },
-  { id: "e2_compendium", label: "线索图鉴" },
-];
 
 export function Era2Console({
   activeTab: requestedTab,
@@ -65,6 +44,7 @@ export function Era2Console({
   kitchen,
   crafts,
   greenhouse,
+  warehouse,
   commerce,
   manor,
   techPanel,
@@ -81,6 +61,7 @@ export function Era2Console({
   kitchen: KitchenPanelDto | null;
   crafts: CraftsPanelDto | null;
   greenhouse: GreenhousePanelDto | null;
+  warehouse: Era2WarehousePanelDto | null;
   commerce: CommercePanelDto | null;
   manor: ManorPanelDto | null;
   techPanel: Era2TechPanelDto | null;
@@ -96,26 +77,10 @@ export function Era2Console({
   const [techHideUnlocked, setTechHideUnlocked] = useState<boolean>(false);
   const [manorRoomFilter, setManorRoomFilter] = useState<string>("all");
   const [ruleMasterFilter, setRuleMasterFilter] = useState<string>("all");
-  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  const [warehouseCatFilter, setWarehouseCatFilter] = useState<string>("all");
 
   const exec = async (cmd: GameCommand) => {
-    const res = await onCommand(cmd);
-    if (res && res.message) {
-      setToast({ ok: res.ok, text: res.message });
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-      toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
-    }
+    await onCommand(cmd);
   };
 
   if (!overview) {
@@ -135,115 +100,14 @@ export function Era2Console({
   const greenhouseNode = wf.allocations.find((a) => a.node_id === "greenhouse");
   const unlockedTabs = overview.unlocked_tabs?.length
     ? overview.unlocked_tabs
-    : ["trusteeship", "livestock"];
-  const activeTab: Era2Tab = unlockedTabs.includes(requestedTab) ? requestedTab : "trusteeship";
-  const nextTabHint = !unlockedTabs.includes("workshops")
-    ? "收获 1 次牧场物产或积累 200 银币解锁「四系加工坊」"
-    : !unlockedTabs.includes("cellar")
-      ? "完成 1 批次加工或拥有 2 座牧舍解锁「地下陈酿酒窖」"
-      : !unlockedTabs.includes("kitchen")
-        ? "出窖 1 桶陈酿或口碑达 40 解锁「灶台料理与套餐」"
-        : !unlockedTabs.includes("crafts")
-          ? "烹饪 1 道料理或口碑达 60 解锁「纺织印染与手工艺」"
-          : !unlockedTabs.includes("greenhouse")
-            ? "制作 1 件工艺品或口碑达 80 解锁「温室蜂场与冷链物流」"
-            : !unlockedTabs.includes("commerce")
-              ? "收获 1 次牧场物产或积累 500 银币解锁「订单沙龙与拍卖」"
-              : !unlockedTabs.includes("manor")
-                ? "完成 1 笔订单或 1 场拍卖解锁「宅院装潢」"
-                : null;
+    : ["trusteeship", "livestock", "warehouse"];
+  const activeTab: Era2Tab =
+    requestedTab === "e2_tech" || requestedTab === "e2_compendium" || unlockedTabs.includes(requestedTab)
+      ? requestedTab
+      : "trusteeship";
 
   return (
     <div className="era2-wrap">
-      {toast && (
-        <div className={toast.ok ? "toast-banner" : "toast-banner err"}>
-          {toast.ok ? "✓ " : "⚠ "}
-          {toast.text}
-        </div>
-      )}
-      <div className="workforce-top-strip">
-        <span>
-          🪙 庄园银币 <strong>{overview.silver_display}</strong> · 👑 {overview.nobility_title}（口碑 {overview.reputation}）
-          <HelpTip text="时代 2 唯一通用货币为庄园银币，建造、扩建、雇工与科技均统一消耗银币；口碑由交付贵族单、品鉴与育种获得。" />
-        </span>
-        <span>
-          👥 庄园雇工 <strong>{wf.allocated_total}/{wf.total_capacity}</strong> · 空闲 {wf.idle_count}（{wf.housing_name}）
-          <HelpTip text="时代 1 农田管家 0 占用接管旧产线，原劳动力全部释放为时代 2 雇工，可扩建宿舍至 36 人。" />
-        </span>
-        {wf.next_housing_cost != null && (
-          <button
-            className="btn-tiny"
-            disabled={silver < wf.next_housing_cost}
-            onClick={() => void exec({ cmd: "upgrade_era2_dorm" })}
-          >
-            扩建宿舍 → {wf.next_housing_capacity}人 ({wf.next_housing_cost} 银币)
-          </button>
-        )}
-        <button
-          className="btn-tiny"
-          disabled={wf.allocated_total === 0}
-          onClick={() => void exec({ cmd: "reclaim_era2_idle_workforce" })}
-        >
-          一键召回
-        </button>
-      </div>
-
-      <div className="workforce-top-strip">
-        <span>
-          ✨ 匠心催化 <strong>{overview.craftsmanship_energy}/{overview.craftsmanship_energy_max}</strong>
-          {overview.workshop_overdrive_secs > 0 && (
-            <strong style={{ marginLeft: 6, color: "#0a7" }}>
-              超频中 {Math.ceil(overview.workshop_overdrive_secs / 60)}m
-            </strong>
-          )}
-          <HelpTip text="专注槽 ≥80% 时每分钟凝结 2 点匠心催化（上限 150），可触发工坊超频、酒窖折跃、异色催化与工艺铭刻。" />
-        </span>
-        <button
-          className="btn-tiny"
-          disabled={energy < 25}
-          onClick={() => void exec({ cmd: "era2_focus_overdrive" })}
-        >
-          工坊超频 (-25)
-        </button>
-        <button
-          className="btn-tiny"
-          disabled={energy < 30}
-          onClick={() => void exec({ cmd: "era2_focus_cellar_warp" })}
-        >
-          时间折跃 (-30)
-        </button>
-        <button
-          className="btn-tiny"
-          disabled={energy < 30 || overview.breeding_shiny_catalyst_active}
-          onClick={() => void exec({ cmd: "era2_focus_shiny_catalyst" })}
-        >
-          异色催化 (-30){overview.breeding_shiny_catalyst_active ? " ✓" : ""}
-        </button>
-        <button
-          className="btn-tiny"
-          disabled={energy < 20}
-          onClick={() => void exec({ cmd: "era2_focus_craft_engrave" })}
-        >
-          工艺铭刻 (-20) [{overview.craft_engrave_charges}]
-        </button>
-      </div>
-
-      <div className="l3-tabs">
-        {ERA2_TAB_LABELS.filter((t) => unlockedTabs.includes(t.id)).map((t) => (
-          <button
-            key={t.id}
-            className={`btn-tab ${activeTab === t.id ? "active" : ""}`}
-            onClick={() => onTabChange(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-        {nextTabHint && (
-          <span className="muted" style={{ fontSize: 11, alignSelf: "center", marginLeft: 6 }}>
-            🔒 下项解锁：{nextTabHint}
-          </span>
-        )}
-      </div>
 
       {activeTab === "trusteeship" && trusteeship && (
         <div className="panel-grid">
@@ -404,29 +268,15 @@ export function Era2Console({
                 )}
               </div>
             </div>
-            <div className="inplace-workforce-bar">
-              <span>
-                👥 牧场雇工：<strong>{pastureNode?.allocated ?? 0}/{pastureNode?.cap ?? 12}</strong> · 已照料{" "}
-                {livestock.tended_barns_count}/{livestock.barns.length}（上限 {livestock.tend_capacity}）
-              </span>
-              <button
-                className="btn-tiny"
-                onClick={() => onCommand({ cmd: "allocate_era2_workforce", node_id: "pasture", delta: -1 })}
-              >
-                -
-              </button>
-              <button
-                className="btn-tiny"
-                onClick={() => onCommand({ cmd: "allocate_era2_workforce", node_id: "pasture", delta: 1 })}
-              >
-                +
-              </button>
-              <button
-                className="btn-tiny"
-                onClick={() => onCommand({ cmd: "fill_era2_workforce", node_id: "pasture" })}
-              >
-                满编
-              </button>
+            <div className="action-row" style={{ flexWrap: "wrap", marginTop: 8 }}>
+              <InPlaceWorkforceBar
+                nodeId="pasture"
+                label={`牧场雇工（照料 ${livestock.tended_barns_count}/${livestock.barns.length}）`}
+                era="era2"
+                workforce={wf}
+                masterName={livestock.master_aniu_unlocked ? "牧童阿牛" : null}
+                onCommand={(cmd) => exec(cmd as GameCommand)}
+              />
               {livestock.can_build_new_barn && (
                 <button
                   className="btn-tiny"
@@ -596,30 +446,16 @@ export function Era2Console({
           <div className="panel-card">
             <div className="card-head-row">
               <h3>
-                庄园物产与集市变现
-                <HelpTip text="自由集市直接抛售同类产出受单品饱和度阶梯降价（100%→30%），后续加工与订单不受此降价影响。" />
+                牧场库存已收口至总仓
+                <HelpTip text="牧场、加工坊、工艺品与温室库存已统一收口至「庄园总仓与自由市集」，支持饱和度滞销标红、自动锁留与一键卖溢出品。" />
               </h3>
-              <button className="btn-tiny" onClick={() => onCommand({ cmd: "sell_all_era2_goods" })}>
-                一键出售
+              <button className="btn-tiny active" onClick={() => onTabChange("warehouse")}>
+                查看庄园总仓 →
               </button>
             </div>
-            {livestock.goods.length === 0 ? (
-              <p className="muted-line">暂无牧场物产库存</p>
-            ) : (
-              livestock.goods.map((g) => (
-                <div key={g.good_id} className="action-row" style={{ justifyContent: "space-between", marginTop: 4 }}>
-                  <span>
-                    {g.name} ×{g.quantity} · 单价 {g.unit_silver_price} 银币（市场 {g.saturation_pct}%）
-                  </span>
-                  <button
-                    className="btn-tiny"
-                    onClick={() => onCommand({ cmd: "sell_era2_good", good_id: g.good_id, amount: g.quantity })}
-                  >
-                    出售
-                  </button>
-                </div>
-              ))
-            )}
+            <p className="muted-line">
+              当前牧场/加工品共 {livestock.goods.reduce((s, g) => s + g.quantity, 0)} 件，可在总仓统一管理与变现。
+            </p>
           </div>
         </div>
       )}
@@ -1046,8 +882,8 @@ export function Era2Console({
               >
                 满编
               </button>
-              <button className="btn-tiny" onClick={() => onCommand({ cmd: "sell_all_craft_goods" })}>
-                一键出售工艺品
+              <button className="btn-tiny active" onClick={() => onTabChange("warehouse")}>
+                查看庄园总仓 →
               </button>
             </div>
           </div>
@@ -1150,8 +986,8 @@ export function Era2Console({
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
               <h3>
-                恒温玻璃温室、养蜂香氛与冷链物流
-                <HelpTip text="3 大温控分区种植 38 种珍品（无视四季霜冻）；养蜂每 10 分钟产出 14 种蜂品，香氛坊蒸馏 26 种精油/香水；配置最多 4 个相邻网格光环并升级冰窖冷链与内部物流。" />
+                恒温玻璃温室、养蜂香氛与内部物流
+                <HelpTip text="3 大温控分区种植 38 种珍品（无视四季霜冻）；养蜂每 10 分钟产出 14 种蜂品，香氛坊蒸馏 26 种精油/香水；配置最多 4 个相邻网格光环并建造内部物流（冰窖冷链升级已归位至「庄园总仓与自由市集」）。" />
               </h3>
               <div className="action-row">
                 {!greenhouse.master_florist_unlocked ? (
@@ -1195,12 +1031,8 @@ export function Era2Console({
               >
                 ☕ 饮用手冲咖啡 (豆×{greenhouse.coffee_bean_count})
               </button>
-              <button
-                className="btn-tiny"
-                disabled={greenhouse.total_stock_count === 0}
-                onClick={() => void exec({ cmd: "sell_all_greenhouse_goods" })}
-              >
-                冷链直售全部 ({greenhouse.cold_storage_mult_pct}%)
+              <button className="btn-tiny active" onClick={() => onTabChange("warehouse")}>
+                查看庄园总仓 →
               </button>
             </div>
           </div>
@@ -1294,19 +1126,10 @@ export function Era2Console({
           </div>
 
           <div className="panel-card">
-            <h3>4 阶冰窖冷链 & 8 种内部物流</h3>
+            <h3>8 种内部物流设施</h3>
             <p className="muted-line">
-              当前冷链：<strong>{greenhouse.cold_storage_name}</strong>（售价 {greenhouse.cold_storage_mult_pct}%）
+              4 阶冰窖冷链已收口至「庄园总仓与自由市集」页头；以下物流设施可降低跨工坊流转耗时至 0s。
             </p>
-            {greenhouse.next_cold_storage_cost != null && (
-              <button
-                className="btn-tiny"
-                style={{ marginTop: 4 }}
-                onClick={() => onCommand({ cmd: "upgrade_cold_storage" })}
-              >
-                升级 {greenhouse.next_cold_storage_name} ({greenhouse.next_cold_storage_cost} 银币)
-              </button>
-            )}
             <div className="action-row" style={{ flexWrap: "wrap", gap: 4, marginTop: 8 }}>
               {greenhouse.logistics.map((l) => {
                 const built = greenhouse.unlocked_logistics.includes(l.id);
@@ -1325,24 +1148,124 @@ export function Era2Console({
           </div>
 
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
-            <h3>温室珍品、蜂品与香氛库存 ({greenhouse.total_stock_count})</h3>
-            {greenhouse.stock_items.length === 0 ? (
-              <p className="muted-line">暂无温室/蜂场/香氛库存</p>
-            ) : (
-              <div className="seed-grid" style={{ marginTop: 6 }}>
-                {greenhouse.stock_items.map((item) => (
-                  <div key={item.id} className="seed-chip">
-                    <span>
-                      [{item.category}] {item.name}
-                    </span>
-                    <strong>
-                      ×{item.quantity} ({item.unit_silver_price}银币)
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="card-head-row">
+              <h3>温室珍品、蜂品与香氛库存 ({greenhouse.total_stock_count})</h3>
+              <button className="btn-tiny active" onClick={() => onTabChange("warehouse")}>
+                前往总仓冷链变现 →
+              </button>
+            </div>
+            <p className="muted-line">
+              所有温室珍品、蜂场臻品与香氛精品均已纳入「庄园总仓与自由市集」统一核算冷链溢价与一键出售。
+            </p>
           </div>
+        </div>
+      )}
+
+      {activeTab === "warehouse" && warehouse && (
+        <div className="panel-grid">
+          <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
+            <div className="hmi-page-header">
+              <div className="hmi-page-title">
+                <span>庄园总仓与自由市集</span>
+                <HelpTip text="统一聚合托管原料、牧场物产、四系加工品、酒窖陈酿、工艺品与温室蜂香；市场饱和度 ≤50% 滞销标红，开启自动锁留后不会误卖贵族单或队列所需原料。" />
+              </div>
+              <div className="action-row" style={{ flexWrap: "wrap" }}>
+                <span className="hmi-env-pill tabular">
+                  冰窖冷链：<strong>{warehouse.cold_storage_name}</strong>（生鲜 {warehouse.cold_storage_mult_pct}%）
+                </span>
+                {warehouse.next_cold_storage_name && warehouse.next_cold_storage_cost != null && (
+                  <button
+                    className="btn-tiny"
+                    disabled={silver < warehouse.next_cold_storage_cost}
+                    onClick={() => void exec({ cmd: "upgrade_cold_storage" })}
+                  >
+                    升级 {warehouse.next_cold_storage_name} ({warehouse.next_cold_storage_cost} 银币)
+                  </button>
+                )}
+                <label className="action-row" style={{ fontSize: 12, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={warehouse.auto_lock}
+                    onChange={(e) =>
+                      void exec({ cmd: "set_era2_warehouse_auto_lock", enabled: e.target.checked })
+                    }
+                    style={{ accentColor: "var(--sage-600)" }}
+                  />
+                  自动锁留订单/队列原料
+                </label>
+                <button
+                  className="btn-primary-hmi pressable tabular"
+                  disabled={warehouse.overflow_sell_silver <= 0}
+                  onClick={() => void exec({ cmd: "sell_all_era2_overflow" })}
+                >
+                  一键出售非滞销溢出品（约 +{warehouse.overflow_sell_silver} 银）
+                </button>
+              </div>
+            </div>
+
+            <div className="filter-bar">
+              {["all", "托管原料", "牧场物产", "四系加工", "酒窖陈酿", "工艺品", "温室蜂香"].map((cat) => (
+                <button
+                  key={cat}
+                  className={`btn-tiny ${warehouseCatFilter === cat ? "active" : ""}`}
+                  onClick={() => setWarehouseCatFilter(cat)}
+                >
+                  {cat === "all" ? `全部 (${warehouse.items.length})` : cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {warehouse.items.filter((i) => warehouseCatFilter === "all" || i.category === warehouseCatFilter).length === 0 ? (
+            <div className="empty-hint" style={{ gridColumn: "1 / -1" }}>
+              当前分类暂无库存物品
+            </div>
+          ) : (
+            warehouse.items
+              .filter((i) => warehouseCatFilter === "all" || i.category === warehouseCatFilter)
+              .map((it) => {
+                const isSluggish = it.saturation_pct <= 50;
+                return (
+                  <div key={`${it.sell_kind}-${it.item_id}`} className="panel-card tabular">
+                    <div className="card-head-row">
+                      <strong>{it.name}</strong>
+                      <span
+                        className="btn-tiny"
+                        style={{
+                          background: isSluggish ? "var(--rose-50)" : "var(--bg-subtle)",
+                          color: isSluggish ? "var(--rose-600)" : "var(--ink-secondary)",
+                          borderColor: isSluggish ? "var(--rose-border)" : "var(--border-hairline)",
+                        }}
+                      >
+                        {it.category}
+                      </span>
+                    </div>
+                    <p className="muted-line">
+                      库存 <strong>×{it.quantity}</strong> · 单价 {it.unit_silver_price} 银币 · 市场饱和度{" "}
+                      <strong style={{ color: isSluggish ? "var(--rose-600)" : "var(--sage-600)" }}>
+                        {it.saturation_pct}%
+                      </strong>
+                      {it.cold_chain_applied ? " · ❄ 冰鲜溢价" : ""}
+                    </p>
+                    <div className="card-head-row" style={{ marginTop: 4 }}>
+                      <span className="muted-line" style={{ color: it.locked_for_orders ? "var(--amber-600)" : undefined }}>
+                        {it.recommend_tag ?? "可随时变现"}
+                      </span>
+                      {it.sell_kind === "era2_good" && (
+                        <button
+                          className="btn-tiny"
+                          onClick={() =>
+                            void exec({ cmd: "sell_era2_good", good_id: it.item_id, amount: it.quantity })
+                          }
+                        >
+                          单品出售
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+          )}
         </div>
       )}
 

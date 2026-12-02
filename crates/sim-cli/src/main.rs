@@ -9,6 +9,10 @@ fn main() {
         .windows(2)
         .find(|w| w[0] == "--csv")
         .map(|w| w[1].clone());
+    let export_era1_path = args
+        .windows(2)
+        .find(|w| w[0] == "--export-era1-clear")
+        .map(|w| w[1].clone());
 
     let mut engine = GameEngine::new(0);
     let mut now_ms: i64 = 0;
@@ -134,6 +138,40 @@ fn main() {
     match festival_day {
         Some(d) => println!("Harvest Festival cleared on Day {d:02}!"),
         None => println!("Harvest Festival NOT cleared by Day 14."),
+    }
+
+    if let Some(out_path) = export_era1_path {
+        let mut snap = engine.export_snapshot();
+        let now_unix_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as i64)
+            .unwrap_or(snap.last_tick_ms);
+        snap.last_tick_ms = now_unix_ms;
+        let encoded = game_core::snapshot::encode_compressed_snapshot(&snap)
+            .expect("encode era1 cleared snapshot");
+        let path = std::path::Path::new(&out_path);
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).expect("create save parent dir");
+            }
+        }
+        fs::write(path, &encoded).expect("write era1 cleared save");
+        let verify_bytes = fs::read(path).expect("read back save");
+        let verified = game_core::snapshot::decode_compressed_snapshot(&verify_bytes)
+            .expect("verify save CRC32 + gzip + schema");
+        assert!(verified.endgame.festival_completed, "festival must be completed");
+        assert!(!verified.era2.unlocked, "era2 must not be unlocked yet");
+        let hud = engine.hud_summary();
+        println!(
+            "Exported Era1-cleared save: path={} bytes={} coins={} plots={}/16 workforce={} techs={}/80",
+            out_path,
+            encoded.len(),
+            hud.coin_display,
+            verified.plots.len(),
+            verified.workforce.total_capacity,
+            verified.unlocked_techs.len()
+        );
+        return;
     }
 
     // Era 2 simulation (Day 15 - Day 28)

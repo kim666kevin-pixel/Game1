@@ -9,7 +9,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use activity::FocusSensorMode;
-use game_core::command::{CommandResult, DrawerQuickDto, GameCommand, HudSummaryDto};
+use game_core::command::{
+    CommandResult, DrawerQuickDto, Era2WarehousePanelDto, GameCommand, HudSummaryDto,
+};
 use game_core::companions::CompanionsPanelDto;
 use game_core::ecology::EcologyPanelDto;
 use game_core::era2::cellar::CellarPanelDto;
@@ -355,6 +357,15 @@ fn get_era2_compendium_panel(
 }
 
 #[tauri::command]
+fn get_era2_warehouse_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era2WarehousePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era2_warehouse_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -433,8 +444,26 @@ fn toggle_boss_key(app: tauri::AppHandle) -> bool {
 }
 
 #[tauri::command]
-fn open_l3_console(server: tauri::State<'_, LocalServerState>) -> String {
-    let url = server.handle.console_url();
+fn open_l3_console(
+    server: tauri::State<'_, LocalServerState>,
+    era: Option<String>,
+    tab: Option<String>,
+) -> String {
+    let base = server.handle.console_url();
+    let mut params: Vec<String> = Vec::new();
+    if let Some(e) = era.filter(|v| !v.is_empty()) {
+        params.push(format!("era={e}"));
+    }
+    if let Some(t) = tab.filter(|v| !v.is_empty()) {
+        params.push(format!("tab={t}"));
+    }
+    let url = if params.is_empty() {
+        base
+    } else if let Some((head, hash)) = base.split_once('#') {
+        format!("{head}?{}#{hash}", params.join("&"))
+    } else {
+        format!("{base}?{}", params.join("&"))
+    };
     open_url_in_browser(&url);
     url
 }
@@ -490,6 +519,7 @@ pub fn run() {
             get_era2_manor_panel,
             get_era2_tech_panel,
             get_era2_compendium_panel,
+            get_era2_warehouse_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,
