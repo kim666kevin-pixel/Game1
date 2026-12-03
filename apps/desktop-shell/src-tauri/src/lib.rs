@@ -25,6 +25,17 @@ use game_core::era2::progression::{Era2CompendiumPanelDto, Era2TechPanelDto};
 use game_core::era2::trusteeship::TrusteeshipPanelDto;
 use game_core::era2::workshops::WorkshopsPanelDto;
 use game_core::era2::Era2OverviewPanelDto;
+use game_core::era3::civic::Era3CivicPanelDto;
+use game_core::era3::governance::Era3GovernancePanelDto;
+use game_core::era3::hydro::Era3HydroPanelDto;
+use game_core::era3::market::Era3MarketPanelDto;
+use game_core::era3::metallurgy::Era3MetallurgyPanelDto;
+use game_core::era3::militia::Era3MilitiaPanelDto;
+use game_core::era3::progression::Era3ProgressionPanelDto;
+use game_core::era3::research::Era3ResearchPanelDto;
+use game_core::era3::shipping::Era3ShippingPanelDto;
+use game_core::era3::wilderness::Era3WildernessPanelDto;
+use game_core::era3::Era3OverviewPanelDto;
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
@@ -366,6 +377,105 @@ fn get_era2_warehouse_panel(
 }
 
 #[tauri::command]
+fn get_era3_overview_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3OverviewPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_overview_panel())
+}
+
+#[tauri::command]
+fn get_era3_wilderness_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3WildernessPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_wilderness_panel())
+}
+
+#[tauri::command]
+fn get_era3_metallurgy_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3MetallurgyPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_metallurgy_panel())
+}
+
+#[tauri::command]
+fn get_era3_shipping_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3ShippingPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_shipping_panel())
+}
+
+#[tauri::command]
+fn get_era3_market_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3MarketPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_market_panel())
+}
+
+#[tauri::command]
+fn get_era3_hydro_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3HydroPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_hydro_panel())
+}
+
+#[tauri::command]
+fn get_era3_civic_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3CivicPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_civic_panel())
+}
+
+#[tauri::command]
+fn get_era3_research_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3ResearchPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_research_panel())
+}
+
+#[tauri::command]
+fn get_era3_militia_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3MilitiaPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_militia_panel())
+}
+
+#[tauri::command]
+fn get_era3_governance_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3GovernancePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_governance_panel())
+}
+
+#[tauri::command]
+fn get_era3_progression_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era3ProgressionPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era3_progression_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -520,6 +630,17 @@ pub fn run() {
             get_era2_tech_panel,
             get_era2_compendium_panel,
             get_era2_warehouse_panel,
+            get_era3_overview_panel,
+            get_era3_wilderness_panel,
+            get_era3_metallurgy_panel,
+            get_era3_shipping_panel,
+            get_era3_market_panel,
+            get_era3_hydro_panel,
+            get_era3_civic_panel,
+            get_era3_research_panel,
+            get_era3_militia_panel,
+            get_era3_governance_panel,
+            get_era3_progression_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

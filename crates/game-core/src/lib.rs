@@ -7,6 +7,7 @@ pub mod compendium;
 pub mod ecology;
 pub mod endgame;
 pub mod era2;
+pub mod era3;
 pub mod events;
 pub mod farming;
 pub mod fishing;
@@ -111,6 +112,13 @@ use crate::era2::{
     era2_dorm_tiers, era2_workforce_nodes, market_saturation_multiplier, nobility_level_for_rep,
     nobility_title_for_rep, Era2OverviewPanelDto, Era2State, ERA2_OVERDRIVE_DURATION_SECS,
     ERA2_STARTING_SILVER_CAP, MAX_CRAFTSMANSHIP_ENERGY,
+};
+use crate::era3::{
+    civic::Era3CivicPanelDto, governance::Era3GovernancePanelDto, hydro::Era3HydroPanelDto,
+    market::Era3MarketPanelDto, metallurgy::Era3MetallurgyPanelDto, militia::Era3MilitiaPanelDto,
+    progression::Era3ProgressionPanelDto, research::Era3ResearchPanelDto,
+    shipping::Era3ShippingPanelDto, wilderness::Era3WildernessPanelDto, Era3OverviewPanelDto,
+    Era3State, ERA3_STARTING_TOWN_COINS_CAP, MAX_COLLECTIVE_FLOW_ENERGY,
 };
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
@@ -268,6 +276,7 @@ pub struct GameEngine {
     compendium_state: CompendiumState,
     farm_auto_harvest_accum_secs: f64,
     era2: Era2State,
+    era3: Era3State,
     lifetime_coins_earned: f64,
 }
 
@@ -405,6 +414,7 @@ impl GameEngine {
             compendium_state: snap.compendium_state,
             farm_auto_harvest_accum_secs: 0.0,
             era2,
+            era3: snap.era3,
             lifetime_coins_earned,
         })
     }
@@ -457,6 +467,7 @@ impl GameEngine {
             last_solar_index: self.last_solar_index,
             compendium_state: self.compendium_state.clone(),
             era2: self.era2.clone(),
+            era3: self.era3.clone(),
             lifetime_coins_earned: self.lifetime_coins_earned,
         }
     }
@@ -1298,6 +1309,49 @@ impl GameEngine {
                 if self.inventory.used_count() * 100 >= self.inventory.capacity.max(1) * 85 {
                     let _ = self.apply_command(GameCommand::SellAll { category: None });
                 }
+            }
+        }
+
+        if self.era3.unlocked {
+            if self.focus_energy >= 80.0 {
+                self.era3.add_collective_flow((3.0 / 60.0) * dt_secs);
+            }
+            if self.era3.village_overdrive_secs > 0.0 {
+                self.era3.village_overdrive_secs =
+                    (self.era3.village_overdrive_secs - dt_secs).max(0.0);
+            }
+            if self.era3.militia_inspire_secs > 0.0 {
+                self.era3.militia_inspire_secs =
+                    (self.era3.militia_inspire_secs - dt_secs).max(0.0);
+            }
+            let focus_mult_e3 = if self.focus_energy >= 70.0 {
+                2.5
+            } else if self.focus_energy >= 30.0 {
+                1.5
+            } else {
+                1.0
+            };
+            let season_e3 = match current_solar_term(self.world_time_secs, &self.solar_terms)
+                .season
+                .as_str()
+            {
+                "春" => "spring",
+                "夏" => "summer",
+                "秋" => "autumn",
+                "冬" => "winter",
+                other => other,
+            };
+            let era2_dish_variety = self.era2.kitchen.discovered_dishes.len();
+            let ceramic_jars =
+                self.era3
+                    .step_era3(dt_secs, focus_mult_e3, season_e3, era2_dish_variety);
+            if ceramic_jars > 0 && self.era2.unlocked {
+                *self
+                    .era2
+                    .goods
+                    .entry("ceramic_aging_jar".to_string())
+                    .or_insert(0) += ceramic_jars;
+                self.era2.trusteeship.raw_craft_supply_pool += (ceramic_jars as f64) * 2.0;
             }
         }
 
@@ -5609,7 +5663,774 @@ impl GameEngine {
                     msg
                 }
             }
+            GameCommand::EnterEra3 => {
+                if self.era3.unlocked {
+                    ok = false;
+                    "已进入时代 3：繁荣村庄".to_string()
+                } else if !self.era2.progression.expo_completed {
+                    ok = false;
+                    "需先通关时代 2【金秋庄园博览会】才可迈入时代 3".to_string()
+                } else {
+                    let silver = self.era2.silver_coins.to_f64_clamped();
+                    let converted = (silver / 1000.0)
+                        .min(ERA3_STARTING_TOWN_COINS_CAP)
+                        .max(50.0);
+                    self.era3.unlocked = true;
+                    // 启动通宝绝不计入 era3_total_town_coins_earned 解锁门槛
+                    self.era3.add_starting_town_coins(converted);
+                    self.era3.workforce.total_capacity = 30;
+                    self.era3.workforce.enforce_invariant();
+                    self.era3.wilderness.ensure_starter_maps();
+                    self.era3.metallurgy.ensure_default_workshops();
+                    let msg = format!(
+                        "正式迈入时代 3【繁荣村庄】！兑换启动村镇通宝 {:.0}，初始 30 名定居村民就位！",
+                        converted
+                    );
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    msg
+                }
+            }
+            GameCommand::AllocateEra3Workforce { node_id, delta } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.allocate_profession(&node_id, delta) {
+                        Ok(cnt) => format!("时代 3 职业「{node_id}」当前分配 {cnt} 名村民"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::FillEra3Workforce { node_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.fill_profession(&node_id) {
+                        Ok(cnt) => format!("时代 3 职业「{node_id}」已满编至 {cnt} 名村民"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ReclaimEra3IdleWorkforce => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    let cleared = self.era3.reclaim_idle_villagers();
+                    format!("已回收时代 3 全村 {cleared} 名村民至空闲池")
+                }
+            }
+            GameCommand::ApplyEra3WorkforcePreset { preset_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.apply_profession_preset(&preset_id) {
+                        Ok(name) => format!("已切换时代 3 职业配比预设「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra3Housing => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.upgrade_housing() {
+                        Ok((name, cap)) => {
+                            let msg = format!("民居升级至「{name}」，村民上限提升至 {cap} 人");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StationEra3Elder { elder_id, stationed } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.station_elder(&elder_id, stationed) {
+                        Ok(name) => {
+                            if stationed {
+                                format!("乡贤「{name}」已就地驻扎（0 普通村民占用）")
+                            } else {
+                                format!("乡贤「{name}」已暂时离岗")
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::PromoteEra3Elder { elder_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.promote_elder(&elder_id) {
+                        Ok((name, rank)) => format!("乡贤「{name}」晋升至 {rank} 阶！"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era3FocusOverdrive => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.activate_overdrive() {
+                        Ok(()) => "集体干劲注入：开启 15 分钟【全村大干快上】！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era3FocusScienceBurst => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.trigger_science_burst() {
+                        Ok(burst) => format!("格物灵感暴击：立即结算 +{burst:.0} 科研点数！"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era3FocusRelicAccelerate => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.accelerate_relic_repair() {
+                        Ok(()) => "集体干劲注入考古修复室，已储备 1 次圣物加速修复！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era3FocusMilitiaInspire => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.activate_militia_inspire() {
+                        Ok(()) => "战前鼓舞激活：全军民兵 20 分钟攻防 +40%！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era3FocusGoldForge => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.charge_gold_forge() {
+                        Ok(()) => "百炼暴击就绪：下次铁匠铺锻造必定产出金色词条装备！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::OpenEra3Map { map_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.open_map(&map_id) {
+                        Ok(cost) => {
+                            let msg = format!("已开启野外地图「{map_id}」（-{cost:.0} 通宝）");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CollectEra3AllOutputs => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    let total = self.era3.collect_all_outputs();
+                    if total == 0 {
+                        ok = false;
+                        "暂无可收取的矿木、作坊或渔获产出".to_string()
+                    } else {
+                        let msg = format!("一键收矿/作坊/渔获共 {total} 件入村落大仓");
+                        self.push_event(msg.clone(), Some("fx_harvest"));
+                        msg
+                    }
+                }
+            }
+            GameCommand::SetEra3WorkshopRecipe {
+                workshop_id,
+                queue_idx,
+                recipe_id,
+            } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.metallurgy.set_recipe(&workshop_id, queue_idx, &recipe_id) {
+                        Ok(()) => format!("重作坊「{workshop_id}」队列 #{} 已排产「{recipe_id}」", queue_idx + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra3WorkshopQueues { workshop_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.upgrade_workshop_queues(&workshop_id) {
+                        Ok(q) => format!("重作坊「{workshop_id}」已扩建至 {q} 条并行队列"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra3WorkshopLoop {
+                workshop_id,
+                queue_idx,
+            } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.metallurgy.toggle_loop(&workshop_id, queue_idx) {
+                        Ok(looping) => format!(
+                            "重作坊「{workshop_id}」队列 #{} 自动循环：{}",
+                            queue_idx + 1,
+                            if looping { "开启" } else { "关闭" }
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra3Ship { ship_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.build_ship(&ship_id) {
+                        Ok(cost) => {
+                            let msg = format!("内河船只「{ship_id}」下水（-{cost:.0} 通宝）");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra3Route { route_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.toggle_route(&route_id) {
+                        Ok(active) => format!(
+                            "内河航线「{route_id}」{}",
+                            if active { "已开通（跨图损耗 -70%）" } else { "已停航" }
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra3WarehouseAutoLock { enabled } => {
+                self.era3.market.warehouse_auto_lock = enabled;
+                if enabled {
+                    "村落大仓已开启「自动锁留原料」".to_string()
+                } else {
+                    "村落大仓已关闭自动锁留".to_string()
+                }
+            }
+            GameCommand::SellAllEra3Overflow => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    let (qty, coins) = self.era3.sell_all_overflow();
+                    if qty == 0 {
+                        ok = false;
+                        "暂无可出售的非滞销溢出品（已跳过滞销与锁留原料）".to_string()
+                    } else {
+                        let msg = format!("村落大仓一键售出 {qty} 件溢出品，结算 +{coins:.0} 通宝");
+                        self.push_event(msg.clone(), Some("fx_sell"));
+                        msg
+                    }
+                }
+            }
+            GameCommand::OpenEra3MysteryBox { box_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.open_mystery_box(&box_id) {
+                        Ok((item_id, qty)) => {
+                            let msg = format!("开启奇货盲盒「{box_id}」，获得 {item_id} ×{qty} 与游商线索");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra3AutoBuyThreshold { pct } => {
+                self.era3.market.auto_buy_threshold_pct = pct.clamp(30, 100);
+                format!(
+                    "乡村大集市自动抄底阈值已设为 {}%",
+                    self.era3.market.auto_buy_threshold_pct
+                )
+            }
+            GameCommand::BuildEra3Hydro { facility_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.build_hydro_facility(&facility_id) {
+                        Ok(cost) => {
+                            let msg = format!("水力设施「{facility_id}」落成并网（-{cost:.0} 通宝）");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra3HydroPriority {
+                facility_id,
+                priority,
+            } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.set_hydro_priority(&facility_id, priority) {
+                        Ok(()) => format!(
+                            "水力设施「{facility_id}」供电优先级已设为 {} 级",
+                            priority.clamp(1, 5)
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra3TavernEvent { event_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    let available_vintages: u64 = self
+                        .era2
+                        .goods
+                        .iter()
+                        .filter(|(k, _)| k.starts_with("cellar_") || k.starts_with("wine_"))
+                        .map(|(_, v)| *v)
+                        .sum();
+                    match self
+                        .era3
+                        .civic
+                        .validate_tavern_event(&event_id, available_vintages)
+                    {
+                        Ok((name, coin_cost, vintage_cost, dur, bonus)) => {
+                            if !self.era3.spend_town_coins(coin_cost) {
+                                ok = false;
+                                format!("村镇通宝不足，举办「{name}」需要 {coin_cost:.0} 通宝")
+                            } else {
+                                // Deduct Era 2 vintages
+                                let mut rem = vintage_cost;
+                                let mut keys: Vec<String> = self
+                                    .era2
+                                    .goods
+                                    .keys()
+                                    .filter(|k| k.starts_with("cellar_") || k.starts_with("wine_"))
+                                    .cloned()
+                                    .collect();
+                                keys.sort();
+                                for k in keys {
+                                    if rem == 0 {
+                                        break;
+                                    }
+                                    if let Some(q) = self.era2.goods.get_mut(&k) {
+                                        let take = (*q).min(rem);
+                                        *q -= take;
+                                        rem -= take;
+                                    }
+                                }
+                                let trait_id = self.era3.civic.activate_tavern_event(
+                                    &event_id,
+                                    name.clone(),
+                                    vintage_cost,
+                                    dur,
+                                    bonus,
+                                );
+                                self.era3.add_villager_trait(&trait_id, 1);
+                                if let Some(idx) = crate::era3::catalog::market_tavern_clinic_catalog()
+                                    .tavern_events
+                                    .iter()
+                                    .position(|e| e.id == event_id)
+                                {
+                                    self.era3
+                                        .progression
+                                        .discover_by_category_index("market_tonic", idx);
+                                }
+                                let msg = format!(
+                                    "乡村酒馆举办「{name}」（消耗时代 2 陈酿 {vintage_cost} 瓶），全村士气大涨并吸引高词条流浪者！"
+                                );
+                                self.push_event(msg.clone(), Some("fx_unlock"));
+                                msg
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SelectEra3Tonic { tonic_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.civic.select_tonic(&tonic_id) {
+                        Ok(name) => format!("草药医馆已切换熬制「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra3Academy => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.upgrade_academy() {
+                        Ok((lvl, name)) => {
+                            let msg = format!("村塾学堂升阶至 {lvl} 阶「{name}」");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SelectEra3ResearchTopic { topic_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.research.select_topic(&topic_id) {
+                        Ok(name) => format!("村塾学堂已立项格物课题「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra3RelicRepair { relic_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.start_relic_repair(&relic_id) {
+                        Ok(name) => format!("文物修复室已开始拼合远古圣物「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra3AutoBattle { enabled } => {
+                self.era3.militia.auto_battle_enabled = enabled;
+                if enabled {
+                    "民兵野外清剿自动推进已开启".to_string()
+                } else {
+                    "民兵野外清剿已暂休".to_string()
+                }
+            }
+            GameCommand::SetEra3CombatStage { stage } => {
+                let cap = (self.era3.militia.max_stage_cleared + 1).min(40);
+                self.era3.militia.current_stage = stage.clamp(1, cap);
+                format!("民兵清剿目标关卡已设为第 {} 关", self.era3.militia.current_stage)
+            }
+            GameCommand::ClaimEra3BattleLoot => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    let (coins, frags) = self.era3.claim_battle_loot();
+                    if coins <= 0.0 && frags == 0 {
+                        ok = false;
+                        "暂无可领取的清剿战利品".to_string()
+                    } else {
+                        let msg = format!("领取民兵清剿战利品：+{coins:.0} 通宝、+{frags} 文明残片");
+                        self.push_event(msg.clone(), Some("fx_harvest"));
+                        msg
+                    }
+                }
+            }
+            GameCommand::UpgradeEra3Defense => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.upgrade_defense() {
+                        Ok((lvl, name)) => {
+                            let msg = format!("村落城防升级至 {lvl} 阶「{name}」");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra3PolicySlot { slot, policy_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.militia.set_policy_slot(slot, policy_id) {
+                        Ok(()) => {
+                            self.era3.sync_m2_metrics();
+                            format!("村规法典槽位 #{} 已更新", slot + 1)
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SaveEra3PolicyPreset { name } => {
+                self.era3.militia.save_policy_preset(name.clone());
+                format!("已保存村规法典预设「{name}」")
+            }
+            GameCommand::ApplyEra3PolicyPreset { name } => {
+                match self.era3.militia.apply_policy_preset(&name) {
+                    Ok(()) => {
+                        self.era3.sync_m2_metrics();
+                        format!("已切换村规法典预设「{name}」")
+                    }
+                    Err(err) => {
+                        ok = false;
+                        err
+                    }
+                }
+            }
+            GameCommand::StartEra3Festival { festival_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.start_festival(&festival_id) {
+                        Ok(name) => {
+                            let msg = format!("全村盛大举办「{name}」，所有产线进入超级狂欢增益！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra3GovernanceMaster { enabled } => {
+                self.era3.governance.master_enabled = enabled;
+                if enabled {
+                    "村长政务台自动化 3.0 总开关已开启".to_string()
+                } else {
+                    "村长政务台自动化 3.0 总开关已暂停".to_string()
+                }
+            }
+            GameCommand::ToggleEra3GovernanceRule { rule_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.governance.toggle_rule(&rule_id) {
+                        Ok(enabled) => format!(
+                            "政务台规则「{rule_id}」已{}",
+                            if enabled { "启用" } else { "停用" }
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra3Tech { tech_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.unlock_tech(&tech_id) {
+                        Ok(name) => {
+                            let msg = format!("研发村落科技「{name}」成功！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ClaimEra3Milestone { milestone_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.claim_milestone(&milestone_id) {
+                        Ok(reward) => format!("领取里程碑「{milestone_id}」奖励：+{reward:.0} 通宝"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ClaimAllEra3Milestones => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    let (cnt, reward) = self.era3.claim_all_milestones();
+                    if cnt == 0 {
+                        ok = false;
+                        "暂无可领取的时代 3 里程碑".to_string()
+                    } else {
+                        format!("一键领取 {cnt} 项里程碑奖励：+{reward:.0} 通宝")
+                    }
+                }
+            }
+            GameCommand::UseEra3Clue { clue_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.use_clue(&clue_id) {
+                        Ok(Some(entry_id)) => {
+                            format!("使用线索道具「{clue_id}」，优先揭示图鉴条目「{entry_id}」！")
+                        }
+                        Ok(None) => {
+                            format!("使用线索道具「{clue_id}」：图鉴已全部揭示，溢出转化为 +2500 通宝与 +150 科研点！")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra3Trial { trial_id } => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.complete_trial(&trial_id) {
+                        Ok((name, title)) => {
+                            let msg = format!("通关时代 3 试炼【{name}】，永久解锁「{title}」！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra3TownCharter => {
+                if !self.era3.unlocked {
+                    ok = false;
+                    "尚未解锁时代 3".to_string()
+                } else {
+                    match self.era3.complete_town_charter() {
+                        Ok(_) => {
+                            let msg = "石砌市政厅落成！获颁【建镇特许】与传家圣物【村落浑天仪】，时代 4 大门正式点亮！".to_string();
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
         };
+
         self.check_inspirations();
         CommandResult {
             ok,
@@ -5749,6 +6570,21 @@ impl GameEngine {
             era2_reputation: self.era2.reputation,
             era2_nobility_title: nobility_title_for_rep(self.era2.reputation).to_string(),
             era2_highlight_hint,
+            era3_unlocked: self.era3.unlocked,
+            town_coins_display: self.era3.town_coins.format_short(),
+            era3_science_display: BigNumber::from_f64(self.era3.science_points).format_short(),
+            era3_workforce_allocated: self.era3.workforce.allocated_total(),
+            era3_workforce_capacity: self.era3.workforce.total_capacity,
+            era3_workforce_idle: self.era3.workforce.idle_count(),
+            collective_flow_energy: self.era3.collective_flow_energy.floor() as u32,
+            collective_flow_energy_max: MAX_COLLECTIVE_FLOW_ENERGY as u32,
+            era3_morale_pct: self.era3.civic.morale_pct.round() as u32,
+            era3_hydro_kw: self.era3.hydro.effective_output_kw,
+            era3_combat_stage: self.era3.militia.max_stage_cleared,
+            era3_rate_display: format!(
+                "{}/s",
+                BigNumber::from_f64(self.era3.estimated_town_coins_per_sec()).format_short()
+            ),
         }
     }
 
@@ -5884,8 +6720,81 @@ impl GameEngine {
         let e2_comp_cnt = self.era2_compendium_counts().0;
         let e2_tabs = self.era2.unlocked_tabs_with_compendium(e2_comp_cnt);
         let e2_next_hint = self.era2.next_unlock_hint(e2_comp_cnt);
+        let e3_tabs = self.era3.unlocked_tabs();
+        let e3_next_hint = self.era3.next_unlock_hint();
 
-        if self.era2.unlocked {
+        if self.era3.unlocked {
+            let w_panel = self.era3_wilderness_panel();
+            let m_panel = self.era3_metallurgy_panel();
+            let s_panel = self.era3_shipping_panel();
+            let pending_outputs = w_panel.total_pending_goods
+                + m_panel.pending_goods_count
+                + s_panel.pending_fish_count;
+            let mkt_panel = self.era3_market_panel();
+            let loot_coins = self.era3.militia.pending_loot_coins.round() as u64;
+            quick_actions = vec![
+                QuickActionItemDto {
+                    id: "e3_collect_all".to_string(),
+                    label: "一键收矿/作坊".to_string(),
+                    badge: (pending_outputs > 0).then(|| pending_outputs.to_string()),
+                    enabled: pending_outputs > 0,
+                    priority: Some(if pending_outputs > 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("{pending_outputs} 件待收")),
+                },
+                QuickActionItemDto {
+                    id: "e3_sell_overflow".to_string(),
+                    label: "卖溢出品".to_string(),
+                    badge: (mkt_panel.overflow_sell_town_coins > 0.0)
+                        .then(|| BigNumber::from_f64(mkt_panel.overflow_sell_town_coins).format_short()),
+                    enabled: mkt_panel.overflow_sell_town_coins > 0.0,
+                    priority: Some(if mkt_panel.overflow_sell_town_coins > 0.0 && pending_outputs == 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some("跳过滞销/锁留".to_string()),
+                },
+            ];
+            if e3_tabs.iter().any(|t| t == "metallurgy") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e3_overdrive".to_string(),
+                    label: "全村大干".to_string(),
+                    badge: (self.era3.village_overdrive_secs > 0.0)
+                        .then(|| format!("{}m", (self.era3.village_overdrive_secs / 60.0).ceil() as u64)),
+                    enabled: self.era3.collective_flow_energy >= 30.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-30 干劲".to_string()),
+                });
+            }
+            if e3_tabs.iter().any(|t| t == "shipping") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e3_open_box".to_string(),
+                    label: "开游商盲盒".to_string(),
+                    badge: None,
+                    enabled: self.era3.secondary_gates().merchant_tier >= 1
+                        && self.era3.town_coins.to_f64_clamped() >= 500.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("500 通宝".to_string()),
+                });
+            }
+            if e3_tabs.iter().any(|t| t == "militia") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e3_claim_loot".to_string(),
+                    label: "领清剿战利".to_string(),
+                    badge: (loot_coins > 0).then(|| BigNumber::from_f64(loot_coins as f64).format_short()),
+                    enabled: loot_coins > 0 || self.era3.militia.pending_loot_fragments > 0,
+                    priority: Some(if loot_coins > 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("第 {} 关", self.era3.militia.max_stage_cleared)),
+                });
+            }
+            if self.offline_flux_secs >= 60.0 {
+                let mins = (self.offline_flux_secs / 60.0).floor() as u64;
+                quick_actions.push(QuickActionItemDto {
+                    id: "consume_flux".to_string(),
+                    label: "沙漏加速".to_string(),
+                    badge: Some(format!("{mins}m")),
+                    enabled: true,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("推进 5m".to_string()),
+                });
+            }
+        } else if self.era2.unlocked {
             let wh_panel = self.era2_warehouse_panel();
             let pending_barns: u64 = self
                 .era2
@@ -6093,6 +7002,8 @@ impl GameEngine {
             breeding_catalyst_active: self.breeding_catalyst_active,
             era2_unlocked_tabs: e2_tabs,
             era2_next_unlock_hint: e2_next_hint,
+            era3_unlocked_tabs: e3_tabs,
+            era3_next_unlock_hint: e3_next_hint,
         }
     }
 
@@ -6953,6 +7864,66 @@ impl GameEngine {
                 .era2
                 .unlocked_tabs_with_compendium(self.era2_compendium_counts().0),
         }
+    }
+
+    pub fn era3_overview_panel(&self) -> Era3OverviewPanelDto {
+        self.era3.overview_dto()
+    }
+
+    pub fn era3_wilderness_panel(&self) -> Era3WildernessPanelDto {
+        let route_maps = self.era3.shipping.active_route_map_ids();
+        self.era3.wilderness.panel_dto(&route_maps)
+    }
+
+    pub fn era3_metallurgy_panel(&self) -> Era3MetallurgyPanelDto {
+        self.era3.metallurgy.panel_dto()
+    }
+
+    pub fn era3_shipping_panel(&self) -> Era3ShippingPanelDto {
+        self.era3.shipping.panel_dto()
+    }
+
+    pub fn era3_market_panel(&self) -> Era3MarketPanelDto {
+        self.era3.market.panel_dto(&self.era3.goods)
+    }
+
+    pub fn era3_hydro_panel(&self) -> Era3HydroPanelDto {
+        let dam_unlocked = self.era3.secondary_gates().dam_flywheel_unlocked;
+        self.era3.hydro.panel_dto(dam_unlocked)
+    }
+
+    pub fn era3_civic_panel(&self) -> Era3CivicPanelDto {
+        self.era3.civic.panel_dto()
+    }
+
+    pub fn era3_research_panel(&self) -> Era3ResearchPanelDto {
+        self.era3.research.panel_dto()
+    }
+
+    pub fn era3_militia_panel(&self) -> Era3MilitiaPanelDto {
+        self.era3.militia.panel_dto(
+            self.era3.workforce.allocated_on("militia"),
+            self.era3.metallurgy.highest_equip_tier,
+            self.era3.metallurgy.gold_gear_count,
+            self.era3.militia_inspire_secs > 0.0,
+            self.era3.research.has_set("set_05"),
+        )
+    }
+
+    pub fn era3_governance_panel(&self) -> Era3GovernancePanelDto {
+        self.era3.governance.panel_dto()
+    }
+
+    pub fn era3_progression_panel(&self) -> Era3ProgressionPanelDto {
+        self.era3.progression.panel_dto(
+            &self.era3.clues,
+            self.era3.workforce.total_capacity,
+            self.era3.militia.max_stage_cleared,
+            self.era3.research.repaired_relics.len(),
+            self.era3.town_coins.to_f64_clamped(),
+            self.era3.hydro.effective_output_kw,
+            self.era3.metallurgy.total_batches,
+        )
     }
 
     pub fn era2_trusteeship_panel(&self) -> TrusteeshipPanelDto {
@@ -9624,5 +10595,547 @@ mod tests {
         assert!(dq1.era2_unlocked_tabs.contains(&"workshops".to_string()));
         assert!(!dq1.era2_unlocked_tabs.contains(&"e2_tech".to_string()));
         assert!(dq1.quick_actions.iter().any(|a| a.id == "e2_overdrive"));
+    }
+
+    #[test]
+    fn enter_era3_converts_coins_and_keeps_snapshot_compat() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.silver_coins = BigNumber::from_f64(5_000_000.0);
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+
+        // Must fail before Manor Expo is completed
+        assert!(!engine.apply_command(GameCommand::EnterEra3).ok);
+
+        engine.era2.progression.expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        let ov = engine.era3_overview_panel();
+        assert!(ov.unlocked);
+        assert_eq!(ov.town_coins_raw, ERA3_STARTING_TOWN_COINS_CAP);
+        assert_eq!(ov.era3_earned_display, "0");
+        assert_eq!(ov.workforce.total_capacity, 30);
+        assert_eq!(ov.unlocked_tabs, vec!["wilderness", "market_warehouse"]);
+
+        // Backward compat: JSON without `era3` field must deserialize cleanly
+        let full_snap = engine.export_snapshot();
+        let mut json_val = serde_json::to_value(&full_snap).unwrap();
+        json_val.as_object_mut().unwrap().remove("era3");
+        let parsed: SaveSnapshot = serde_json::from_value(json_val).unwrap();
+        assert!(!parsed.era3.unlocked);
+        assert_eq!(parsed.era3.workforce.total_capacity, 30);
+    }
+
+    #[test]
+    fn era3_wilderness_maps_milestones_and_collect_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+
+        // Assign 10 miners so map_01 & map_02 progress
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "miner".into(),
+                delta: 10,
+            })
+            .ok);
+        engine.tick(300_000);
+        let wp = engine.era3_wilderness_panel();
+        assert!(wp.total_cycles > 0);
+        assert!(wp.total_pending_goods > 0);
+        assert!(engine.apply_command(GameCommand::CollectEra3AllOutputs).ok);
+        assert_eq!(engine.era3_wilderness_panel().total_pending_goods, 0);
+        assert!(!engine.era3.goods.is_empty());
+    }
+
+    #[test]
+    fn era3_metallurgy_queues_gold_forge_and_era2_jar_link_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(20_000.0);
+        engine.era3.collective_flow_energy = 60.0;
+
+        assert!(engine
+            .apply_command(GameCommand::UpgradeEra3WorkshopQueues {
+                workshop_id: "blacksmith".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "blacksmith".into(),
+                delta: 4,
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "potter".into(),
+                delta: 2,
+            })
+            .ok);
+        assert!(engine.apply_command(GameCommand::Era3FocusGoldForge).ok);
+
+        // e3_rec_25 = blacksmith equip_tier 1; e3_rec_53 = kiln ceramic aging jar (feeds_era2_cellar)
+        assert!(engine
+            .apply_command(GameCommand::SetEra3WorkshopRecipe {
+                workshop_id: "blacksmith".into(),
+                queue_idx: 0,
+                recipe_id: "e3_rec_25".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::SetEra3WorkshopRecipe {
+                workshop_id: "kiln".into(),
+                queue_idx: 0,
+                recipe_id: "e3_rec_53".into(),
+            })
+            .ok);
+
+        engine.tick(400_000);
+        let mp = engine.era3_metallurgy_panel();
+        assert!(mp.total_batches >= 2);
+        assert!(mp.gold_gear_count >= 1);
+        assert!(mp.ceramic_jars_fed_to_era2 >= 1);
+        assert!(
+            engine
+                .era2
+                .goods
+                .get("ceramic_aging_jar")
+                .copied()
+                .unwrap_or(0)
+                >= 1
+        );
+    }
+
+    #[test]
+    fn era3_shipping_routes_loss_reduction_and_fishing_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(200_000.0);
+
+        assert!(engine
+            .apply_command(GameCommand::BuildEra3Ship {
+                ship_id: "ship_01".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "river_fisher".into(),
+                delta: 3,
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::ToggleEra3Route {
+                route_id: "route_01".into(),
+            })
+            .ok);
+        engine.tick(300_000);
+        let sp = engine.era3_shipping_panel();
+        assert_eq!(sp.active_route_map_ids, vec!["map_01"]);
+        assert!(sp.total_catches >= 1);
+    }
+
+    #[test]
+    fn era3_market_overflow_auto_lock_and_mystery_box_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+
+        // Seed goods: 15 of map_01_r01 (5 overflow), 5 of map_01_r02 (locked), 20 of map_02_r01 (sluggish)
+        engine.era3.goods.insert("map_01_r01".into(), 15);
+        engine.era3.goods.insert("map_01_r02".into(), 5);
+        engine.era3.goods.insert("map_02_r01".into(), 20);
+        engine.era3.market.sales_count.insert("map_02_r01".into(), 150);
+
+        assert!(engine.apply_command(GameCommand::SellAllEra3Overflow).ok);
+        assert_eq!(engine.era3.goods.get("map_01_r01").copied().unwrap_or(0), 10);
+        assert_eq!(engine.era3.goods.get("map_01_r02").copied().unwrap_or(0), 5);
+        assert_eq!(engine.era3.goods.get("map_02_r01").copied().unwrap_or(0), 20);
+
+        // Unlock metallurgy -> merchant tier 1 -> open mystery box
+        engine.era3.workforce.total_capacity = 40;
+        engine.era3.wilderness.maps.get_mut("map_01").unwrap().explore_pct = 25.0;
+        engine.era3.wilderness.maps.get_mut("map_02").unwrap().explore_pct = 25.0;
+        engine.era3.add_town_coins(5_000.0);
+        engine.era3.sync_m2_metrics();
+        assert!(engine
+            .apply_command(GameCommand::OpenEra3MysteryBox {
+                box_id: "mbox_01".into(),
+            })
+            .ok);
+        assert_eq!(engine.era3_market_panel().boxes_opened, 1);
+    }
+
+    #[test]
+    fn era3_hydro_seasonal_flywheel_and_priority_shedding_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(500_000.0);
+
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "brewer_weaver".into(),
+                delta: 5,
+            })
+            .ok);
+
+        // Build 2 vertical wooden waterwheels (60kW each -> 120kW base; spring 1.5x = 180kW)
+        assert!(engine
+            .apply_command(GameCommand::BuildEra3Hydro {
+                facility_id: "hydro_01".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::BuildEra3Hydro {
+                facility_id: "hydro_01".into(),
+            })
+            .ok);
+        // Build hydro_06 (forge hammer, 95kW, pri 1) and hydro_10 (rice mill, 35kW, pri 5) -> demand 130kW
+        assert!(engine
+            .apply_command(GameCommand::BuildEra3Hydro {
+                facility_id: "hydro_06".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::BuildEra3Hydro {
+                facility_id: "hydro_10".into(),
+            })
+            .ok);
+
+        // Unlock dam & flywheel gate (300kW, 15 techs, 180k coins) -> build flywheel
+        for i in 1..=15 {
+            engine
+                .era3
+                .progression
+                .unlocked_techs
+                .push(format!("e3_tech_{i:03}"));
+        }
+        for _ in 0..2 {
+            assert!(engine
+                .apply_command(GameCommand::BuildEra3Hydro {
+                    facility_id: "hydro_02".into(),
+                })
+                .ok);
+        }
+        assert!(engine.era3.secondary_gates().dam_flywheel_unlocked);
+        assert!(engine
+            .apply_command(GameCommand::BuildEra3Hydro {
+                facility_id: "hydro_12".into(),
+            })
+            .ok);
+
+        // Charge flywheel in spring, then verify winter shedding if output < demand
+        engine.era3.hydro.step(3600.0, "spring", 5);
+        assert!(engine.era3_hydro_panel().flywheel_stored_kwh > 0.0);
+
+        // Force deficit in winter with 0 flywheel reserve -> 180kW * 0.6 = 108kW powers pri-1 hydro_06 (95kW), sheds pri-5 hydro_10 (35kW)
+        engine.era3.hydro.flywheel_stored_kwh = 0.0;
+        engine.era3.hydro.facilities.get_mut("hydro_02").unwrap().count = 0;
+        engine.era3.hydro.facilities.get_mut("hydro_01").unwrap().count = 3;
+        engine.era3.hydro.step(60.0, "winter", 5);
+        let hp = engine.era3_hydro_panel();
+        let hammer = hp.facilities.iter().find(|f| f.id == "hydro_06").unwrap();
+        let mill = hp.facilities.iter().find(|f| f.id == "hydro_10").unwrap();
+        assert_eq!(hammer.load_pct, 100);
+        assert_eq!(mill.load_pct, 0);
+    }
+
+    #[test]
+    fn era3_civic_morale_tavern_era2_vintage_and_clinic_tonics_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        snap.era2.goods.insert("cellar_01".into(), 5);
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(50_000.0);
+
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "public_chef".into(),
+                delta: 4,
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "tavern_server".into(),
+                delta: 2,
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "herbalist".into(),
+                delta: 4,
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::StartEra3TavernEvent {
+                event_id: "tav_01".into(),
+            })
+            .ok);
+        assert_eq!(engine.era2.goods.get("cellar_01").copied().unwrap_or(0), 4);
+
+        // Select battle heal tonic (tonic_04) and tick 400s
+        assert!(engine
+            .apply_command(GameCommand::SelectEra3Tonic {
+                tonic_id: "tonic_04".into(),
+            })
+            .ok);
+        engine.tick(400_000);
+        let cp = engine.era3_civic_panel();
+        assert!(cp.morale_pct > 100.0);
+        assert!(cp.morale_output_multiplier > 1.0);
+        assert!(cp.total_tonics_brewed >= 1);
+        assert!(cp.battle_heal_charges >= 1);
+        assert_eq!(cp.wanderers_attracted, 1);
+    }
+
+    #[test]
+    fn era3_research_academy_topics_and_36_relic_sets_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(200_000.0);
+        engine.era3.workforce.total_capacity = 120;
+
+        assert!(engine.apply_command(GameCommand::UpgradeEra3Academy).ok);
+        assert!(engine.apply_command(GameCommand::UpgradeEra3Academy).ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "scholar".into(),
+                delta: 10,
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "archaeologist".into(),
+                delta: 5,
+            })
+            .ok);
+        engine.tick(3_600_000);
+        assert!(engine.era3_overview_panel().science_points > 0.0);
+        assert!(engine.era3_research_panel().completed_topics.contains(&"topic_01".to_string()));
+
+        // Seed archaeology secondary gate (academy >= 2, map_07 unlocked, 4 completed topics)
+        engine.era3.wilderness.unlock_map("map_07");
+        engine.era3.research.completed_topics = vec![
+            "topic_01".into(),
+            "topic_02".into(),
+            "topic_03".into(),
+            "topic_04".into(),
+        ];
+        engine.era3.research.fragments_total = 20;
+        engine.era3.collective_flow_energy = 60.0;
+        assert!(engine.apply_command(GameCommand::Era3FocusRelicAccelerate).ok);
+        assert!(engine
+            .apply_command(GameCommand::StartEra3RelicRepair {
+                relic_id: "relic_01".into(),
+            })
+            .ok);
+        engine.tick(7_200_000);
+        assert!(engine
+            .era3_research_panel()
+            .repaired_relics
+            .contains(&"relic_01".to_string()));
+    }
+
+    #[test]
+    fn era3_militia_40_stages_clinic_instant_heal_and_no_loss_retreat_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(50_000.0);
+        engine.era3.workforce.total_capacity = 60;
+        engine.era3.metallurgy.highest_equip_tier = 4;
+        engine.era3.civic.battle_heal_charges = 2;
+
+        assert!(engine
+            .apply_command(GameCommand::AllocateEra3Workforce {
+                node_id: "militia".into(),
+                delta: 20,
+            })
+            .ok);
+        assert!(engine.apply_command(GameCommand::UpgradeEra3Defense).ok);
+        engine.tick(600_000);
+
+        let mp = engine.era3_militia_panel();
+        assert!(mp.max_stage_cleared >= 5);
+        assert!(mp.pending_loot_coins > 0.0);
+        assert!(engine.apply_command(GameCommand::ClaimEra3BattleLoot).ok);
+        assert_eq!(engine.era3_militia_panel().pending_loot_coins, 0.0);
+
+        // Verify instant heal charge when retreating from an unbeatable stage
+        engine.era3.militia.current_stage = 40;
+        engine.era3.militia.battle_progress_secs = 60.0;
+        engine.tick(60_000);
+        assert!(!engine.era3_militia_panel().recovering_in_clinic);
+        assert_eq!(engine.era3.metallurgy.highest_equip_tier, 4);
+    }
+
+    #[test]
+    fn era3_policies_3_slots_presets_and_festivals_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(500_000.0);
+
+        assert!(engine
+            .apply_command(GameCommand::SetEra3PolicySlot {
+                slot: 0,
+                policy_id: Some("pol_01".into()),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::SetEra3PolicySlot {
+                slot: 1,
+                policy_id: Some("pol_02".into()),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::SetEra3PolicySlot {
+                slot: 2,
+                policy_id: Some("pol_03".into()),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::SaveEra3PolicyPreset {
+                name: "科研流".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::ApplyEra3PolicyPreset {
+                name: "科研流".into(),
+            })
+            .ok);
+
+        engine.era3.civic.peak_morale_pct = 160.0;
+        engine.era3.sync_m2_metrics();
+        assert!(engine
+            .apply_command(GameCommand::StartEra3Festival {
+                festival_id: "fest_01".into(),
+            })
+            .ok);
+        assert!(engine.era3_militia_panel().active_festival.is_some());
+    }
+
+    #[test]
+    fn era3_governance_60_rules_auto_actions_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+
+        // Enable population & hydro_prod rules
+        assert!(engine
+            .apply_command(GameCommand::ToggleEra3GovernanceRule {
+                rule_id: "e3_rule_01".into(),
+            })
+            .ok);
+        assert!(engine
+            .apply_command(GameCommand::ToggleEra3GovernanceRule {
+                rule_id: "e3_rule_16".into(),
+            })
+            .ok);
+
+        engine.tick(120_000);
+        let gp = engine.era3_governance_panel();
+        assert_eq!(gp.total_rules_count, 60);
+        assert!(gp.total_auto_actions >= 1);
+        assert!(engine.era3.workforce.allocated_on("miner") >= 1);
+    }
+
+    #[test]
+    fn era3_progression_180_techs_520_compendium_clues_trials_and_town_charter_work() {
+        let mut snap = SaveSnapshot::default();
+        snap.endgame.festival_completed = true;
+        snap.era2.unlocked = true;
+        snap.era2.progression.expo_completed = true;
+        let mut engine = GameEngine::from_snapshot(snap).unwrap();
+        assert!(engine.apply_command(GameCommand::EnterEra3).ok);
+        engine.era3.add_town_coins(10_000_000.0);
+        engine.era3.add_science(5_000.0);
+
+        // Unlock tech & use clue
+        assert!(engine
+            .apply_command(GameCommand::UnlockEra3Tech {
+                tech_id: "e3_tech_001".into(),
+            })
+            .ok);
+        *engine.era3.clues.entry("clue_hunter".into()).or_insert(0) += 1;
+        assert!(engine
+            .apply_command(GameCommand::UseEra3Clue {
+                clue_id: "clue_hunter".into(),
+            })
+            .ok);
+        let pp0 = engine.era3_progression_panel();
+        assert_eq!(pp0.unlocked_techs_count, 1);
+        assert_eq!(pp0.hinted_compendium_count, 1);
+        assert_eq!(pp0.total_techs_count, 180);
+        assert_eq!(pp0.total_compendium_count, 520);
+
+        // Seed all 6 hard conditions for Town Charter
+        engine.era3.workforce.total_capacity = 300;
+        engine.era3.hydro.effective_output_kw = 300;
+        engine.era3.militia.max_stage_cleared = 40;
+        engine.era3.metallurgy.total_batches = 120;
+        for i in 2..=90 {
+            engine
+                .era3
+                .progression
+                .unlocked_techs
+                .push(format!("e3_tech_{i:03}"));
+        }
+        for i in 1..=18 {
+            engine
+                .era3
+                .research
+                .repaired_relics
+                .push(format!("relic_{i:02}"));
+        }
+
+        // Complete 3 trials
+        for tid in ["trial_flood", "trial_bandit", "trial_infra"] {
+            assert!(engine
+                .apply_command(GameCommand::CompleteEra3Trial {
+                    trial_id: tid.into(),
+                })
+                .ok);
+        }
+
+        // Pass Town Charter
+        assert!(engine.apply_command(GameCommand::CompleteEra3TownCharter).ok);
+        let pp1 = engine.era3_progression_panel();
+        assert!(pp1.town_charter_completed);
+        assert!(pp1.armillary_relic_owned);
+        assert!(pp1.era4_gate_lit);
     }
 }

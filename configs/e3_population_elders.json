@@ -1,0 +1,780 @@
+{
+  "housing_tiers": [
+    {
+      "level": 0,
+      "name": "简易草棚",
+      "capacity": 30,
+      "cost_town_coins": 0
+    },
+    {
+      "level": 1,
+      "name": "夯土农屋",
+      "capacity": 45,
+      "cost_town_coins": 1200
+    },
+    {
+      "level": 2,
+      "name": "原木小屋",
+      "capacity": 65,
+      "cost_town_coins": 4500
+    },
+    {
+      "level": 3,
+      "name": "青砖瓦房",
+      "capacity": 100,
+      "cost_town_coins": 15000
+    },
+    {
+      "level": 4,
+      "name": "四合农院",
+      "capacity": 160,
+      "cost_town_coins": 55000
+    },
+    {
+      "level": 5,
+      "name": "石砌二层楼",
+      "capacity": 250,
+      "cost_town_coins": 180000
+    },
+    {
+      "level": 6,
+      "name": "乡绅大宅",
+      "capacity": 360,
+      "cost_town_coins": 520000
+    },
+    {
+      "level": 7,
+      "name": "联排村舍",
+      "capacity": 520,
+      "cost_town_coins": 1500000
+    }
+  ],
+  "professions": [
+    {
+      "id": "farmer",
+      "name": "农夫",
+      "group": "基础采集",
+      "tab_id": "wilderness",
+      "default_cap": 60
+    },
+    {
+      "id": "herder",
+      "name": "牧民",
+      "group": "基础采集",
+      "tab_id": "wilderness",
+      "default_cap": 40
+    },
+    {
+      "id": "lumberjack",
+      "name": "伐木工",
+      "group": "基础采集",
+      "tab_id": "wilderness",
+      "default_cap": 60
+    },
+    {
+      "id": "quarryman",
+      "name": "采石工",
+      "group": "基础采集",
+      "tab_id": "wilderness",
+      "default_cap": 60
+    },
+    {
+      "id": "miner",
+      "name": "矿工",
+      "group": "基础采集",
+      "tab_id": "wilderness",
+      "default_cap": 80
+    },
+    {
+      "id": "river_fisher",
+      "name": "内河渔夫",
+      "group": "基础采集",
+      "tab_id": "shipping",
+      "default_cap": 50
+    },
+    {
+      "id": "smelter",
+      "name": "冶金炉工",
+      "group": "工艺制造",
+      "tab_id": "metallurgy",
+      "default_cap": 40
+    },
+    {
+      "id": "blacksmith",
+      "name": "铁匠",
+      "group": "工艺制造",
+      "tab_id": "metallurgy",
+      "default_cap": 40
+    },
+    {
+      "id": "carpenter",
+      "name": "木匠",
+      "group": "工艺制造",
+      "tab_id": "metallurgy",
+      "default_cap": 30
+    },
+    {
+      "id": "mason",
+      "name": "瓦匠",
+      "group": "工艺制造",
+      "tab_id": "metallurgy",
+      "default_cap": 30
+    },
+    {
+      "id": "potter",
+      "name": "陶瓷窑工",
+      "group": "工艺制造",
+      "tab_id": "metallurgy",
+      "default_cap": 30
+    },
+    {
+      "id": "brewer_weaver",
+      "name": "纺织酿酒工",
+      "group": "工艺制造",
+      "tab_id": "hydro",
+      "default_cap": 30
+    },
+    {
+      "id": "public_chef",
+      "name": "公共大厨",
+      "group": "民生科研与防卫",
+      "tab_id": "civic",
+      "default_cap": 20
+    },
+    {
+      "id": "tavern_server",
+      "name": "酒馆侍者",
+      "group": "民生科研与防卫",
+      "tab_id": "civic",
+      "default_cap": 20
+    },
+    {
+      "id": "herbalist",
+      "name": "草药医师",
+      "group": "民生科研与防卫",
+      "tab_id": "civic",
+      "default_cap": 25
+    },
+    {
+      "id": "scholar",
+      "name": "村塾学者",
+      "group": "民生科研与防卫",
+      "tab_id": "research",
+      "default_cap": 40
+    },
+    {
+      "id": "archaeologist",
+      "name": "考古队员",
+      "group": "民生科研与防卫",
+      "tab_id": "research",
+      "default_cap": 35
+    },
+    {
+      "id": "militia",
+      "name": "巡逻民兵",
+      "group": "民生科研与防卫",
+      "tab_id": "militia",
+      "default_cap": 60
+    }
+  ],
+  "presets": [
+    {
+      "id": "balanced",
+      "name": "均衡发展流",
+      "weights": {
+        "farmer": 8,
+        "lumberjack": 10,
+        "quarryman": 10,
+        "miner": 14,
+        "river_fisher": 8,
+        "smelter": 8,
+        "blacksmith": 8,
+        "potter": 4,
+        "public_chef": 4,
+        "herbalist": 4,
+        "scholar": 10,
+        "archaeologist": 4,
+        "militia": 8
+      }
+    },
+    {
+      "id": "science",
+      "name": "白天科研流",
+      "weights": {
+        "farmer": 5,
+        "lumberjack": 5,
+        "miner": 8,
+        "smelter": 5,
+        "public_chef": 4,
+        "tavern_server": 4,
+        "herbalist": 4,
+        "scholar": 35,
+        "archaeologist": 20,
+        "militia": 10
+      }
+    },
+    {
+      "id": "infra",
+      "name": "夜间基建流",
+      "weights": {
+        "lumberjack": 16,
+        "quarryman": 16,
+        "miner": 18,
+        "smelter": 12,
+        "blacksmith": 10,
+        "carpenter": 8,
+        "mason": 8,
+        "potter": 6,
+        "brewer_weaver": 6
+      }
+    },
+    {
+      "id": "militia",
+      "name": "全村战备流",
+      "weights": {
+        "miner": 10,
+        "smelter": 10,
+        "blacksmith": 12,
+        "public_chef": 6,
+        "tavern_server": 6,
+        "herbalist": 12,
+        "scholar": 6,
+        "militia": 38
+      }
+    }
+  ],
+  "traits": [
+    {
+      "id": "trait_01",
+      "name": "勤劳",
+      "rarity": "white",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "trait_02",
+      "name": "巧手",
+      "rarity": "blue",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.15
+    },
+    {
+      "id": "trait_03",
+      "name": "夜猫子",
+      "rarity": "purple",
+      "effect_key": "offline_rate",
+      "bonus_value": 0.45
+    },
+    {
+      "id": "trait_04",
+      "name": "博学",
+      "rarity": "blue",
+      "effect_key": "science_rate",
+      "bonus_value": 0.3
+    },
+    {
+      "id": "trait_05",
+      "name": "大胃王",
+      "rarity": "purple",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "trait_06",
+      "name": "酒豪",
+      "rarity": "blue",
+      "effect_key": "morale_gain",
+      "bonus_value": 0.25
+    },
+    {
+      "id": "trait_07",
+      "name": "神射手",
+      "rarity": "gold",
+      "effect_key": "militia_attack",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "trait_08",
+      "name": "天生匠魂",
+      "rarity": "gold",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.4
+    },
+    {
+      "id": "trait_09",
+      "name": "white天赋#9",
+      "rarity": "white",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.05
+    },
+    {
+      "id": "trait_10",
+      "name": "white天赋#10",
+      "rarity": "white",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.07
+    },
+    {
+      "id": "trait_11",
+      "name": "white天赋#11",
+      "rarity": "white",
+      "effect_key": "offline_rate",
+      "bonus_value": 0.09
+    },
+    {
+      "id": "trait_12",
+      "name": "white天赋#12",
+      "rarity": "white",
+      "effect_key": "science_rate",
+      "bonus_value": 0.05
+    },
+    {
+      "id": "trait_13",
+      "name": "white天赋#13",
+      "rarity": "white",
+      "effect_key": "morale_gain",
+      "bonus_value": 0.07
+    },
+    {
+      "id": "trait_14",
+      "name": "white天赋#14",
+      "rarity": "white",
+      "effect_key": "militia_attack",
+      "bonus_value": 0.09
+    },
+    {
+      "id": "trait_15",
+      "name": "white天赋#15",
+      "rarity": "white",
+      "effect_key": "hydro_efficiency",
+      "bonus_value": 0.05
+    },
+    {
+      "id": "trait_16",
+      "name": "white天赋#16",
+      "rarity": "white",
+      "effect_key": "shipping_speed",
+      "bonus_value": 0.07
+    },
+    {
+      "id": "trait_17",
+      "name": "white天赋#17",
+      "rarity": "white",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.09
+    },
+    {
+      "id": "trait_18",
+      "name": "white天赋#18",
+      "rarity": "white",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.05
+    },
+    {
+      "id": "trait_19",
+      "name": "white天赋#19",
+      "rarity": "white",
+      "effect_key": "offline_rate",
+      "bonus_value": 0.07
+    },
+    {
+      "id": "trait_20",
+      "name": "white天赋#20",
+      "rarity": "white",
+      "effect_key": "science_rate",
+      "bonus_value": 0.09
+    },
+    {
+      "id": "trait_21",
+      "name": "white天赋#21",
+      "rarity": "white",
+      "effect_key": "morale_gain",
+      "bonus_value": 0.05
+    },
+    {
+      "id": "trait_22",
+      "name": "white天赋#22",
+      "rarity": "white",
+      "effect_key": "militia_attack",
+      "bonus_value": 0.07
+    },
+    {
+      "id": "trait_23",
+      "name": "white天赋#23",
+      "rarity": "white",
+      "effect_key": "hydro_efficiency",
+      "bonus_value": 0.09
+    },
+    {
+      "id": "trait_24",
+      "name": "blue天赋#24",
+      "rarity": "blue",
+      "effect_key": "shipping_speed",
+      "bonus_value": 0.1
+    },
+    {
+      "id": "trait_25",
+      "name": "blue天赋#25",
+      "rarity": "blue",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.12
+    },
+    {
+      "id": "trait_26",
+      "name": "blue天赋#26",
+      "rarity": "blue",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.14
+    },
+    {
+      "id": "trait_27",
+      "name": "blue天赋#27",
+      "rarity": "blue",
+      "effect_key": "offline_rate",
+      "bonus_value": 0.1
+    },
+    {
+      "id": "trait_28",
+      "name": "blue天赋#28",
+      "rarity": "blue",
+      "effect_key": "science_rate",
+      "bonus_value": 0.12
+    },
+    {
+      "id": "trait_29",
+      "name": "blue天赋#29",
+      "rarity": "blue",
+      "effect_key": "morale_gain",
+      "bonus_value": 0.14
+    },
+    {
+      "id": "trait_30",
+      "name": "blue天赋#30",
+      "rarity": "blue",
+      "effect_key": "militia_attack",
+      "bonus_value": 0.1
+    },
+    {
+      "id": "trait_31",
+      "name": "blue天赋#31",
+      "rarity": "blue",
+      "effect_key": "hydro_efficiency",
+      "bonus_value": 0.12
+    },
+    {
+      "id": "trait_32",
+      "name": "blue天赋#32",
+      "rarity": "blue",
+      "effect_key": "shipping_speed",
+      "bonus_value": 0.14
+    },
+    {
+      "id": "trait_33",
+      "name": "blue天赋#33",
+      "rarity": "blue",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.1
+    },
+    {
+      "id": "trait_34",
+      "name": "blue天赋#34",
+      "rarity": "blue",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.12
+    },
+    {
+      "id": "trait_35",
+      "name": "purple天赋#35",
+      "rarity": "purple",
+      "effect_key": "offline_rate",
+      "bonus_value": 0.18
+    },
+    {
+      "id": "trait_36",
+      "name": "purple天赋#36",
+      "rarity": "purple",
+      "effect_key": "science_rate",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "trait_37",
+      "name": "purple天赋#37",
+      "rarity": "purple",
+      "effect_key": "morale_gain",
+      "bonus_value": 0.22
+    },
+    {
+      "id": "trait_38",
+      "name": "purple天赋#38",
+      "rarity": "purple",
+      "effect_key": "militia_attack",
+      "bonus_value": 0.18
+    },
+    {
+      "id": "trait_39",
+      "name": "purple天赋#39",
+      "rarity": "purple",
+      "effect_key": "hydro_efficiency",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "trait_40",
+      "name": "purple天赋#40",
+      "rarity": "purple",
+      "effect_key": "shipping_speed",
+      "bonus_value": 0.22
+    },
+    {
+      "id": "trait_41",
+      "name": "purple天赋#41",
+      "rarity": "purple",
+      "effect_key": "gather_rate",
+      "bonus_value": 0.18
+    },
+    {
+      "id": "trait_42",
+      "name": "purple天赋#42",
+      "rarity": "purple",
+      "effect_key": "forge_crit",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "trait_43",
+      "name": "purple天赋#43",
+      "rarity": "purple",
+      "effect_key": "offline_rate",
+      "bonus_value": 0.22
+    },
+    {
+      "id": "trait_44",
+      "name": "purple天赋#44",
+      "rarity": "purple",
+      "effect_key": "science_rate",
+      "bonus_value": 0.18
+    },
+    {
+      "id": "trait_45",
+      "name": "gold天赋#45",
+      "rarity": "gold",
+      "effect_key": "morale_gain",
+      "bonus_value": 0.3
+    },
+    {
+      "id": "trait_46",
+      "name": "gold天赋#46",
+      "rarity": "gold",
+      "effect_key": "militia_attack",
+      "bonus_value": 0.32
+    },
+    {
+      "id": "trait_47",
+      "name": "gold天赋#47",
+      "rarity": "gold",
+      "effect_key": "hydro_efficiency",
+      "bonus_value": 0.34
+    },
+    {
+      "id": "trait_48",
+      "name": "gold天赋#48",
+      "rarity": "gold",
+      "effect_key": "shipping_speed",
+      "bonus_value": 0.3
+    }
+  ],
+  "elders": [
+    {
+      "id": "elder_01",
+      "name": "老村长",
+      "tab_id": "governance",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "clan_unity",
+      "effect_key": "all_output",
+      "base_bonus": 0.12
+    },
+    {
+      "id": "elder_02",
+      "name": "大铁匠",
+      "tab_id": "metallurgy",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "craft_guild",
+      "effect_key": "forge_crit",
+      "base_bonus": 0.2
+    },
+    {
+      "id": "elder_03",
+      "name": "老木匠",
+      "tab_id": "metallurgy",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "craft_guild",
+      "effect_key": "build_speed",
+      "base_bonus": 0.18
+    },
+    {
+      "id": "elder_04",
+      "name": "赤脚名医",
+      "tab_id": "civic",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "civic_care",
+      "effect_key": "clinic_heal",
+      "base_bonus": 0.25
+    },
+    {
+      "id": "elder_05",
+      "name": "村塾老夫子",
+      "tab_id": "research",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "scholar_circle",
+      "effect_key": "science_rate",
+      "base_bonus": 0.3
+    },
+    {
+      "id": "elder_06",
+      "name": "老船长",
+      "tab_id": "shipping",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "river_frontier",
+      "effect_key": "shipping_yield",
+      "base_bonus": 0.25
+    },
+    {
+      "id": "elder_07",
+      "name": "资深矿头",
+      "tab_id": "wilderness",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "river_frontier",
+      "effect_key": "mining_crit",
+      "base_bonus": 0.22
+    },
+    {
+      "id": "elder_08",
+      "name": "老猎户",
+      "tab_id": "wilderness",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "river_frontier",
+      "effect_key": "wilderness_event",
+      "base_bonus": 0.25
+    },
+    {
+      "id": "elder_09",
+      "name": "百晓生",
+      "tab_id": "governance",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "clan_unity",
+      "effect_key": "auto_efficiency",
+      "base_bonus": 0.18
+    },
+    {
+      "id": "elder_10",
+      "name": "窑神传人",
+      "tab_id": "metallurgy",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "craft_guild",
+      "effect_key": "kiln_yield",
+      "base_bonus": 0.22
+    },
+    {
+      "id": "elder_11",
+      "name": "酒馆老板娘",
+      "tab_id": "civic",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "civic_care",
+      "effect_key": "morale_gain",
+      "base_bonus": 0.25
+    },
+    {
+      "id": "elder_12",
+      "name": "老账房",
+      "tab_id": "governance",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "clan_unity",
+      "effect_key": "market_price",
+      "base_bonus": 0.15
+    },
+    {
+      "id": "elder_13",
+      "name": "考古先锋",
+      "tab_id": "research",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "scholar_circle",
+      "effect_key": "relic_drop",
+      "base_bonus": 0.3
+    },
+    {
+      "id": "elder_14",
+      "name": "民兵教头",
+      "tab_id": "militia",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "scholar_circle",
+      "effect_key": "militia_attack",
+      "base_bonus": 0.25
+    },
+    {
+      "id": "elder_15",
+      "name": "风水水师",
+      "tab_id": "hydro",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "river_frontier",
+      "effect_key": "hydro_output",
+      "base_bonus": 0.22
+    },
+    {
+      "id": "elder_16",
+      "name": "花甲茶翁",
+      "tab_id": "civic",
+      "workforce_cost": 0,
+      "max_rank": 3,
+      "synergy_group": "civic_care",
+      "effect_key": "tea_synergy",
+      "base_bonus": 0.2
+    }
+  ],
+  "elder_synergies": [
+    {
+      "id": "clan_unity",
+      "name": "乡绅治村羁绊",
+      "required_group": "clan_unity",
+      "min_stationed": 3,
+      "bonus_key": "all_output",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "craft_guild",
+      "name": "百工匠魂羁绊",
+      "required_group": "craft_guild",
+      "min_stationed": 3,
+      "bonus_key": "metallurgy_speed",
+      "bonus_value": 0.25
+    },
+    {
+      "id": "river_frontier",
+      "name": "山河开拓羁绊",
+      "required_group": "river_frontier",
+      "min_stationed": 3,
+      "bonus_key": "gather_rate",
+      "bonus_value": 0.25
+    },
+    {
+      "id": "civic_care",
+      "name": "安居乐业羁绊",
+      "required_group": "civic_care",
+      "min_stationed": 3,
+      "bonus_key": "morale_gain",
+      "bonus_value": 0.25
+    }
+  ]
+}

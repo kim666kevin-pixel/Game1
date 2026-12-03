@@ -5,12 +5,12 @@ import { StarIcon } from "./Icons";
 interface InPlaceWorkforceBarProps {
   nodeId: string;
   label: string;
-  era?: "era1" | "era2";
+  era?: "era1" | "era2" | "era3";
   drawer?: DrawerQuickDto;
   workforce?: WorkforceOverviewDto;
   onRefresh?: () => void;
   onDone?: () => Promise<void> | void;
-  onCommand?: (cmd: Record<string, unknown>) => Promise<void> | void;
+  onCommand?: (cmd: Record<string, unknown>) => Promise<unknown> | void;
   masterName?: string | null;
 }
 
@@ -30,8 +30,18 @@ export function InPlaceWorkforceBar({
   const allocated = info?.allocated ?? 0;
   const cap = info?.cap ?? 0;
   const idle = wf?.idle_count ?? 0;
-  const allocCmd = era === "era2" ? "allocate_era2_workforce" : "allocate_workforce";
-  const fillCmd = era === "era2" ? "fill_era2_workforce" : "fill_workforce";
+  const allocCmd =
+    era === "era3"
+      ? "allocate_era3_workforce"
+      : era === "era2"
+        ? "allocate_era2_workforce"
+        : "allocate_workforce";
+  const fillCmd =
+    era === "era3"
+      ? "fill_era3_workforce"
+      : era === "era2"
+        ? "fill_era2_workforce"
+        : "fill_workforce";
 
   const dispatch = async (cmd: Record<string, unknown>) => {
     if (onCommand) {

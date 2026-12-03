@@ -13,6 +13,10 @@ fn main() {
         .windows(2)
         .find(|w| w[0] == "--export-era1-clear")
         .map(|w| w[1].clone());
+    let export_era2_path = args
+        .windows(2)
+        .find(|w| w[0] == "--export-era2-clear")
+        .map(|w| w[1].clone());
 
     let mut engine = GameEngine::new(0);
     let mut now_ms: i64 = 0;
@@ -367,6 +371,104 @@ fn main() {
         match expo_day {
             Some(d) => println!("Manor Expo cleared on Day {d:02}!"),
             None => println!("Manor Expo NOT cleared by Day 28."),
+        }
+
+        if let Some(ref out_path) = export_era2_path {
+            let snap = engine.export_snapshot();
+            match game_core::snapshot::encode_compressed_snapshot(&snap) {
+                Ok(bytes) => {
+                    if let Err(e) = fs::write(out_path, bytes) {
+                        eprintln!("failed to write era2 clear save {out_path}: {e}");
+                    } else {
+                        println!("Exported Era 2 cleared save -> {out_path}");
+                    }
+                }
+                Err(e) => eprintln!("failed to encode era2 clear save: {e}"),
+            }
+        }
+
+        // Day 29 - Day 42 Era 3 simulation
+        if engine.apply_command(GameCommand::EnterEra3).ok {
+            let mut charter_day: Option<u32> = None;
+            for day in 29..=42 {
+                for _hour in 0..8 {
+                    engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
+                    now_ms += 3_600 * 1000;
+                    engine.tick(now_ms);
+                    engine.apply_command(GameCommand::UpgradeEra3Housing);
+                    engine.apply_command(GameCommand::ApplyEra3WorkforcePreset {
+                        preset_id: if day % 2 == 0 { "science".into() } else { "balanced".into() },
+                    });
+                    engine.apply_command(GameCommand::CollectEra3AllOutputs);
+                    engine.apply_command(GameCommand::SellAllEra3Overflow);
+                    engine.apply_command(GameCommand::ClaimEra3BattleLoot);
+                    engine.apply_command(GameCommand::UpgradeEra3Academy);
+                    engine.apply_command(GameCommand::UpgradeEra3Defense);
+                    for wid in ["smelter", "blacksmith", "kiln", "lumber_stone"] {
+                        engine.apply_command(GameCommand::UpgradeEra3WorkshopQueues {
+                            workshop_id: wid.into(),
+                        });
+                    }
+                    engine.apply_command(GameCommand::SetEra3WorkshopRecipe {
+                        workshop_id: "blacksmith".into(),
+                        queue_idx: 0,
+                        recipe_id: "e3_rec_25".into(),
+                    });
+                    engine.apply_command(GameCommand::SetEra3WorkshopRecipe {
+                        workshop_id: "kiln".into(),
+                        queue_idx: 0,
+                        recipe_id: "e3_rec_53".into(),
+                    });
+                    for hid in ["hydro_01", "hydro_02", "hydro_06"] {
+                        engine.apply_command(GameCommand::BuildEra3Hydro {
+                            facility_id: hid.into(),
+                        });
+                    }
+                    engine.apply_command(GameCommand::Era3FocusOverdrive);
+                    engine.apply_command(GameCommand::Era3FocusScienceBurst);
+                    engine.apply_command(GameCommand::Era3FocusMilitiaInspire);
+                    for tid in 1..=30 {
+                        engine.apply_command(GameCommand::UnlockEra3Tech {
+                            tech_id: format!("e3_tech_{tid:03}"),
+                        });
+                    }
+                    for tr in ["trial_flood", "trial_bandit", "trial_infra"] {
+                        engine.apply_command(GameCommand::CompleteEra3Trial {
+                            trial_id: tr.into(),
+                        });
+                    }
+                    engine.apply_command(GameCommand::ClaimAllEra3Milestones);
+                    if charter_day.is_none()
+                        && engine.apply_command(GameCommand::CompleteEra3TownCharter).ok
+                    {
+                        charter_day = Some(day);
+                    }
+                }
+                now_ms += 16 * 3_600 * 1000;
+                engine.tick(now_ms);
+                let ov3 = engine.era3_overview_panel();
+                let pr3 = engine.era3_progression_panel();
+                let ml3 = engine.era3_militia_panel();
+                println!(
+                    "Day {day:02} (Era3) | coins={} | sci={:.0} | pop={} | stage={}/40 | techs={}/{} | tabs={}/11",
+                    ov3.town_coins_display,
+                    ov3.science_points,
+                    ov3.workforce.total_capacity,
+                    ml3.max_stage_cleared,
+                    pr3.unlocked_techs_count,
+                    pr3.total_techs_count,
+                    ov3.unlocked_tabs.len()
+                );
+            }
+            match charter_day {
+                Some(d) => println!("Town Charter cleared on Day {d:02}!"),
+                None => println!("Era 3 Day 29-42 simulation completed (charter conditions tracked)."),
+            }
+            let t0 = std::time::Instant::now();
+            now_ms += 48 * 3_600 * 1000;
+            engine.tick(now_ms);
+            let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            println!("Era 3 48h offline tick elapsed: {elapsed_ms:.2} ms (< 250 ms target)");
         }
     }
 

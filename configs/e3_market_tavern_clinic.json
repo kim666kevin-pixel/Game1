@@ -1,0 +1,446 @@
+{
+  "merchants": [
+    {
+      "id": "merch_01",
+      "name": "西域香料商",
+      "unlock_tier": 1
+    },
+    {
+      "id": "merch_02",
+      "name": "南方青瓷客",
+      "unlock_tier": 1
+    },
+    {
+      "id": "merch_03",
+      "name": "北方皮毛贩",
+      "unlock_tier": 1
+    },
+    {
+      "id": "merch_04",
+      "name": "神秘古董贩",
+      "unlock_tier": 1
+    },
+    {
+      "id": "merch_05",
+      "name": "云游铁匠",
+      "unlock_tier": 2
+    },
+    {
+      "id": "merch_06",
+      "name": "草药采集师",
+      "unlock_tier": 2
+    },
+    {
+      "id": "merch_07",
+      "name": "异域种子商",
+      "unlock_tier": 2
+    },
+    {
+      "id": "merch_08",
+      "name": "书籍行商",
+      "unlock_tier": 2
+    },
+    {
+      "id": "merch_09",
+      "name": "珠宝估价师",
+      "unlock_tier": 3
+    },
+    {
+      "id": "merch_10",
+      "name": "驯兽马贩",
+      "unlock_tier": 3
+    },
+    {
+      "id": "merch_11",
+      "name": "兵器黑市商",
+      "unlock_tier": 3
+    },
+    {
+      "id": "merch_12",
+      "name": "占星游僧",
+      "unlock_tier": 3
+    }
+  ],
+  "mystery_boxes": [
+    {
+      "id": "mbox_01",
+      "name": "奇货盲盒#1",
+      "cost_town_coins": 500,
+      "unlock_tier": 1,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_02",
+      "name": "奇货盲盒#2",
+      "cost_town_coins": 1000,
+      "unlock_tier": 1,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_03",
+      "name": "奇货盲盒#3",
+      "cost_town_coins": 1500,
+      "unlock_tier": 1,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_04",
+      "name": "奇货盲盒#4",
+      "cost_town_coins": 2000,
+      "unlock_tier": 1,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_05",
+      "name": "奇货盲盒#5",
+      "cost_town_coins": 2500,
+      "unlock_tier": 1,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_06",
+      "name": "奇货盲盒#6",
+      "cost_town_coins": 3000,
+      "unlock_tier": 1,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_07",
+      "name": "奇货盲盒#7",
+      "cost_town_coins": 3500,
+      "unlock_tier": 2,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_08",
+      "name": "奇货盲盒#8",
+      "cost_town_coins": 4000,
+      "unlock_tier": 2,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_09",
+      "name": "奇货盲盒#9",
+      "cost_town_coins": 4500,
+      "unlock_tier": 2,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_10",
+      "name": "奇货盲盒#10",
+      "cost_town_coins": 5000,
+      "unlock_tier": 2,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_11",
+      "name": "奇货盲盒#11",
+      "cost_town_coins": 5500,
+      "unlock_tier": 2,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_12",
+      "name": "奇货盲盒#12",
+      "cost_town_coins": 6000,
+      "unlock_tier": 2,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_13",
+      "name": "奇货盲盒#13",
+      "cost_town_coins": 6500,
+      "unlock_tier": 3,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_14",
+      "name": "奇货盲盒#14",
+      "cost_town_coins": 7000,
+      "unlock_tier": 3,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_15",
+      "name": "奇货盲盒#15",
+      "cost_town_coins": 7500,
+      "unlock_tier": 3,
+      "clue_id": "clue_market"
+    },
+    {
+      "id": "mbox_16",
+      "name": "奇货盲盒#16",
+      "cost_town_coins": 8000,
+      "unlock_tier": 3,
+      "clue_id": "clue_market"
+    }
+  ],
+  "tavern_events": [
+    {
+      "id": "tav_01",
+      "name": "酒馆夜场#1",
+      "duration_secs": 10800,
+      "morale_bonus": 0.14,
+      "era2_vintage_cost": 1,
+      "cost_town_coins": 300
+    },
+    {
+      "id": "tav_02",
+      "name": "酒馆夜场#2",
+      "duration_secs": 14400,
+      "morale_bonus": 0.16,
+      "era2_vintage_cost": 1,
+      "cost_town_coins": 600
+    },
+    {
+      "id": "tav_03",
+      "name": "酒馆夜场#3",
+      "duration_secs": 7200,
+      "morale_bonus": 0.18,
+      "era2_vintage_cost": 1,
+      "cost_town_coins": 900
+    },
+    {
+      "id": "tav_04",
+      "name": "酒馆夜场#4",
+      "duration_secs": 10800,
+      "morale_bonus": 0.2,
+      "era2_vintage_cost": 2,
+      "cost_town_coins": 1200
+    },
+    {
+      "id": "tav_05",
+      "name": "酒馆夜场#5",
+      "duration_secs": 14400,
+      "morale_bonus": 0.22,
+      "era2_vintage_cost": 2,
+      "cost_town_coins": 1500
+    },
+    {
+      "id": "tav_06",
+      "name": "酒馆夜场#6",
+      "duration_secs": 7200,
+      "morale_bonus": 0.24,
+      "era2_vintage_cost": 2,
+      "cost_town_coins": 1800
+    },
+    {
+      "id": "tav_07",
+      "name": "酒馆夜场#7",
+      "duration_secs": 10800,
+      "morale_bonus": 0.26,
+      "era2_vintage_cost": 2,
+      "cost_town_coins": 2100
+    },
+    {
+      "id": "tav_08",
+      "name": "酒馆夜场#8",
+      "duration_secs": 14400,
+      "morale_bonus": 0.28,
+      "era2_vintage_cost": 3,
+      "cost_town_coins": 2400
+    },
+    {
+      "id": "tav_09",
+      "name": "酒馆夜场#9",
+      "duration_secs": 7200,
+      "morale_bonus": 0.3,
+      "era2_vintage_cost": 3,
+      "cost_town_coins": 2700
+    },
+    {
+      "id": "tav_10",
+      "name": "酒馆夜场#10",
+      "duration_secs": 10800,
+      "morale_bonus": 0.32,
+      "era2_vintage_cost": 3,
+      "cost_town_coins": 3000
+    },
+    {
+      "id": "tav_11",
+      "name": "酒馆夜场#11",
+      "duration_secs": 14400,
+      "morale_bonus": 0.34,
+      "era2_vintage_cost": 3,
+      "cost_town_coins": 3300
+    },
+    {
+      "id": "tav_12",
+      "name": "酒馆夜场#12",
+      "duration_secs": 7200,
+      "morale_bonus": 0.36,
+      "era2_vintage_cost": 4,
+      "cost_town_coins": 3600
+    }
+  ],
+  "tonics": [
+    {
+      "id": "tonic_01",
+      "name": "草药汤剂#1",
+      "duration_secs": 180,
+      "effect_type": "cold_immune",
+      "cost_town_coins": 150
+    },
+    {
+      "id": "tonic_02",
+      "name": "草药汤剂#2",
+      "duration_secs": 240,
+      "effect_type": "injury_immune",
+      "cost_town_coins": 300
+    },
+    {
+      "id": "tonic_03",
+      "name": "草药汤剂#3",
+      "duration_secs": 300,
+      "effect_type": "epidemic_immune",
+      "cost_town_coins": 450
+    },
+    {
+      "id": "tonic_04",
+      "name": "草药汤剂#4",
+      "duration_secs": 360,
+      "effect_type": "battle_heal",
+      "cost_town_coins": 600
+    },
+    {
+      "id": "tonic_05",
+      "name": "草药汤剂#5",
+      "duration_secs": 120,
+      "effect_type": "cold_immune",
+      "cost_town_coins": 750
+    },
+    {
+      "id": "tonic_06",
+      "name": "草药汤剂#6",
+      "duration_secs": 180,
+      "effect_type": "injury_immune",
+      "cost_town_coins": 900
+    },
+    {
+      "id": "tonic_07",
+      "name": "草药汤剂#7",
+      "duration_secs": 240,
+      "effect_type": "epidemic_immune",
+      "cost_town_coins": 1050
+    },
+    {
+      "id": "tonic_08",
+      "name": "草药汤剂#8",
+      "duration_secs": 300,
+      "effect_type": "battle_heal",
+      "cost_town_coins": 1200
+    },
+    {
+      "id": "tonic_09",
+      "name": "草药汤剂#9",
+      "duration_secs": 360,
+      "effect_type": "cold_immune",
+      "cost_town_coins": 1350
+    },
+    {
+      "id": "tonic_10",
+      "name": "草药汤剂#10",
+      "duration_secs": 120,
+      "effect_type": "injury_immune",
+      "cost_town_coins": 1500
+    },
+    {
+      "id": "tonic_11",
+      "name": "草药汤剂#11",
+      "duration_secs": 180,
+      "effect_type": "epidemic_immune",
+      "cost_town_coins": 1650
+    },
+    {
+      "id": "tonic_12",
+      "name": "草药汤剂#12",
+      "duration_secs": 240,
+      "effect_type": "battle_heal",
+      "cost_town_coins": 1800
+    },
+    {
+      "id": "tonic_13",
+      "name": "草药汤剂#13",
+      "duration_secs": 300,
+      "effect_type": "cold_immune",
+      "cost_town_coins": 1950
+    },
+    {
+      "id": "tonic_14",
+      "name": "草药汤剂#14",
+      "duration_secs": 360,
+      "effect_type": "injury_immune",
+      "cost_town_coins": 2100
+    },
+    {
+      "id": "tonic_15",
+      "name": "草药汤剂#15",
+      "duration_secs": 120,
+      "effect_type": "epidemic_immune",
+      "cost_town_coins": 2250
+    },
+    {
+      "id": "tonic_16",
+      "name": "草药汤剂#16",
+      "duration_secs": 180,
+      "effect_type": "battle_heal",
+      "cost_town_coins": 2400
+    },
+    {
+      "id": "tonic_17",
+      "name": "草药汤剂#17",
+      "duration_secs": 240,
+      "effect_type": "cold_immune",
+      "cost_town_coins": 2550
+    },
+    {
+      "id": "tonic_18",
+      "name": "草药汤剂#18",
+      "duration_secs": 300,
+      "effect_type": "injury_immune",
+      "cost_town_coins": 2700
+    },
+    {
+      "id": "tonic_19",
+      "name": "草药汤剂#19",
+      "duration_secs": 360,
+      "effect_type": "epidemic_immune",
+      "cost_town_coins": 2850
+    },
+    {
+      "id": "tonic_20",
+      "name": "草药汤剂#20",
+      "duration_secs": 120,
+      "effect_type": "battle_heal",
+      "cost_town_coins": 3000
+    },
+    {
+      "id": "tonic_21",
+      "name": "草药汤剂#21",
+      "duration_secs": 180,
+      "effect_type": "cold_immune",
+      "cost_town_coins": 3150
+    },
+    {
+      "id": "tonic_22",
+      "name": "草药汤剂#22",
+      "duration_secs": 240,
+      "effect_type": "injury_immune",
+      "cost_town_coins": 3300
+    },
+    {
+      "id": "tonic_23",
+      "name": "草药汤剂#23",
+      "duration_secs": 300,
+      "effect_type": "epidemic_immune",
+      "cost_town_coins": 3450
+    },
+    {
+      "id": "tonic_24",
+      "name": "草药汤剂#24",
+      "duration_secs": 360,
+      "effect_type": "battle_heal",
+      "cost_town_coins": 3600
+    }
+  ]
+}

@@ -1,0 +1,904 @@
+{
+  "maps": [
+    {
+      "id": "map_01",
+      "name": "幽静密林",
+      "unlock_gate": "start",
+      "open_cost_town_coins": 10,
+      "cycle_secs": 30,
+      "clue_drop_id": "clue_hunter",
+      "resources": [
+        {
+          "id": "map_01_r01",
+          "name": "橡木",
+          "base_price": 5.5
+        },
+        {
+          "id": "map_01_r02",
+          "name": "松木",
+          "base_price": 8.5
+        },
+        {
+          "id": "map_01_r03",
+          "name": "硬木",
+          "base_price": 11.5
+        },
+        {
+          "id": "map_01_r04",
+          "name": "松脂",
+          "base_price": 14.5
+        },
+        {
+          "id": "map_01_r05",
+          "name": "野生兽皮",
+          "base_price": 17.5
+        },
+        {
+          "id": "map_01_r06",
+          "name": "林间野果",
+          "base_price": 20.5
+        },
+        {
+          "id": "map_01_r07",
+          "name": "林鼠皮毛",
+          "base_price": 23.5
+        },
+        {
+          "id": "map_01_r08",
+          "name": "山菌干",
+          "base_price": 26.5
+        },
+        {
+          "id": "map_01_r09",
+          "name": "野蜂蜡",
+          "base_price": 29.5
+        },
+        {
+          "id": "map_01_r10",
+          "name": "古树树心",
+          "base_price": 32.5
+        }
+      ]
+    },
+    {
+      "id": "map_02",
+      "name": "青石矿脉",
+      "unlock_gate": "start",
+      "open_cost_town_coins": 20,
+      "cycle_secs": 35,
+      "clue_drop_id": "clue_miner",
+      "resources": [
+        {
+          "id": "map_02_r01",
+          "name": "青石",
+          "base_price": 8
+        },
+        {
+          "id": "map_02_r02",
+          "name": "花岗岩",
+          "base_price": 11
+        },
+        {
+          "id": "map_02_r03",
+          "name": "孔雀石",
+          "base_price": 14
+        },
+        {
+          "id": "map_02_r04",
+          "name": "赤铁矿",
+          "base_price": 17
+        },
+        {
+          "id": "map_02_r05",
+          "name": "石英砂",
+          "base_price": 20
+        },
+        {
+          "id": "map_02_r06",
+          "name": "云母片",
+          "base_price": 23
+        },
+        {
+          "id": "map_02_r07",
+          "name": "石灰石",
+          "base_price": 26
+        },
+        {
+          "id": "map_02_r08",
+          "name": "玄武岩",
+          "base_price": 29
+        },
+        {
+          "id": "map_02_r09",
+          "name": "粗砂砾",
+          "base_price": 32
+        },
+        {
+          "id": "map_02_r10",
+          "name": "碎铜粒",
+          "base_price": 35
+        }
+      ]
+    },
+    {
+      "id": "map_03",
+      "name": "翡翠河谷",
+      "unlock_gate": "housing_lv3",
+      "open_cost_town_coins": 150,
+      "cycle_secs": 40,
+      "clue_drop_id": "clue_river",
+      "resources": [
+        {
+          "id": "map_03_r01",
+          "name": "高岭粘土",
+          "base_price": 40.5
+        },
+        {
+          "id": "map_03_r02",
+          "name": "河沙",
+          "base_price": 43.5
+        },
+        {
+          "id": "map_03_r03",
+          "name": "鹅卵石",
+          "base_price": 46.5
+        },
+        {
+          "id": "map_03_r04",
+          "name": "沙金碎屑",
+          "base_price": 49.5
+        },
+        {
+          "id": "map_03_r05",
+          "name": "水生药草",
+          "base_price": 52.5
+        },
+        {
+          "id": "map_03_r06",
+          "name": "芦苇杆",
+          "base_price": 55.5
+        },
+        {
+          "id": "map_03_r07",
+          "name": "河蚌壳",
+          "base_price": 58.5
+        },
+        {
+          "id": "map_03_r08",
+          "name": "白垩土",
+          "base_price": 61.5
+        },
+        {
+          "id": "map_03_r09",
+          "name": "硅藻泥",
+          "base_price": 64.5
+        },
+        {
+          "id": "map_03_r10",
+          "name": "河谷玉髓",
+          "base_price": 67.5
+        }
+      ]
+    },
+    {
+      "id": "map_04",
+      "name": "苍翠竹海",
+      "unlock_gate": "map01_60pct",
+      "open_cost_town_coins": 400,
+      "cycle_secs": 45,
+      "clue_drop_id": "clue_hunter",
+      "resources": [
+        {
+          "id": "map_04_r01",
+          "name": "千年毛竹",
+          "base_price": 103
+        },
+        {
+          "id": "map_04_r02",
+          "name": "竹炭原料",
+          "base_price": 106
+        },
+        {
+          "id": "map_04_r03",
+          "name": "冬笋王",
+          "base_price": 109
+        },
+        {
+          "id": "map_04_r04",
+          "name": "竹沥汁",
+          "base_price": 112
+        },
+        {
+          "id": "map_04_r05",
+          "name": "竹叶青草",
+          "base_price": 115
+        },
+        {
+          "id": "map_04_r06",
+          "name": "老竹根",
+          "base_price": 118
+        },
+        {
+          "id": "map_04_r07",
+          "name": "竹荪",
+          "base_price": 121
+        },
+        {
+          "id": "map_04_r08",
+          "name": "紫竹节",
+          "base_price": 124
+        },
+        {
+          "id": "map_04_r09",
+          "name": "竹蜂蜜",
+          "base_price": 127
+        },
+        {
+          "id": "map_04_r10",
+          "name": "隐士手稿",
+          "base_price": 130
+        }
+      ]
+    },
+    {
+      "id": "map_05",
+      "name": "迷雾沼泽",
+      "unlock_gate": "clinic_tonic_tech",
+      "open_cost_town_coins": 1200,
+      "cycle_secs": 50,
+      "clue_drop_id": "clue_kiln",
+      "resources": [
+        {
+          "id": "map_05_r01",
+          "name": "高热泥炭",
+          "base_price": 303
+        },
+        {
+          "id": "map_05_r02",
+          "name": "稀有毒草",
+          "base_price": 306
+        },
+        {
+          "id": "map_05_r03",
+          "name": "阴沉木",
+          "base_price": 309
+        },
+        {
+          "id": "map_05_r04",
+          "name": "沼泽泥鳅",
+          "base_price": 312
+        },
+        {
+          "id": "map_05_r05",
+          "name": "驱瘴草",
+          "base_price": 315
+        },
+        {
+          "id": "map_05_r06",
+          "name": "黑淤泥",
+          "base_price": 318
+        },
+        {
+          "id": "map_05_r07",
+          "name": "腐殖酸块",
+          "base_price": 321
+        },
+        {
+          "id": "map_05_r08",
+          "name": "白雾莲子",
+          "base_price": 324
+        },
+        {
+          "id": "map_05_r09",
+          "name": "沼铁矿",
+          "base_price": 327
+        },
+        {
+          "id": "map_05_r10",
+          "name": "枯木灵芝",
+          "base_price": 330
+        }
+      ]
+    },
+    {
+      "id": "map_06",
+      "name": "乱石深谷",
+      "unlock_gate": "iron_tools_cap",
+      "open_cost_town_coins": 5000,
+      "cycle_secs": 55,
+      "clue_drop_id": "clue_miner",
+      "resources": [
+        {
+          "id": "map_06_r01",
+          "name": "锡矿石",
+          "base_price": 1253
+        },
+        {
+          "id": "map_06_r02",
+          "name": "铅矿石",
+          "base_price": 1256
+        },
+        {
+          "id": "map_06_r03",
+          "name": "天然硫磺",
+          "base_price": 1259
+        },
+        {
+          "id": "map_06_r04",
+          "name": "硝石",
+          "base_price": 1262
+        },
+        {
+          "id": "map_06_r05",
+          "name": "原生水晶簇",
+          "base_price": 1265
+        },
+        {
+          "id": "map_06_r06",
+          "name": "黑曜石",
+          "base_price": 1268
+        },
+        {
+          "id": "map_06_r07",
+          "name": "锰矿砂",
+          "base_price": 1271
+        },
+        {
+          "id": "map_06_r08",
+          "name": "方铅矿",
+          "base_price": 1274
+        },
+        {
+          "id": "map_06_r09",
+          "name": "硅石",
+          "base_price": 1277
+        },
+        {
+          "id": "map_06_r10",
+          "name": "深谷云铁",
+          "base_price": 1280
+        }
+      ]
+    },
+    {
+      "id": "map_07",
+      "name": "古老遗迹",
+      "unlock_gate": "academy_arch_tech",
+      "open_cost_town_coins": 20000,
+      "cycle_secs": 60,
+      "clue_drop_id": "clue_relic",
+      "resources": [
+        {
+          "id": "map_07_r01",
+          "name": "远古石板",
+          "base_price": 5003
+        },
+        {
+          "id": "map_07_r02",
+          "name": "青铜残片",
+          "base_price": 5006
+        },
+        {
+          "id": "map_07_r03",
+          "name": "壁画拓片",
+          "base_price": 5009
+        },
+        {
+          "id": "map_07_r04",
+          "name": "远古齿轮",
+          "base_price": 5012
+        },
+        {
+          "id": "map_07_r05",
+          "name": "圣物碎片",
+          "base_price": 5015
+        },
+        {
+          "id": "map_07_r06",
+          "name": "铭文陶片",
+          "base_price": 5018
+        },
+        {
+          "id": "map_07_r07",
+          "name": "古金箔",
+          "base_price": 5021
+        },
+        {
+          "id": "map_07_r08",
+          "name": "星象石盘",
+          "base_price": 5024
+        },
+        {
+          "id": "map_07_r09",
+          "name": "密室钥匙",
+          "base_price": 5027
+        },
+        {
+          "id": "map_07_r10",
+          "name": "先民玉璧",
+          "base_price": 5030
+        }
+      ]
+    },
+    {
+      "id": "map_08",
+      "name": "寒风山麓",
+      "unlock_gate": "stage20_cold_tech",
+      "open_cost_town_coins": 80000,
+      "cycle_secs": 60,
+      "clue_drop_id": "clue_relic",
+      "resources": [
+        {
+          "id": "map_08_r01",
+          "name": "浅层煤矿",
+          "base_price": 20003
+        },
+        {
+          "id": "map_08_r02",
+          "name": "白银碎矿",
+          "base_price": 20006
+        },
+        {
+          "id": "map_08_r03",
+          "name": "极地雪莲",
+          "base_price": 20009
+        },
+        {
+          "id": "map_08_r04",
+          "name": "寒铁原矿",
+          "base_price": 20012
+        },
+        {
+          "id": "map_08_r05",
+          "name": "冰晶石",
+          "base_price": 20015
+        },
+        {
+          "id": "map_08_r06",
+          "name": "雪狼皮",
+          "base_price": 20018
+        },
+        {
+          "id": "map_08_r07",
+          "name": "秘银砂",
+          "base_price": 20021
+        },
+        {
+          "id": "map_08_r08",
+          "name": "耐寒松胶",
+          "base_price": 20024
+        },
+        {
+          "id": "map_08_r09",
+          "name": "玄冰玉",
+          "base_price": 20027
+        },
+        {
+          "id": "map_08_r10",
+          "name": "山巅陨铁",
+          "base_price": 20030
+        }
+      ]
+    }
+  ],
+  "ships": [
+    {
+      "id": "ship_01",
+      "name": "独木舟",
+      "cost_town_coins": 120,
+      "crew_needed": 1,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_02",
+      "name": "乌篷小船",
+      "cost_town_coins": 450,
+      "crew_needed": 1,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_03",
+      "name": "中型渔船",
+      "cost_town_coins": 1500,
+      "crew_needed": 2,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_04",
+      "name": "大型拖网船",
+      "cost_town_coins": 5200,
+      "crew_needed": 3,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_05",
+      "name": "运木竹排",
+      "cost_town_coins": 1800,
+      "crew_needed": 1,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_06",
+      "name": "散货平底驳船",
+      "cost_town_coins": 9000,
+      "crew_needed": 2,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_07",
+      "name": "采沙船",
+      "cost_town_coins": 16000,
+      "crew_needed": 2,
+      "morale_bonus": 0
+    },
+    {
+      "id": "ship_08",
+      "name": "巡河快艇",
+      "cost_town_coins": 32000,
+      "crew_needed": 2,
+      "morale_bonus": 0.02
+    },
+    {
+      "id": "ship_09",
+      "name": "商客渡船",
+      "cost_town_coins": 65000,
+      "crew_needed": 3,
+      "morale_bonus": 0.05
+    },
+    {
+      "id": "ship_10",
+      "name": "双层景致画舫",
+      "cost_town_coins": 180000,
+      "crew_needed": 4,
+      "morale_bonus": 0.15
+    }
+  ],
+  "routes": [
+    {
+      "id": "route_01",
+      "name": "幽静密林水运线",
+      "map_id": "map_01",
+      "required_ship_id": "ship_01",
+      "loss_reduction": 0.7,
+      "crew_needed": 1
+    },
+    {
+      "id": "route_02",
+      "name": "青石矿脉水运线",
+      "map_id": "map_02",
+      "required_ship_id": "ship_02",
+      "loss_reduction": 0.7,
+      "crew_needed": 1
+    },
+    {
+      "id": "route_03",
+      "name": "翡翠河谷水运线",
+      "map_id": "map_03",
+      "required_ship_id": "ship_03",
+      "loss_reduction": 0.7,
+      "crew_needed": 1
+    },
+    {
+      "id": "route_04",
+      "name": "苍翠竹海水运线",
+      "map_id": "map_04",
+      "required_ship_id": "ship_04",
+      "loss_reduction": 0.7,
+      "crew_needed": 1
+    },
+    {
+      "id": "route_05",
+      "name": "迷雾沼泽水运线",
+      "map_id": "map_05",
+      "required_ship_id": "ship_05",
+      "loss_reduction": 0.7,
+      "crew_needed": 2
+    },
+    {
+      "id": "route_06",
+      "name": "乱石深谷水运线",
+      "map_id": "map_06",
+      "required_ship_id": "ship_06",
+      "loss_reduction": 0.7,
+      "crew_needed": 2
+    },
+    {
+      "id": "route_07",
+      "name": "古老遗迹水运线",
+      "map_id": "map_07",
+      "required_ship_id": "ship_07",
+      "loss_reduction": 0.7,
+      "crew_needed": 2
+    },
+    {
+      "id": "route_08",
+      "name": "寒风山麓水运线",
+      "map_id": "map_08",
+      "required_ship_id": "ship_08",
+      "loss_reduction": 0.7,
+      "crew_needed": 2
+    }
+  ],
+  "river_fish": [
+    {
+      "id": "rfish_01",
+      "name": "大河巨鱼#1",
+      "rarity": "white",
+      "base_price": 40,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_02",
+      "name": "大河巨鱼#2",
+      "rarity": "blue",
+      "base_price": 80,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_03",
+      "name": "大河巨鱼#3",
+      "rarity": "white",
+      "base_price": 120,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_04",
+      "name": "大河巨鱼#4",
+      "rarity": "purple",
+      "base_price": 160,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_05",
+      "name": "大河巨鱼#5",
+      "rarity": "white",
+      "base_price": 200,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_06",
+      "name": "大河巨鱼#6",
+      "rarity": "blue",
+      "base_price": 240,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_07",
+      "name": "大河巨鱼#7",
+      "rarity": "white",
+      "base_price": 280,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_08",
+      "name": "大河巨鱼#8",
+      "rarity": "purple",
+      "base_price": 320,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_09",
+      "name": "大河巨鱼#9",
+      "rarity": "white",
+      "base_price": 360,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_10",
+      "name": "大河巨鱼#10",
+      "rarity": "gold",
+      "base_price": 400,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_11",
+      "name": "大河巨鱼#11",
+      "rarity": "white",
+      "base_price": 440,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_12",
+      "name": "大河巨鱼#12",
+      "rarity": "purple",
+      "base_price": 480,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_13",
+      "name": "大河巨鱼#13",
+      "rarity": "white",
+      "base_price": 520,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_14",
+      "name": "大河巨鱼#14",
+      "rarity": "blue",
+      "base_price": 560,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_15",
+      "name": "大河巨鱼#15",
+      "rarity": "white",
+      "base_price": 600,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_16",
+      "name": "大河巨鱼#16",
+      "rarity": "purple",
+      "base_price": 640,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_17",
+      "name": "大河巨鱼#17",
+      "rarity": "white",
+      "base_price": 680,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_18",
+      "name": "大河巨鱼#18",
+      "rarity": "blue",
+      "base_price": 720,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_19",
+      "name": "大河巨鱼#19",
+      "rarity": "white",
+      "base_price": 760,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_20",
+      "name": "大河巨鱼#20",
+      "rarity": "gold",
+      "base_price": 800,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_21",
+      "name": "大河巨鱼#21",
+      "rarity": "white",
+      "base_price": 840,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_22",
+      "name": "大河巨鱼#22",
+      "rarity": "blue",
+      "base_price": 880,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_23",
+      "name": "大河巨鱼#23",
+      "rarity": "white",
+      "base_price": 920,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_24",
+      "name": "大河巨鱼#24",
+      "rarity": "purple",
+      "base_price": 960,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_25",
+      "name": "大河巨鱼#25",
+      "rarity": "white",
+      "base_price": 1000,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_26",
+      "name": "大河巨鱼#26",
+      "rarity": "blue",
+      "base_price": 1040,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_27",
+      "name": "大河巨鱼#27",
+      "rarity": "white",
+      "base_price": 1080,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_28",
+      "name": "大河巨鱼#28",
+      "rarity": "purple",
+      "base_price": 1120,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_29",
+      "name": "大河巨鱼#29",
+      "rarity": "white",
+      "base_price": 1160,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_30",
+      "name": "大河巨鱼#30",
+      "rarity": "gold",
+      "base_price": 1200,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_31",
+      "name": "大河巨鱼#31",
+      "rarity": "white",
+      "base_price": 1240,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_32",
+      "name": "大河巨鱼#32",
+      "rarity": "purple",
+      "base_price": 1280,
+      "is_antique": false
+    },
+    {
+      "id": "rfish_33",
+      "name": "沉船古董#1",
+      "rarity": "white",
+      "base_price": 1320,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_34",
+      "name": "沉船古董#2",
+      "rarity": "blue",
+      "base_price": 1360,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_35",
+      "name": "沉船古董#3",
+      "rarity": "white",
+      "base_price": 1400,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_36",
+      "name": "沉船古董#4",
+      "rarity": "purple",
+      "base_price": 1440,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_37",
+      "name": "沉船古董#5",
+      "rarity": "white",
+      "base_price": 1480,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_38",
+      "name": "沉船古董#6",
+      "rarity": "blue",
+      "base_price": 1520,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_39",
+      "name": "沉船古董#7",
+      "rarity": "white",
+      "base_price": 1560,
+      "is_antique": true
+    },
+    {
+      "id": "rfish_40",
+      "name": "沉船古董#8",
+      "rarity": "gold",
+      "base_price": 1600,
+      "is_antique": true
+    }
+  ]
+}

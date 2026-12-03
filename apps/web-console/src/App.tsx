@@ -12,6 +12,17 @@ import {
   Era2OverviewPanelDto,
   Era2TechPanelDto,
   Era2WarehousePanelDto,
+  Era3CivicPanelDto,
+  Era3GovernancePanelDto,
+  Era3HydroPanelDto,
+  Era3MarketPanelDto,
+  Era3MetallurgyPanelDto,
+  Era3MilitiaPanelDto,
+  Era3OverviewPanelDto,
+  Era3ProgressionPanelDto,
+  Era3ResearchPanelDto,
+  Era3ShippingPanelDto,
+  Era3WildernessPanelDto,
   FarmingPanelDto,
   fetchCompanionsPanel,
   fetchCompendiumPanel,
@@ -31,6 +42,17 @@ import {
   fetchEra2TrusteeshipPanel,
   fetchEra2WarehousePanel,
   fetchEra2WorkshopsPanel,
+  fetchEra3CivicPanel,
+  fetchEra3GovernancePanel,
+  fetchEra3HydroPanel,
+  fetchEra3MarketPanel,
+  fetchEra3MetallurgyPanel,
+  fetchEra3MilitiaPanel,
+  fetchEra3OverviewPanel,
+  fetchEra3ProgressionPanel,
+  fetchEra3ResearchPanel,
+  fetchEra3ShippingPanel,
+  fetchEra3WildernessPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchForagingPanel,
@@ -66,6 +88,7 @@ import {
   WorkshopsPanelDto,
 } from "./tauriBridge";
 import { Era2Console, Era2Tab } from "./Era2Console";
+import { Era3Console, Era3Tab } from "./Era3Console";
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import {
@@ -157,6 +180,18 @@ function getRoute(): "l1" | "l2" | "l3" {
 }
 
 function formatL1Ticker(hud: HudSummary, frame: number): string {
+  if (hud.era3_unlocked) {
+    switch (frame % 4) {
+      case 0:
+        return `士气 ${hud.era3_morale_pct ?? 100}% · 水力 ${hud.era3_hydro_kw ?? 0} kW`;
+      case 1:
+        return `村民 ${hud.era3_workforce_allocated ?? 0}/${hud.era3_workforce_capacity ?? 30} · 闲 ${hud.era3_workforce_idle ?? 0}`;
+      case 2:
+        return `科研 ${hud.era3_science_display ?? "0"} · 干劲 ${hud.collective_flow_energy ?? 0}/${hud.collective_flow_energy_max ?? 200}`;
+      default:
+        return `清剿 第${hud.era3_combat_stage ?? 0}/40 关 · 专注 ${hud.focus_pct}%`;
+    }
+  }
   if (hud.era2_unlocked) {
     switch (frame % 4) {
       case 0:
@@ -242,9 +277,22 @@ export function App() {
   const [era2Tech, setEra2Tech] = useState<Era2TechPanelDto | null>(null);
   const [era2Compendium, setEra2Compendium] = useState<Era2CompendiumPanelDto | null>(null);
   const [era2Warehouse, setEra2Warehouse] = useState<Era2WarehousePanelDto | null>(null);
-  const [eraMode, setEraMode] = useState<"era1" | "era2">("era1");
+  const [era3Overview, setEra3Overview] = useState<Era3OverviewPanelDto | null>(null);
+  const [era3Wilderness, setEra3Wilderness] = useState<Era3WildernessPanelDto | null>(null);
+  const [era3Metallurgy, setEra3Metallurgy] = useState<Era3MetallurgyPanelDto | null>(null);
+  const [era3Shipping, setEra3Shipping] = useState<Era3ShippingPanelDto | null>(null);
+  const [era3Market, setEra3Market] = useState<Era3MarketPanelDto | null>(null);
+  const [era3Hydro, setEra3Hydro] = useState<Era3HydroPanelDto | null>(null);
+  const [era3Civic, setEra3Civic] = useState<Era3CivicPanelDto | null>(null);
+  const [era3Research, setEra3Research] = useState<Era3ResearchPanelDto | null>(null);
+  const [era3Militia, setEra3Militia] = useState<Era3MilitiaPanelDto | null>(null);
+  const [era3Governance, setEra3Governance] = useState<Era3GovernancePanelDto | null>(null);
+  const [era3Progression, setEra3Progression] = useState<Era3ProgressionPanelDto | null>(null);
+  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3">("era1");
   const [era2Tab, setEra2Tab] = useState<Era2Tab>("trusteeship");
+  const [era3Tab, setEra3Tab] = useState<Era3Tab>("wilderness");
   const era2AutoSwitchedRef = useRef<boolean>(false);
+  const era3AutoSwitchedRef = useRef<boolean>(false);
   const [themeDim, setThemeDim] = useState<boolean>(() => {
     try {
       return localStorage.getItem("game1_theme_dim") === "1";
@@ -292,13 +340,63 @@ export function App() {
     if (next) {
       setDrawer(next);
       setHud(next.hud);
-      if (next.hud.era2_unlocked && !era2AutoSwitchedRef.current) {
+      if (next.hud.era3_unlocked && !era3AutoSwitchedRef.current) {
+        era3AutoSwitchedRef.current = true;
+        effectiveEraMode = "era3";
+        setEraMode("era3");
+      } else if (next.hud.era2_unlocked && !era2AutoSwitchedRef.current) {
         era2AutoSwitchedRef.current = true;
         effectiveEraMode = "era2";
         setEraMode("era2");
       }
     }
     if (route !== "l3") return;
+
+    if (next?.hud.era3_unlocked && effectiveEraMode === "era3") {
+      const ov3Promise = fetchEra3OverviewPanel();
+      if (era3Tab === "wilderness") {
+        const [ov, w] = await Promise.all([ov3Promise, fetchEra3WildernessPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (w) setEra3Wilderness(w);
+      } else if (era3Tab === "metallurgy") {
+        const [ov, m] = await Promise.all([ov3Promise, fetchEra3MetallurgyPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (m) setEra3Metallurgy(m);
+      } else if (era3Tab === "hydro") {
+        const [ov, h] = await Promise.all([ov3Promise, fetchEra3HydroPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (h) setEra3Hydro(h);
+      } else if (era3Tab === "shipping") {
+        const [ov, s] = await Promise.all([ov3Promise, fetchEra3ShippingPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (s) setEra3Shipping(s);
+      } else if (era3Tab === "market_warehouse") {
+        const [ov, mk] = await Promise.all([ov3Promise, fetchEra3MarketPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (mk) setEra3Market(mk);
+      } else if (era3Tab === "civic") {
+        const [ov, cv] = await Promise.all([ov3Promise, fetchEra3CivicPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (cv) setEra3Civic(cv);
+      } else if (era3Tab === "research") {
+        const [ov, rs] = await Promise.all([ov3Promise, fetchEra3ResearchPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (rs) setEra3Research(rs);
+      } else if (era3Tab === "militia") {
+        const [ov, ml] = await Promise.all([ov3Promise, fetchEra3MilitiaPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (ml) setEra3Militia(ml);
+      } else if (era3Tab === "governance") {
+        const [ov, gv] = await Promise.all([ov3Promise, fetchEra3GovernancePanel()]);
+        if (ov) setEra3Overview(ov);
+        if (gv) setEra3Governance(gv);
+      } else if (era3Tab === "e3_tech" || era3Tab === "e3_compendium") {
+        const [ov, pr] = await Promise.all([ov3Promise, fetchEra3ProgressionPanel()]);
+        if (ov) setEra3Overview(ov);
+        if (pr) setEra3Progression(pr);
+      }
+      return;
+    }
 
     if (next?.hud.era2_unlocked && effectiveEraMode === "era2") {
       const ovPromise = fetchEra2OverviewPanel();
@@ -391,7 +489,7 @@ export function App() {
       const cmp = await fetchCompendiumPanel();
       if (cmp) setCompendiumPanel(cmp);
     }
-  }, [route, eraMode, era2Tab, l3Tab]);
+  }, [route, eraMode, era2Tab, era3Tab, l3Tab]);
 
   useEffect(() => {
     document.body.classList.toggle("theme-dim", themeDim);
@@ -480,7 +578,7 @@ export function App() {
   );
 
   const runQuickAction = async (actionId: string) => {
-    const cmdMap: Record<string, GameCommand> = {
+    const cmdMap: Record<string, Record<string, unknown>> = {
       harvest_all: { cmd: "harvest_all", node_group: "farming" },
       irrigate_all: { cmd: "irrigate_all" },
       sell_warehouse: { cmd: "sell_all", category: null },
@@ -498,10 +596,15 @@ export function App() {
       e2_overdrive: { cmd: "era2_focus_overdrive" },
       e2_salon: { cmd: "start_tasting_salon" },
       e2_auction: { cmd: "start_private_auction" },
+      e3_collect_all: { cmd: "collect_era3_all_outputs" },
+      e3_sell_overflow: { cmd: "sell_all_era3_overflow" },
+      e3_overdrive: { cmd: "era3_focus_overdrive" },
+      e3_open_box: { cmd: "open_era3_mystery_box", box_id: "mbox_01" },
+      e3_claim_loot: { cmd: "claim_era3_battle_loot" },
     };
     const cmd = cmdMap[actionId];
     if (!cmd) return;
-    await sendGameCommand(cmd);
+    await sendGameCommand(cmd as GameCommand);
     await refreshDrawer();
   };
 
@@ -607,9 +710,11 @@ export function App() {
             {hud.era2_unlocked ? <HomeIcon size={12} /> : <SproutIcon size={12} />}
           </span>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-            {hud.era2_unlocked
-              ? `庄园 · ${hud.silver_display ?? "0"}`
-              : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
+            {hud.era3_unlocked
+              ? `村落 · ${hud.town_coins_display ?? "0"}`
+              : hud.era2_unlocked
+                ? `庄园 · ${hud.silver_display ?? "0"}`
+                : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
           </span>
         </span>
         <span className={`l1-right tabular ${hasAlert ? "alert" : ""}`}>
@@ -633,12 +738,33 @@ export function App() {
   }
 
   if (route === "l2") {
-    const isEra2 = Boolean(drawer.hud.era2_unlocked);
-    const wfAlloc = isEra2 ? drawer.hud.era2_workforce_allocated ?? 0 : drawer.hud.workforce_allocated;
-    const wfCap = isEra2 ? drawer.hud.era2_workforce_capacity ?? 12 : drawer.hud.workforce_capacity;
-    const wfIdle = isEra2 ? drawer.hud.era2_workforce_idle ?? 0 : drawer.hud.workforce_idle;
-    const eCur = isEra2 ? drawer.hud.craftsmanship_energy ?? 0 : drawer.hud.workflow_energy;
-    const eMax = isEra2 ? drawer.hud.craftsmanship_energy_max ?? 150 : drawer.hud.workflow_energy_max;
+    const isEra3 = Boolean(drawer.hud.era3_unlocked);
+    const isEra2 = !isEra3 && Boolean(drawer.hud.era2_unlocked);
+    const wfAlloc = isEra3
+      ? drawer.hud.era3_workforce_allocated ?? 0
+      : isEra2
+        ? drawer.hud.era2_workforce_allocated ?? 0
+        : drawer.hud.workforce_allocated;
+    const wfCap = isEra3
+      ? drawer.hud.era3_workforce_capacity ?? 30
+      : isEra2
+        ? drawer.hud.era2_workforce_capacity ?? 12
+        : drawer.hud.workforce_capacity;
+    const wfIdle = isEra3
+      ? drawer.hud.era3_workforce_idle ?? 0
+      : isEra2
+        ? drawer.hud.era2_workforce_idle ?? 0
+        : drawer.hud.workforce_idle;
+    const eCur = isEra3
+      ? drawer.hud.collective_flow_energy ?? 0
+      : isEra2
+        ? drawer.hud.craftsmanship_energy ?? 0
+        : drawer.hud.workflow_energy;
+    const eMax = isEra3
+      ? drawer.hud.collective_flow_energy_max ?? 200
+      : isEra2
+        ? drawer.hud.craftsmanship_energy_max ?? 150
+        : drawer.hud.workflow_energy_max;
 
     return (
       <div className="l2-drawer">
@@ -649,15 +775,19 @@ export function App() {
               {isEra2 ? <HomeIcon size={13} /> : <SproutIcon size={13} />}
             </span>
             <span>
-              {isEra2
-                ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
-                : `一亩农田 · ${drawer.hud.season_label}`}
+              {isEra3
+                ? `繁荣村庄 · 士气 ${drawer.hud.era3_morale_pct ?? 100}%`
+                : isEra2
+                  ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
+                  : `一亩农田 · ${drawer.hud.season_label}`}
             </span>
           </span>
           <span className="l2-header-rate tabular">
-            {isEra2
-              ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
-              : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
+            {isEra3
+              ? `${drawer.hud.town_coins_display ?? "0"} 通宝`
+              : isEra2
+                ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
+                : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
           </span>
         </div>
 
@@ -673,7 +803,7 @@ export function App() {
             }}
           >
             <UsersIcon size={11} />
-            {isEra2 ? "雇工" : "人口"} {wfAlloc}/{wfCap}
+            {isEra3 ? "村民" : isEra2 ? "雇工" : "人口"} {wfAlloc}/{wfCap}
             {wfIdle > 0 ? ` (闲${wfIdle})` : ""}
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
@@ -761,6 +891,37 @@ export function App() {
   const filteredTechs =
     techPanel?.techs.filter((t) => techBranch === "all" || t.branch === techBranch) ?? [];
 
+  const isEra3Active = Boolean(drawer.hud.era3_unlocked && eraMode === "era3");
+  const era3UnlockedTabs = era3Overview?.unlocked_tabs ?? drawer.era3_unlocked_tabs ?? ["wilderness", "market_warehouse"];
+  const era3NavGroups: NavGroupDef[] = [
+    {
+      title: "核心产线",
+      items: [
+        { id: "wilderness", label: "8大野外地图" },
+        { id: "metallurgy", label: "冶金窑炉与铁匠" },
+        { id: "hydro", label: "水力动能网", badge: drawer.hud.era3_hydro_kw ? `${drawer.hud.era3_hydro_kw}kW` : "" },
+        { id: "shipping", label: "内河造船与航运" },
+      ].filter((it) => era3UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "经营与治理",
+      items: [
+        { id: "market_warehouse", label: "村落大仓与大集市" },
+        { id: "civic", label: "酒馆民生与医馆" },
+        { id: "militia", label: "民兵清剿与村规", badge: drawer.hud.era3_combat_stage ? `${drawer.hud.era3_combat_stage}/40` : "" },
+        { id: "governance", label: "政务台自动化" },
+      ].filter((it) => era3UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "成长与收藏",
+      items: [
+        { id: "research", label: "学堂科研与考古" },
+        { id: "e3_tech", label: "村落科技" },
+        { id: "e3_compendium", label: "线索图鉴" },
+      ].filter((it) => era3UnlockedTabs.includes(it.id)),
+    },
+  ];
+
   const isEra2Active = Boolean(drawer.hud.era2_unlocked && eraMode === "era2");
   const era2UnlockedTabs = era2Overview?.unlocked_tabs ?? drawer.era2_unlocked_tabs ?? ["trusteeship", "livestock", "warehouse"];
   const era2NavGroups: NavGroupDef[] = [
@@ -835,7 +996,9 @@ export function App() {
         onChangeEra={setEraMode}
         drawer={drawer}
         era2Overview={era2Overview}
+        era3Overview={era3Overview}
         festivalCompleted={Boolean(compendiumPanel?.endgame.festival_completed)}
+        expoCompleted={Boolean(era2Compendium?.expo_completed)}
         themeDim={themeDim}
         onToggleTheme={() => setThemeDim((v) => !v)}
         onCommand={async (cmd, ft, evt) => {
@@ -843,7 +1006,9 @@ export function App() {
         }}
         onJumpTab={(era, tab) => {
           setEraMode(era);
-          if (era === "era2") {
+          if (era === "era3") {
+            setEra3Tab(tab as Era3Tab);
+          } else if (era === "era2") {
             setEra2Tab(tab as Era2Tab);
           } else {
             setL3Tab(tab as typeof l3Tab);
@@ -853,19 +1018,23 @@ export function App() {
 
       <div className="hmi-body">
         <SidebarNav
-          groups={isEra2Active ? era2NavGroups : era1NavGroups}
-          activeTab={isEra2Active ? era2Tab : activeTab}
+          groups={isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
+          activeTab={isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
           onSelectTab={(tabId) => {
-            if (isEra2Active) {
+            if (isEra3Active) {
+              setEra3Tab(tabId as Era3Tab);
+            } else if (isEra2Active) {
               setEra2Tab(tabId as Era2Tab);
             } else {
               setL3Tab(tabId as typeof l3Tab);
             }
           }}
           nextUnlockHint={
-            isEra2Active
-              ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
-              : drawer.next_unlock_hint
+            isEra3Active
+              ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
+              : isEra2Active
+                ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
+                : drawer.next_unlock_hint
           }
           captureExcluded={captureExcluded}
           onToggleCaptureExcluded={(next) => {
@@ -884,7 +1053,23 @@ export function App() {
         />
 
         <main className="hmi-workspace">
-      {isEra2Active ? (
+      {isEra3Active ? (
+        <Era3Console
+          activeTab={era3Tab}
+          overview={era3Overview}
+          wilderness={era3Wilderness}
+          metallurgy={era3Metallurgy}
+          shipping={era3Shipping}
+          market={era3Market}
+          hydro={era3Hydro}
+          civic={era3Civic}
+          research={era3Research}
+          militia={era3Militia}
+          governance={era3Governance}
+          progression={era3Progression}
+          onCommand={execCommand}
+        />
+      ) : isEra2Active ? (
         <Era2Console
           activeTab={era2Tab}
           onTabChange={setEra2Tab}

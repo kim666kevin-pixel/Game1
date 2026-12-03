@@ -1348,9 +1348,11 @@ body.l3-body {
 /* Global Toast & Floating Gain */
 .global-toast {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 80;
+  pointer-events: none;
   padding: 8px 14px;
   border-radius: 10px;
   font-size: 12px;

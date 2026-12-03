@@ -44,6 +44,18 @@ export interface HudSummary {
   era2_reputation?: number;
   era2_nobility_title?: string;
   era2_highlight_hint?: string | null;
+  era3_unlocked?: boolean;
+  town_coins_display?: string;
+  era3_science_display?: string;
+  era3_workforce_allocated?: number;
+  era3_workforce_capacity?: number;
+  era3_workforce_idle?: number;
+  collective_flow_energy?: number;
+  collective_flow_energy_max?: number;
+  era3_morale_pct?: number;
+  era3_hydro_kw?: number;
+  era3_combat_stage?: number;
+  era3_rate_display?: string;
 }
 
 export interface WorkforceAllocationDto {
@@ -134,6 +146,8 @@ export interface DrawerQuickDto {
   breeding_catalyst_active: boolean;
   era2_unlocked_tabs?: string[];
   era2_next_unlock_hint?: string | null;
+  era3_unlocked_tabs?: string[];
+  era3_next_unlock_hint?: string | null;
 }
 
 export interface Era2OverviewPanelDto {
@@ -1528,6 +1542,455 @@ export async function fetchEra2TechPanel(): Promise<Era2TechPanelDto | null> {
 export async function fetchEra2CompendiumPanel(): Promise<Era2CompendiumPanelDto | null> {
   if (isTauriRuntime()) return invoke<Era2CompendiumPanelDto>("get_era2_compendium_panel");
   return httpJson<Era2CompendiumPanelDto>("/api/panel/era2_compendium");
+}
+
+export interface Era3ElderDto {
+  id: string;
+  name: string;
+  tab_id: string;
+  synergy_group: string;
+  effect_key: string;
+  base_bonus: number;
+  unlocked: boolean;
+  stationed: boolean;
+  rank: number;
+  max_rank: number;
+  promote_cost?: number | null;
+  workforce_cost: number;
+}
+
+export interface Era3TraitSummaryDto {
+  id: string;
+  name: string;
+  rarity: string;
+  count: number;
+  bonus_value: number;
+}
+
+export interface Era3SecondaryGates {
+  merchant_tier: number;
+  max_merchants_unlocked: number;
+  dam_flywheel_unlocked: boolean;
+  archaeology_relic_room_unlocked: boolean;
+  festivals_unlocked: boolean;
+  town_charter_ready: boolean;
+}
+
+export interface Era3OverviewPanelDto {
+  unlocked: boolean;
+  town_coins_display: string;
+  town_coins_raw: number;
+  era3_earned_display: string;
+  era3_rate_display: string;
+  science_points: number;
+  collective_flow_energy: number;
+  collective_flow_energy_max: number;
+  village_overdrive_secs: number;
+  militia_inspire_secs: number;
+  guaranteed_gold_forge_charges: number;
+  active_preset: string;
+  active_synergy_count: number;
+  elder_mult: number;
+  trait_mult: number;
+  compendium_mult: number;
+  total_trait_holders: number;
+  trait_summary: Era3TraitSummaryDto[];
+  workforce: WorkforceOverviewDto;
+  elders: Era3ElderDto[];
+  unlocked_tabs: string[];
+  next_unlock_hint?: string | null;
+  secondary_gates: Era3SecondaryGates;
+}
+
+export interface Era3MapViewDto {
+  id: string;
+  name: string;
+  unlocked: boolean;
+  unlock_gate: string;
+  open_cost_town_coins: number;
+  explore_pct: number;
+  milestones_reached: number;
+  cycle_secs: number;
+  progress_pct: number;
+  total_cycles: number;
+  pending_count: number;
+  route_protected: boolean;
+}
+
+export interface Era3WildernessPanelDto {
+  maps: Era3MapViewDto[];
+  total_cycles: number;
+  total_pending_goods: number;
+}
+
+export interface Era3HeavyWorkshopDto {
+  id: string;
+  name: string;
+  unlocked_queues: number;
+  next_queue_cost?: number | null;
+  total_batches: number;
+  queues: { recipe_id?: string | null; progress_secs: number; looping: boolean }[];
+}
+
+export interface Era3RecipeViewDto {
+  id: string;
+  workshop_id: string;
+  name: string;
+  cycle_secs: number;
+  base_value: number;
+  equip_tier: number;
+  feeds_era2_cellar: boolean;
+}
+
+export interface Era3MetallurgyPanelDto {
+  workshops: Era3HeavyWorkshopDto[];
+  recipes: Era3RecipeViewDto[];
+  highest_equip_tier: number;
+  gold_gear_count: number;
+  smithy_gear_crafted: number;
+  total_batches: number;
+  ceramic_jars_fed_to_era2: number;
+  pending_goods_count: number;
+}
+
+export interface Era3ShipViewDto {
+  id: string;
+  name: string;
+  cost_town_coins: number;
+  crew_needed: number;
+  morale_bonus: number;
+  owned: boolean;
+}
+
+export interface Era3RouteViewDto {
+  id: string;
+  name: string;
+  map_id: string;
+  required_ship_id: string;
+  crew_needed: number;
+  active: boolean;
+}
+
+export interface Era3ShippingPanelDto {
+  owned_ships: string[];
+  active_routes: string[];
+  active_route_map_ids: string[];
+  pleasure_boat_morale_bonus: number;
+  total_catches: number;
+  antiques_salvaged: number;
+  pending_fish_count: number;
+  ships: Era3ShipViewDto[];
+  routes: Era3RouteViewDto[];
+}
+
+export interface Era3WarehouseItemDto {
+  item_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit_price: number;
+  saturation_pct: number;
+  locked_reserve: boolean;
+}
+
+export interface Era3MerchantViewDto {
+  id: string;
+  name: string;
+  unlock_tier: number;
+}
+
+export interface Era3MysteryBoxViewDto {
+  id: string;
+  name: string;
+  cost_town_coins: number;
+  unlock_tier: number;
+  clue_id: string;
+}
+
+export interface Era3MarketPanelDto {
+  warehouse_auto_lock: boolean;
+  total_items: number;
+  overflow_sell_town_coins: number;
+  items: Era3WarehouseItemDto[];
+  active_merchant_ids: string[];
+  active_merchants: Era3MerchantViewDto[];
+  mystery_boxes: Era3MysteryBoxViewDto[];
+  market_remaining_secs: number;
+  boxes_opened: number;
+  auto_buy_threshold_pct: number;
+}
+
+export interface Era3HydroFacilityDto {
+  id: string;
+  name: string;
+  count: number;
+  priority: number;
+  load_pct: number;
+  kw_output: number;
+  kw_demand: number;
+  next_cost_town_coins: number;
+  is_dam: boolean;
+  is_flywheel: boolean;
+}
+
+export interface Era3HydroPanelDto {
+  current_season: string;
+  effective_output_kw: number;
+  total_demand_kw: number;
+  flywheel_stored_kwh: number;
+  flywheel_max_kwh: number;
+  drought_trial_cleared: boolean;
+  water_spirit_set_active: boolean;
+  facilities: Era3HydroFacilityDto[];
+}
+
+export interface Era3TavernEventViewDto {
+  id: string;
+  name: string;
+  duration_secs: number;
+  morale_bonus: number;
+  era2_vintage_cost: number;
+  cost_town_coins: number;
+}
+
+export interface Era3TonicViewDto {
+  id: string;
+  name: string;
+  duration_secs: number;
+  effect_type: string;
+  cost_town_coins: number;
+}
+
+export interface Era3CivicPanelDto {
+  diet_score: number;
+  hygiene_score: number;
+  entertainment_score: number;
+  morale_pct: number;
+  peak_morale_pct: number;
+  morale_output_multiplier: number;
+  active_event?: { event_id: string; name: string; remaining_secs: number; morale_bonus: number } | null;
+  era2_vintages_consumed: number;
+  wanderers_attracted: number;
+  selected_tonic_id?: string | null;
+  total_tonics_brewed: number;
+  cold_immune_secs: number;
+  injury_immune_secs: number;
+  epidemic_immune_secs: number;
+  battle_heal_charges: number;
+  tavern_events: Era3TavernEventViewDto[];
+  tonics: Era3TonicViewDto[];
+}
+
+export interface Era3TopicViewDto {
+  id: string;
+  name: string;
+  duration_secs: number;
+  science_reward: number;
+  completed: boolean;
+  active: boolean;
+}
+
+export interface Era3RelicViewDto {
+  id: string;
+  name: string;
+  fragments_needed: number;
+  repair_secs: number;
+  repaired: boolean;
+  repairing: boolean;
+}
+
+export interface Era3RelicSetViewDto {
+  id: string;
+  name: string;
+  bonus_key: string;
+  set_bonus: number;
+  completed: boolean;
+  relics: Era3RelicViewDto[];
+}
+
+export interface Era3ResearchPanelDto {
+  academy_level: number;
+  academy_name: string;
+  next_academy_name?: string | null;
+  next_academy_cost?: number | null;
+  next_academy_min_pop?: number | null;
+  active_topic_id?: string | null;
+  topic_progress_pct: number;
+  completed_topics: string[];
+  fragments_total: number;
+  repairing_relic_id?: string | null;
+  repair_progress_pct: number;
+  repaired_relics: string[];
+  completed_sets: string[];
+  topics: Era3TopicViewDto[];
+  relic_sets: Era3RelicSetViewDto[];
+}
+
+export interface Era3PolicyViewDto {
+  id: string;
+  name: string;
+  positive_key: string;
+  positive_val: number;
+  negative_key: string;
+  negative_val: number;
+}
+
+export interface Era3FestivalViewDto {
+  id: string;
+  name: string;
+  season: string;
+  duration_secs: number;
+  cost_town_coins: number;
+  multiplier: number;
+}
+
+export interface Era3MilitiaPanelDto {
+  auto_battle_enabled: boolean;
+  current_stage: number;
+  current_stage_name: string;
+  current_stage_enemy_power: number;
+  battle_progress_pct: number;
+  max_stage_cleared: number;
+  squad_hp_pct: number;
+  squad_power: number;
+  recovering_in_clinic: boolean;
+  pending_loot_coins: number;
+  pending_loot_fragments: number;
+  total_kills: number;
+  town_medal_owned: boolean;
+  defense_level: number;
+  defense_name: string;
+  next_defense_cost?: number | null;
+  raids_repelled: number;
+  active_policies: string[];
+  policy_presets: string[];
+  active_festival?: { festival_id: string; name: string; remaining_secs: number; multiplier: number } | null;
+  festivals_held: number;
+  policies: Era3PolicyViewDto[];
+  festivals: Era3FestivalViewDto[];
+}
+
+export interface Era3GovernanceRuleViewDto {
+  id: string;
+  group: string;
+  name: string;
+  enabled: boolean;
+}
+
+export interface Era3GovernancePanelDto {
+  master_enabled: boolean;
+  enabled_rules: string[];
+  total_rules_count: number;
+  total_auto_actions: number;
+  stable_run_secs: number;
+  rules: Era3GovernanceRuleViewDto[];
+}
+
+export interface Era3TechViewDto {
+  id: string;
+  branch: string;
+  name: string;
+  science_cost: number;
+  town_coins_cost: number;
+  unlocked: boolean;
+}
+
+export interface Era3ClueViewDto {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface Era3CompendiumCatDto {
+  category: string;
+  label: string;
+  discovered: number;
+  hinted: number;
+  total: number;
+  multiplier: number;
+}
+
+export interface Era3TrialViewDto {
+  id: string;
+  name: string;
+  reward_title: string;
+  requirement_text: string;
+  ready: boolean;
+  completed: boolean;
+}
+
+export interface Era3CharterCheckDto {
+  label: string;
+  current_text: string;
+  target_text: string;
+  met: boolean;
+}
+
+export interface Era3ProgressionPanelDto {
+  unlocked_techs_count: number;
+  total_techs_count: number;
+  unlocked_inspirations_count: number;
+  total_inspirations_count: number;
+  claimed_milestones_count: number;
+  total_milestones_count: number;
+  hinted_compendium_count: number;
+  discovered_compendium_count: number;
+  total_compendium_count: number;
+  completed_trials: string[];
+  town_charter_completed: boolean;
+  armillary_relic_owned: boolean;
+  era4_gate_lit: boolean;
+  tech_output_multiplier: number;
+  techs: Era3TechViewDto[];
+  clues: Era3ClueViewDto[];
+  compendium_categories: Era3CompendiumCatDto[];
+  trials: Era3TrialViewDto[];
+  town_charter_checks: Era3CharterCheckDto[];
+}
+
+export async function fetchEra3OverviewPanel(): Promise<Era3OverviewPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3OverviewPanelDto>("get_era3_overview_panel");
+  return httpJson<Era3OverviewPanelDto>("/api/panel/era3_overview");
+}
+export async function fetchEra3WildernessPanel(): Promise<Era3WildernessPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3WildernessPanelDto>("get_era3_wilderness_panel");
+  return httpJson<Era3WildernessPanelDto>("/api/panel/era3_wilderness");
+}
+export async function fetchEra3MetallurgyPanel(): Promise<Era3MetallurgyPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3MetallurgyPanelDto>("get_era3_metallurgy_panel");
+  return httpJson<Era3MetallurgyPanelDto>("/api/panel/era3_metallurgy");
+}
+export async function fetchEra3ShippingPanel(): Promise<Era3ShippingPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3ShippingPanelDto>("get_era3_shipping_panel");
+  return httpJson<Era3ShippingPanelDto>("/api/panel/era3_shipping");
+}
+export async function fetchEra3MarketPanel(): Promise<Era3MarketPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3MarketPanelDto>("get_era3_market_panel");
+  return httpJson<Era3MarketPanelDto>("/api/panel/era3_market");
+}
+export async function fetchEra3HydroPanel(): Promise<Era3HydroPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3HydroPanelDto>("get_era3_hydro_panel");
+  return httpJson<Era3HydroPanelDto>("/api/panel/era3_hydro");
+}
+export async function fetchEra3CivicPanel(): Promise<Era3CivicPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3CivicPanelDto>("get_era3_civic_panel");
+  return httpJson<Era3CivicPanelDto>("/api/panel/era3_civic");
+}
+export async function fetchEra3ResearchPanel(): Promise<Era3ResearchPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3ResearchPanelDto>("get_era3_research_panel");
+  return httpJson<Era3ResearchPanelDto>("/api/panel/era3_research");
+}
+export async function fetchEra3MilitiaPanel(): Promise<Era3MilitiaPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3MilitiaPanelDto>("get_era3_militia_panel");
+  return httpJson<Era3MilitiaPanelDto>("/api/panel/era3_militia");
+}
+export async function fetchEra3GovernancePanel(): Promise<Era3GovernancePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3GovernancePanelDto>("get_era3_governance_panel");
+  return httpJson<Era3GovernancePanelDto>("/api/panel/era3_governance");
+}
+export async function fetchEra3ProgressionPanel(): Promise<Era3ProgressionPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era3ProgressionPanelDto>("get_era3_progression_panel");
+  return httpJson<Era3ProgressionPanelDto>("/api/panel/era3_progression");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

@@ -1,0 +1,1058 @@
+{
+  "academy_tiers": [
+    {
+      "level": 1,
+      "name": "村塾草堂",
+      "cost_town_coins": 2000,
+      "min_pop": 45,
+      "rate_mult": 1
+    },
+    {
+      "level": 2,
+      "name": "青砖乡学",
+      "cost_town_coins": 18000,
+      "min_pop": 100,
+      "rate_mult": 1.8
+    },
+    {
+      "level": 3,
+      "name": "村落藏书楼",
+      "cost_town_coins": 90000,
+      "min_pop": 180,
+      "rate_mult": 3.2
+    },
+    {
+      "level": 4,
+      "name": "格物致知小院",
+      "cost_town_coins": 360000,
+      "min_pop": 280,
+      "rate_mult": 6
+    }
+  ],
+  "research_topics": [
+    {
+      "id": "topic_01",
+      "name": "格物课题#1",
+      "duration_secs": 3600,
+      "science_reward": 60
+    },
+    {
+      "id": "topic_02",
+      "name": "格物课题#2",
+      "duration_secs": 7200,
+      "science_reward": 120
+    },
+    {
+      "id": "topic_03",
+      "name": "格物课题#3",
+      "duration_secs": 10800,
+      "science_reward": 180
+    },
+    {
+      "id": "topic_04",
+      "name": "格物课题#4",
+      "duration_secs": 14400,
+      "science_reward": 240
+    },
+    {
+      "id": "topic_05",
+      "name": "格物课题#5",
+      "duration_secs": 18000,
+      "science_reward": 300
+    },
+    {
+      "id": "topic_06",
+      "name": "格物课题#6",
+      "duration_secs": 21600,
+      "science_reward": 360
+    },
+    {
+      "id": "topic_07",
+      "name": "格物课题#7",
+      "duration_secs": 25200,
+      "science_reward": 420
+    },
+    {
+      "id": "topic_08",
+      "name": "格物课题#8",
+      "duration_secs": 28800,
+      "science_reward": 480
+    },
+    {
+      "id": "topic_09",
+      "name": "格物课题#9",
+      "duration_secs": 3600,
+      "science_reward": 540
+    },
+    {
+      "id": "topic_10",
+      "name": "格物课题#10",
+      "duration_secs": 7200,
+      "science_reward": 600
+    },
+    {
+      "id": "topic_11",
+      "name": "格物课题#11",
+      "duration_secs": 10800,
+      "science_reward": 660
+    },
+    {
+      "id": "topic_12",
+      "name": "格物课题#12",
+      "duration_secs": 14400,
+      "science_reward": 720
+    },
+    {
+      "id": "topic_13",
+      "name": "格物课题#13",
+      "duration_secs": 18000,
+      "science_reward": 780
+    },
+    {
+      "id": "topic_14",
+      "name": "格物课题#14",
+      "duration_secs": 21600,
+      "science_reward": 840
+    },
+    {
+      "id": "topic_15",
+      "name": "格物课题#15",
+      "duration_secs": 25200,
+      "science_reward": 900
+    },
+    {
+      "id": "topic_16",
+      "name": "格物课题#16",
+      "duration_secs": 28800,
+      "science_reward": 960
+    }
+  ],
+  "relic_sets": [
+    {
+      "id": "set_01",
+      "name": "农神遗泽",
+      "bonus_key": "farm_all",
+      "set_bonus": 0.5
+    },
+    {
+      "id": "set_02",
+      "name": "天工巧匠",
+      "bonus_key": "metallurgy_crit",
+      "set_bonus": 0.5
+    },
+    {
+      "id": "set_03",
+      "name": "河伯水灵",
+      "bonus_key": "hydro_stable",
+      "set_bonus": 0.5
+    },
+    {
+      "id": "set_04",
+      "name": "观星历法",
+      "bonus_key": "offline_flux",
+      "set_bonus": 0.5
+    },
+    {
+      "id": "set_05",
+      "name": "先民战魂",
+      "bonus_key": "militia_power",
+      "set_bonus": 0.5
+    },
+    {
+      "id": "set_06",
+      "name": "智者石板",
+      "bonus_key": "science_mult",
+      "set_bonus": 0.5
+    }
+  ],
+  "relics": [
+    {
+      "id": "relic_01",
+      "set_id": "set_01",
+      "name": "农神遗泽·第1件",
+      "fragments_needed": 4,
+      "repair_secs": 10800
+    },
+    {
+      "id": "relic_02",
+      "set_id": "set_01",
+      "name": "农神遗泽·第2件",
+      "fragments_needed": 5,
+      "repair_secs": 14400
+    },
+    {
+      "id": "relic_03",
+      "set_id": "set_01",
+      "name": "农神遗泽·第3件",
+      "fragments_needed": 6,
+      "repair_secs": 18000
+    },
+    {
+      "id": "relic_04",
+      "set_id": "set_01",
+      "name": "农神遗泽·第4件",
+      "fragments_needed": 7,
+      "repair_secs": 21600
+    },
+    {
+      "id": "relic_05",
+      "set_id": "set_01",
+      "name": "农神遗泽·第5件",
+      "fragments_needed": 8,
+      "repair_secs": 25200
+    },
+    {
+      "id": "relic_06",
+      "set_id": "set_01",
+      "name": "农神遗泽·第6件",
+      "fragments_needed": 9,
+      "repair_secs": 28800
+    },
+    {
+      "id": "relic_07",
+      "set_id": "set_02",
+      "name": "天工巧匠·第1件",
+      "fragments_needed": 4,
+      "repair_secs": 10800
+    },
+    {
+      "id": "relic_08",
+      "set_id": "set_02",
+      "name": "天工巧匠·第2件",
+      "fragments_needed": 5,
+      "repair_secs": 14400
+    },
+    {
+      "id": "relic_09",
+      "set_id": "set_02",
+      "name": "天工巧匠·第3件",
+      "fragments_needed": 6,
+      "repair_secs": 18000
+    },
+    {
+      "id": "relic_10",
+      "set_id": "set_02",
+      "name": "天工巧匠·第4件",
+      "fragments_needed": 7,
+      "repair_secs": 21600
+    },
+    {
+      "id": "relic_11",
+      "set_id": "set_02",
+      "name": "天工巧匠·第5件",
+      "fragments_needed": 8,
+      "repair_secs": 25200
+    },
+    {
+      "id": "relic_12",
+      "set_id": "set_02",
+      "name": "天工巧匠·第6件",
+      "fragments_needed": 9,
+      "repair_secs": 28800
+    },
+    {
+      "id": "relic_13",
+      "set_id": "set_03",
+      "name": "河伯水灵·第1件",
+      "fragments_needed": 4,
+      "repair_secs": 10800
+    },
+    {
+      "id": "relic_14",
+      "set_id": "set_03",
+      "name": "河伯水灵·第2件",
+      "fragments_needed": 5,
+      "repair_secs": 14400
+    },
+    {
+      "id": "relic_15",
+      "set_id": "set_03",
+      "name": "河伯水灵·第3件",
+      "fragments_needed": 6,
+      "repair_secs": 18000
+    },
+    {
+      "id": "relic_16",
+      "set_id": "set_03",
+      "name": "河伯水灵·第4件",
+      "fragments_needed": 7,
+      "repair_secs": 21600
+    },
+    {
+      "id": "relic_17",
+      "set_id": "set_03",
+      "name": "河伯水灵·第5件",
+      "fragments_needed": 8,
+      "repair_secs": 25200
+    },
+    {
+      "id": "relic_18",
+      "set_id": "set_03",
+      "name": "河伯水灵·第6件",
+      "fragments_needed": 9,
+      "repair_secs": 28800
+    },
+    {
+      "id": "relic_19",
+      "set_id": "set_04",
+      "name": "观星历法·第1件",
+      "fragments_needed": 4,
+      "repair_secs": 10800
+    },
+    {
+      "id": "relic_20",
+      "set_id": "set_04",
+      "name": "观星历法·第2件",
+      "fragments_needed": 5,
+      "repair_secs": 14400
+    },
+    {
+      "id": "relic_21",
+      "set_id": "set_04",
+      "name": "观星历法·第3件",
+      "fragments_needed": 6,
+      "repair_secs": 18000
+    },
+    {
+      "id": "relic_22",
+      "set_id": "set_04",
+      "name": "观星历法·第4件",
+      "fragments_needed": 7,
+      "repair_secs": 21600
+    },
+    {
+      "id": "relic_23",
+      "set_id": "set_04",
+      "name": "观星历法·第5件",
+      "fragments_needed": 8,
+      "repair_secs": 25200
+    },
+    {
+      "id": "relic_24",
+      "set_id": "set_04",
+      "name": "观星历法·第6件",
+      "fragments_needed": 9,
+      "repair_secs": 28800
+    },
+    {
+      "id": "relic_25",
+      "set_id": "set_05",
+      "name": "先民战魂·第1件",
+      "fragments_needed": 4,
+      "repair_secs": 10800
+    },
+    {
+      "id": "relic_26",
+      "set_id": "set_05",
+      "name": "先民战魂·第2件",
+      "fragments_needed": 5,
+      "repair_secs": 14400
+    },
+    {
+      "id": "relic_27",
+      "set_id": "set_05",
+      "name": "先民战魂·第3件",
+      "fragments_needed": 6,
+      "repair_secs": 18000
+    },
+    {
+      "id": "relic_28",
+      "set_id": "set_05",
+      "name": "先民战魂·第4件",
+      "fragments_needed": 7,
+      "repair_secs": 21600
+    },
+    {
+      "id": "relic_29",
+      "set_id": "set_05",
+      "name": "先民战魂·第5件",
+      "fragments_needed": 8,
+      "repair_secs": 25200
+    },
+    {
+      "id": "relic_30",
+      "set_id": "set_05",
+      "name": "先民战魂·第6件",
+      "fragments_needed": 9,
+      "repair_secs": 28800
+    },
+    {
+      "id": "relic_31",
+      "set_id": "set_06",
+      "name": "智者石板·第1件",
+      "fragments_needed": 4,
+      "repair_secs": 10800
+    },
+    {
+      "id": "relic_32",
+      "set_id": "set_06",
+      "name": "智者石板·第2件",
+      "fragments_needed": 5,
+      "repair_secs": 14400
+    },
+    {
+      "id": "relic_33",
+      "set_id": "set_06",
+      "name": "智者石板·第3件",
+      "fragments_needed": 6,
+      "repair_secs": 18000
+    },
+    {
+      "id": "relic_34",
+      "set_id": "set_06",
+      "name": "智者石板·第4件",
+      "fragments_needed": 7,
+      "repair_secs": 21600
+    },
+    {
+      "id": "relic_35",
+      "set_id": "set_06",
+      "name": "智者石板·第5件",
+      "fragments_needed": 8,
+      "repair_secs": 25200
+    },
+    {
+      "id": "relic_36",
+      "set_id": "set_06",
+      "name": "智者石板·第6件",
+      "fragments_needed": 9,
+      "repair_secs": 28800
+    }
+  ],
+  "policies": [
+    {
+      "id": "pol_01",
+      "name": "村规政策#1",
+      "positive_key": "morale",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_02",
+      "name": "村规政策#2",
+      "positive_key": "farm",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_03",
+      "name": "村规政策#3",
+      "positive_key": "science",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_04",
+      "name": "村规政策#4",
+      "positive_key": "metallurgy",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_05",
+      "name": "村规政策#5",
+      "positive_key": "morale",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_06",
+      "name": "村规政策#6",
+      "positive_key": "farm",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_07",
+      "name": "村规政策#7",
+      "positive_key": "science",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_08",
+      "name": "村规政策#8",
+      "positive_key": "metallurgy",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_09",
+      "name": "村规政策#9",
+      "positive_key": "morale",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_10",
+      "name": "村规政策#10",
+      "positive_key": "farm",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_11",
+      "name": "村规政策#11",
+      "positive_key": "science",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_12",
+      "name": "村规政策#12",
+      "positive_key": "metallurgy",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_13",
+      "name": "村规政策#13",
+      "positive_key": "morale",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_14",
+      "name": "村规政策#14",
+      "positive_key": "farm",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_15",
+      "name": "村规政策#15",
+      "positive_key": "science",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_16",
+      "name": "村规政策#16",
+      "positive_key": "metallurgy",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_17",
+      "name": "村规政策#17",
+      "positive_key": "morale",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_18",
+      "name": "村规政策#18",
+      "positive_key": "farm",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_19",
+      "name": "村规政策#19",
+      "positive_key": "science",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_20",
+      "name": "村规政策#20",
+      "positive_key": "metallurgy",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_21",
+      "name": "村规政策#21",
+      "positive_key": "morale",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_22",
+      "name": "村规政策#22",
+      "positive_key": "farm",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_23",
+      "name": "村规政策#23",
+      "positive_key": "science",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    },
+    {
+      "id": "pol_24",
+      "name": "村规政策#24",
+      "positive_key": "metallurgy",
+      "positive_val": 0.25,
+      "negative_key": "tax",
+      "negative_val": 0.05
+    }
+  ],
+  "festivals": [
+    {
+      "id": "fest_01",
+      "name": "四季庆典#1",
+      "season": "spring",
+      "duration_secs": 18000,
+      "cost_town_coins": 5000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_02",
+      "name": "四季庆典#2",
+      "season": "summer",
+      "duration_secs": 21600,
+      "cost_town_coins": 10000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_03",
+      "name": "四季庆典#3",
+      "season": "autumn",
+      "duration_secs": 25200,
+      "cost_town_coins": 15000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_04",
+      "name": "四季庆典#4",
+      "season": "winter",
+      "duration_secs": 14400,
+      "cost_town_coins": 20000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_05",
+      "name": "四季庆典#5",
+      "season": "spring",
+      "duration_secs": 18000,
+      "cost_town_coins": 25000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_06",
+      "name": "四季庆典#6",
+      "season": "summer",
+      "duration_secs": 21600,
+      "cost_town_coins": 30000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_07",
+      "name": "四季庆典#7",
+      "season": "autumn",
+      "duration_secs": 25200,
+      "cost_town_coins": 35000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_08",
+      "name": "四季庆典#8",
+      "season": "winter",
+      "duration_secs": 14400,
+      "cost_town_coins": 40000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_09",
+      "name": "四季庆典#9",
+      "season": "spring",
+      "duration_secs": 18000,
+      "cost_town_coins": 45000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_10",
+      "name": "四季庆典#10",
+      "season": "summer",
+      "duration_secs": 21600,
+      "cost_town_coins": 50000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_11",
+      "name": "四季庆典#11",
+      "season": "autumn",
+      "duration_secs": 25200,
+      "cost_town_coins": 55000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_12",
+      "name": "四季庆典#12",
+      "season": "winter",
+      "duration_secs": 14400,
+      "cost_town_coins": 60000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_13",
+      "name": "四季庆典#13",
+      "season": "spring",
+      "duration_secs": 18000,
+      "cost_town_coins": 65000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_14",
+      "name": "四季庆典#14",
+      "season": "summer",
+      "duration_secs": 21600,
+      "cost_town_coins": 70000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_15",
+      "name": "四季庆典#15",
+      "season": "autumn",
+      "duration_secs": 25200,
+      "cost_town_coins": 75000,
+      "multiplier": 2
+    },
+    {
+      "id": "fest_16",
+      "name": "四季庆典#16",
+      "season": "winter",
+      "duration_secs": 14400,
+      "cost_town_coins": 80000,
+      "multiplier": 2
+    }
+  ],
+  "militia_units": [
+    {
+      "id": "shield_guard",
+      "name": "持盾卫士",
+      "role": "tank",
+      "base_hp": 180,
+      "base_atk": 18
+    },
+    {
+      "id": "spearman",
+      "name": "长矛步兵",
+      "role": "dps",
+      "base_hp": 110,
+      "base_atk": 32
+    },
+    {
+      "id": "archer",
+      "name": "短弓猎手",
+      "role": "crit",
+      "base_hp": 85,
+      "base_atk": 40
+    },
+    {
+      "id": "field_medic",
+      "name": "随队草药师",
+      "role": "heal",
+      "base_hp": 95,
+      "base_atk": 14
+    }
+  ],
+  "combat_stages": [
+    {
+      "stage": 1,
+      "zone": "密林饿狼群",
+      "enemy_power": 120,
+      "reward_town_coins": 400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 2,
+      "zone": "密林饿狼群",
+      "enemy_power": 141.6,
+      "reward_town_coins": 800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 3,
+      "zone": "密林饿狼群",
+      "enemy_power": 167.1,
+      "reward_town_coins": 1200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 4,
+      "zone": "密林饿狼群",
+      "enemy_power": 197.2,
+      "reward_town_coins": 1600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 5,
+      "zone": "密林饿狼群",
+      "enemy_power": 232.7,
+      "reward_town_coins": 2000,
+      "milestone_reward": "阶段战利#5"
+    },
+    {
+      "stage": 6,
+      "zone": "密林饿狼群",
+      "enemy_power": 274.5,
+      "reward_town_coins": 2400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 7,
+      "zone": "密林饿狼群",
+      "enemy_power": 323.9,
+      "reward_town_coins": 2800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 8,
+      "zone": "密林饿狼群",
+      "enemy_power": 382.3,
+      "reward_town_coins": 3200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 9,
+      "zone": "密林饿狼群",
+      "enemy_power": 451.1,
+      "reward_town_coins": 3600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 10,
+      "zone": "密林饿狼群",
+      "enemy_power": 532.3,
+      "reward_town_coins": 4000,
+      "milestone_reward": "阶段战利#10"
+    },
+    {
+      "stage": 11,
+      "zone": "废矿盗匪营",
+      "enemy_power": 628.1,
+      "reward_town_coins": 4400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 12,
+      "zone": "废矿盗匪营",
+      "enemy_power": 741.1,
+      "reward_town_coins": 4800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 13,
+      "zone": "废矿盗匪营",
+      "enemy_power": 874.5,
+      "reward_town_coins": 5200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 14,
+      "zone": "废矿盗匪营",
+      "enemy_power": 1031.9,
+      "reward_town_coins": 5600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 15,
+      "zone": "废矿盗匪营",
+      "enemy_power": 1217.7,
+      "reward_town_coins": 6000,
+      "milestone_reward": "阶段战利#15"
+    },
+    {
+      "stage": 16,
+      "zone": "废矿盗匪营",
+      "enemy_power": 1436.8,
+      "reward_town_coins": 6400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 17,
+      "zone": "废矿盗匪营",
+      "enemy_power": 1695.5,
+      "reward_town_coins": 6800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 18,
+      "zone": "废矿盗匪营",
+      "enemy_power": 2000.7,
+      "reward_town_coins": 7200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 19,
+      "zone": "废矿盗匪营",
+      "enemy_power": 2360.8,
+      "reward_town_coins": 7600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 20,
+      "zone": "废矿盗匪营",
+      "enemy_power": 2785.7,
+      "reward_town_coins": 8000,
+      "milestone_reward": "寒风山麓能力锁"
+    },
+    {
+      "stage": 21,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 3287.2,
+      "reward_town_coins": 8400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 22,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 3878.9,
+      "reward_town_coins": 8800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 23,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 4577,
+      "reward_town_coins": 9200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 24,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 5400.9,
+      "reward_town_coins": 9600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 25,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 6373.1,
+      "reward_town_coins": 10000,
+      "milestone_reward": "阶段战利#25"
+    },
+    {
+      "stage": 26,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 7520.2,
+      "reward_town_coins": 10400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 27,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 8873.9,
+      "reward_town_coins": 10800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 28,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 10471.2,
+      "reward_town_coins": 11200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 29,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 12356,
+      "reward_town_coins": 11600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 30,
+      "zone": "沼泽黑风寨",
+      "enemy_power": 14580.1,
+      "reward_town_coins": 12000,
+      "milestone_reward": "阶段战利#30"
+    },
+    {
+      "stage": 31,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 17204.5,
+      "reward_town_coins": 12400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 32,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 20301.3,
+      "reward_town_coins": 12800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 33,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 23955.5,
+      "reward_town_coins": 13200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 34,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 28267.5,
+      "reward_town_coins": 13600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 35,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 33355.7,
+      "reward_town_coins": 14000,
+      "milestone_reward": "阶段战利#35"
+    },
+    {
+      "stage": 36,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 39359.7,
+      "reward_town_coins": 14400,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 37,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 46444.4,
+      "reward_town_coins": 14800,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 38,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 54804.4,
+      "reward_town_coins": 15200,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 39,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 64669.2,
+      "reward_town_coins": 15600,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 40,
+      "zone": "遗迹守护石傀",
+      "enemy_power": 76309.7,
+      "reward_town_coins": 16000,
+      "milestone_reward": "建镇勋章"
+    }
+  ]
+}

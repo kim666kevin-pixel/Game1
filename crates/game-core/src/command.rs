@@ -147,6 +147,58 @@ pub enum GameCommand {
     CompleteManorExpo,
     SetEra2WarehouseAutoLock { enabled: bool },
     SellAllEra2Overflow,
+    // Era 3 (M1)
+    EnterEra3,
+    AllocateEra3Workforce { node_id: String, delta: i32 },
+    FillEra3Workforce { node_id: String },
+    ReclaimEra3IdleWorkforce,
+    ApplyEra3WorkforcePreset { preset_id: String },
+    UpgradeEra3Housing,
+    StationEra3Elder { elder_id: String, stationed: bool },
+    PromoteEra3Elder { elder_id: String },
+    Era3FocusOverdrive,
+    Era3FocusScienceBurst,
+    Era3FocusRelicAccelerate,
+    Era3FocusMilitiaInspire,
+    Era3FocusGoldForge,
+    // Era 3 (M2)
+    OpenEra3Map { map_id: String },
+    CollectEra3AllOutputs,
+    SetEra3WorkshopRecipe { workshop_id: String, queue_idx: u8, recipe_id: String },
+    UpgradeEra3WorkshopQueues { workshop_id: String },
+    ToggleEra3WorkshopLoop { workshop_id: String, queue_idx: u8 },
+    BuildEra3Ship { ship_id: String },
+    ToggleEra3Route { route_id: String },
+    SetEra3WarehouseAutoLock { enabled: bool },
+    SellAllEra3Overflow,
+    OpenEra3MysteryBox { box_id: String },
+    SetEra3AutoBuyThreshold { pct: u8 },
+    // Era 3 (M3)
+    BuildEra3Hydro { facility_id: String },
+    SetEra3HydroPriority { facility_id: String, priority: u8 },
+    StartEra3TavernEvent { event_id: String },
+    SelectEra3Tonic { tonic_id: String },
+    // Era 3 (M4)
+    UpgradeEra3Academy,
+    SelectEra3ResearchTopic { topic_id: String },
+    StartEra3RelicRepair { relic_id: String },
+    ToggleEra3AutoBattle { enabled: bool },
+    SetEra3CombatStage { stage: u32 },
+    ClaimEra3BattleLoot,
+    UpgradeEra3Defense,
+    SetEra3PolicySlot { slot: usize, policy_id: Option<String> },
+    SaveEra3PolicyPreset { name: String },
+    ApplyEra3PolicyPreset { name: String },
+    StartEra3Festival { festival_id: String },
+    // Era 3 (M5)
+    ToggleEra3GovernanceMaster { enabled: bool },
+    ToggleEra3GovernanceRule { rule_id: String },
+    UnlockEra3Tech { tech_id: String },
+    ClaimEra3Milestone { milestone_id: String },
+    ClaimAllEra3Milestones,
+    UseEra3Clue { clue_id: String },
+    CompleteEra3Trial { trial_id: String },
+    CompleteEra3TownCharter,
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -235,6 +287,30 @@ pub struct HudSummaryDto {
     pub era2_nobility_title: String,
     #[serde(default)]
     pub era2_highlight_hint: Option<String>,
+    #[serde(default)]
+    pub era3_unlocked: bool,
+    #[serde(default)]
+    pub town_coins_display: String,
+    #[serde(default)]
+    pub era3_science_display: String,
+    #[serde(default)]
+    pub era3_workforce_allocated: u32,
+    #[serde(default)]
+    pub era3_workforce_capacity: u32,
+    #[serde(default)]
+    pub era3_workforce_idle: u32,
+    #[serde(default)]
+    pub collective_flow_energy: u32,
+    #[serde(default)]
+    pub collective_flow_energy_max: u32,
+    #[serde(default)]
+    pub era3_morale_pct: u32,
+    #[serde(default)]
+    pub era3_hydro_kw: u32,
+    #[serde(default)]
+    pub era3_combat_stage: u32,
+    #[serde(default)]
+    pub era3_rate_display: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -294,6 +370,10 @@ pub struct DrawerQuickDto {
     pub era2_unlocked_tabs: Vec<String>,
     #[serde(default)]
     pub era2_next_unlock_hint: Option<String>,
+    #[serde(default)]
+    pub era3_unlocked_tabs: Vec<String>,
+    #[serde(default)]
+    pub era3_next_unlock_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

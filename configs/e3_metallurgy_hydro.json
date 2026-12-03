@@ -1,0 +1,888 @@
+{
+  "recipes": [
+    {
+      "id": "e3_rec_01",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#1",
+      "cycle_secs": 120,
+      "base_value": 80,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_02",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#2",
+      "cycle_secs": 180,
+      "base_value": 160,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_03",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#3",
+      "cycle_secs": 240,
+      "base_value": 240,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_04",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#4",
+      "cycle_secs": 300,
+      "base_value": 320,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_05",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#5",
+      "cycle_secs": 360,
+      "base_value": 400,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_06",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#6",
+      "cycle_secs": 60,
+      "base_value": 480,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_07",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#7",
+      "cycle_secs": 120,
+      "base_value": 560,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_08",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#8",
+      "cycle_secs": 180,
+      "base_value": 640,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_09",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#9",
+      "cycle_secs": 240,
+      "base_value": 720,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_10",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#10",
+      "cycle_secs": 300,
+      "base_value": 800,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_11",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#11",
+      "cycle_secs": 360,
+      "base_value": 880,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_12",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#12",
+      "cycle_secs": 60,
+      "base_value": 960,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_13",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#13",
+      "cycle_secs": 120,
+      "base_value": 1040,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_14",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#14",
+      "cycle_secs": 180,
+      "base_value": 1120,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_15",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#15",
+      "cycle_secs": 240,
+      "base_value": 1200,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_16",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#16",
+      "cycle_secs": 300,
+      "base_value": 1280,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_17",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#17",
+      "cycle_secs": 360,
+      "base_value": 1360,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_18",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#18",
+      "cycle_secs": 60,
+      "base_value": 1440,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_19",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#19",
+      "cycle_secs": 120,
+      "base_value": 1520,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_20",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#20",
+      "cycle_secs": 180,
+      "base_value": 1600,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_21",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#21",
+      "cycle_secs": 240,
+      "base_value": 1680,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_22",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#22",
+      "cycle_secs": 300,
+      "base_value": 1760,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_23",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#23",
+      "cycle_secs": 360,
+      "base_value": 1840,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_24",
+      "workshop_id": "smelter",
+      "name": "冶金熔炉配方#24",
+      "cycle_secs": 60,
+      "base_value": 1920,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_25",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#1",
+      "cycle_secs": 120,
+      "base_value": 2000,
+      "equip_tier": 1,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_26",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#2",
+      "cycle_secs": 180,
+      "base_value": 2080,
+      "equip_tier": 1,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_27",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#3",
+      "cycle_secs": 240,
+      "base_value": 2160,
+      "equip_tier": 1,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_28",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#4",
+      "cycle_secs": 300,
+      "base_value": 2240,
+      "equip_tier": 1,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_29",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#5",
+      "cycle_secs": 360,
+      "base_value": 2320,
+      "equip_tier": 2,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_30",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#6",
+      "cycle_secs": 60,
+      "base_value": 2400,
+      "equip_tier": 2,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_31",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#7",
+      "cycle_secs": 120,
+      "base_value": 2480,
+      "equip_tier": 2,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_32",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#8",
+      "cycle_secs": 180,
+      "base_value": 2560,
+      "equip_tier": 2,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_33",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#9",
+      "cycle_secs": 240,
+      "base_value": 2640,
+      "equip_tier": 3,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_34",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#10",
+      "cycle_secs": 300,
+      "base_value": 2720,
+      "equip_tier": 3,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_35",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#11",
+      "cycle_secs": 360,
+      "base_value": 2800,
+      "equip_tier": 3,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_36",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#12",
+      "cycle_secs": 60,
+      "base_value": 2880,
+      "equip_tier": 3,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_37",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#13",
+      "cycle_secs": 120,
+      "base_value": 2960,
+      "equip_tier": 4,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_38",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#14",
+      "cycle_secs": 180,
+      "base_value": 3040,
+      "equip_tier": 4,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_39",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#15",
+      "cycle_secs": 240,
+      "base_value": 3120,
+      "equip_tier": 4,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_40",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#16",
+      "cycle_secs": 300,
+      "base_value": 3200,
+      "equip_tier": 4,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_41",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#17",
+      "cycle_secs": 360,
+      "base_value": 3280,
+      "equip_tier": 5,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_42",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#18",
+      "cycle_secs": 60,
+      "base_value": 3360,
+      "equip_tier": 5,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_43",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#19",
+      "cycle_secs": 120,
+      "base_value": 3440,
+      "equip_tier": 5,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_44",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#20",
+      "cycle_secs": 180,
+      "base_value": 3520,
+      "equip_tier": 5,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_45",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#21",
+      "cycle_secs": 240,
+      "base_value": 3600,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_46",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#22",
+      "cycle_secs": 300,
+      "base_value": 3680,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_47",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#23",
+      "cycle_secs": 360,
+      "base_value": 3760,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_48",
+      "workshop_id": "blacksmith",
+      "name": "村落铁匠铺配方#24",
+      "cycle_secs": 60,
+      "base_value": 3840,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_49",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#1",
+      "cycle_secs": 120,
+      "base_value": 3920,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_50",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#2",
+      "cycle_secs": 180,
+      "base_value": 4000,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_51",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#3",
+      "cycle_secs": 240,
+      "base_value": 4080,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_52",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#4",
+      "cycle_secs": 300,
+      "base_value": 4160,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_53",
+      "workshop_id": "kiln",
+      "name": "陶制陈酿坛",
+      "cycle_secs": 360,
+      "base_value": 4240,
+      "equip_tier": 0,
+      "feeds_era2_cellar": true
+    },
+    {
+      "id": "e3_rec_54",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#6",
+      "cycle_secs": 60,
+      "base_value": 4320,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_55",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#7",
+      "cycle_secs": 120,
+      "base_value": 4400,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_56",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#8",
+      "cycle_secs": 180,
+      "base_value": 4480,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_57",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#9",
+      "cycle_secs": 240,
+      "base_value": 4560,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_58",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#10",
+      "cycle_secs": 300,
+      "base_value": 4640,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_59",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#11",
+      "cycle_secs": 360,
+      "base_value": 4720,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_60",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#12",
+      "cycle_secs": 60,
+      "base_value": 4800,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_61",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#13",
+      "cycle_secs": 120,
+      "base_value": 4880,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_62",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#14",
+      "cycle_secs": 180,
+      "base_value": 4960,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_63",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#15",
+      "cycle_secs": 240,
+      "base_value": 5040,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_64",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#16",
+      "cycle_secs": 300,
+      "base_value": 5120,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_65",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#17",
+      "cycle_secs": 360,
+      "base_value": 5200,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_66",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#18",
+      "cycle_secs": 60,
+      "base_value": 5280,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_67",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#19",
+      "cycle_secs": 120,
+      "base_value": 5360,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_68",
+      "workshop_id": "kiln",
+      "name": "砖瓦陶瓷窑配方#20",
+      "cycle_secs": 180,
+      "base_value": 5440,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_69",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#1",
+      "cycle_secs": 120,
+      "base_value": 5520,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_70",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#2",
+      "cycle_secs": 180,
+      "base_value": 5600,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_71",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#3",
+      "cycle_secs": 240,
+      "base_value": 5680,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_72",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#4",
+      "cycle_secs": 300,
+      "base_value": 5760,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_73",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#5",
+      "cycle_secs": 360,
+      "base_value": 5840,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_74",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#6",
+      "cycle_secs": 60,
+      "base_value": 5920,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_75",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#7",
+      "cycle_secs": 120,
+      "base_value": 6000,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_76",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#8",
+      "cycle_secs": 180,
+      "base_value": 6080,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_77",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#9",
+      "cycle_secs": 240,
+      "base_value": 6160,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_78",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#10",
+      "cycle_secs": 300,
+      "base_value": 6240,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_79",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#11",
+      "cycle_secs": 360,
+      "base_value": 6320,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_80",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#12",
+      "cycle_secs": 60,
+      "base_value": 6400,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_81",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#13",
+      "cycle_secs": 120,
+      "base_value": 6480,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_82",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#14",
+      "cycle_secs": 180,
+      "base_value": 6560,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_83",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#15",
+      "cycle_secs": 240,
+      "base_value": 6640,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    },
+    {
+      "id": "e3_rec_84",
+      "workshop_id": "lumber_stone",
+      "name": "木石建材厂配方#16",
+      "cycle_secs": 300,
+      "base_value": 6720,
+      "equip_tier": 0,
+      "feeds_era2_cellar": false
+    }
+  ],
+  "hydro_facilities": [
+    {
+      "id": "hydro_01",
+      "name": "立式木水车",
+      "kw_output": 60,
+      "kw_demand": 0,
+      "cost_town_coins": 800,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 1
+    },
+    {
+      "id": "hydro_02",
+      "name": "卧式铁水车",
+      "kw_output": 180,
+      "kw_demand": 0,
+      "cost_town_coins": 4500,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 1
+    },
+    {
+      "id": "hydro_03",
+      "name": "上游蓄水坝",
+      "kw_output": 120,
+      "kw_demand": 0,
+      "cost_town_coins": 25000,
+      "is_dam": true,
+      "is_flywheel": false,
+      "default_priority": 1
+    },
+    {
+      "id": "hydro_04",
+      "name": "水力大型石磨",
+      "kw_output": 0,
+      "kw_demand": 45,
+      "cost_town_coins": 1800,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 3
+    },
+    {
+      "id": "hydro_05",
+      "name": "水力锯木厂",
+      "kw_output": 0,
+      "kw_demand": 60,
+      "cost_town_coins": 3200,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 3
+    },
+    {
+      "id": "hydro_06",
+      "name": "水力锻造重锤",
+      "kw_output": 0,
+      "kw_demand": 95,
+      "cost_town_coins": 8500,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 1
+    },
+    {
+      "id": "hydro_07",
+      "name": "水力熔炉鼓风机",
+      "kw_output": 0,
+      "kw_demand": 85,
+      "cost_town_coins": 7500,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 1
+    },
+    {
+      "id": "hydro_08",
+      "name": "水力自动纺纱机",
+      "kw_output": 0,
+      "kw_demand": 55,
+      "cost_town_coins": 6200,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 4
+    },
+    {
+      "id": "hydro_09",
+      "name": "水力提水塔",
+      "kw_output": 0,
+      "kw_demand": 40,
+      "cost_town_coins": 4000,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 2
+    },
+    {
+      "id": "hydro_10",
+      "name": "水力舂米机",
+      "kw_output": 0,
+      "kw_demand": 35,
+      "cost_town_coins": 2400,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 5
+    },
+    {
+      "id": "hydro_11",
+      "name": "水力碎矿机",
+      "kw_output": 0,
+      "kw_demand": 110,
+      "cost_town_coins": 14000,
+      "is_dam": false,
+      "is_flywheel": false,
+      "default_priority": 2
+    },
+    {
+      "id": "hydro_12",
+      "name": "巨型飞轮蓄能池",
+      "kw_output": 80,
+      "kw_demand": 0,
+      "cost_town_coins": 42000,
+      "is_dam": false,
+      "is_flywheel": true,
+      "default_priority": 1
+    }
+  ],
+  "seasonal_hydro_multipliers": {
+    "spring": 1.5,
+    "summer": 1.5,
+    "autumn": 1,
+    "winter": 0.6
+  }
+}
