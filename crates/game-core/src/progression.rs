@@ -18,6 +18,8 @@ pub struct TechDef {
     pub value: f64,
     pub desc: String,
     pub asset_key: String,
+    #[serde(default)]
+    pub prereq_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -139,6 +141,10 @@ pub struct TechViewDto {
     pub cost: u64,
     pub desc: String,
     pub unlocked: bool,
+    #[serde(default)]
+    pub prereq_id: Option<String>,
+    #[serde(default)]
+    pub prereq_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -170,6 +176,8 @@ pub struct TasksPanelDto {
     pub milestones: Vec<MilestoneViewDto>,
     pub claimable_milestones: usize,
     pub claimed_milestones_count: usize,
+    #[serde(default)]
+    pub total_milestones_count: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -185,50 +193,50 @@ pub struct TechPanelDto {
 
 /// 80 Era 1 regular technologies across 6 branches (preserving all 24 v0.1 IDs).
 pub fn default_techs() -> Vec<TechDef> {
-    let mut specs: Vec<(&str, &str, &str, u64, &str, ModifierOp, f64, &str)> = vec![
+    let mut specs: Vec<(&str, &str, &str, u64, &str, ModifierOp, f64, &str, Option<&str>)> = vec![
         // Original 24 core techs (kept unchanged for save compatibility)
-        ("t_farm_1", "精耕细作 I", "farming", 80, "farming", ModifierOp::AddMul, 0.30, "农田基础产率 +30%"),
-        ("t_farm_2", "精耕细作 II", "farming", 600, "farming", ModifierOp::AddMul, 0.45, "农田基础产率 +45%"),
-        ("t_farm_3", "良种选育 I", "farming", 5_000, "farming", ModifierOp::Mul, 1.60, "农田总产率 x1.60"),
-        ("t_farm_4", "良种选育 II", "farming", 45_000, "farming", ModifierOp::Mul, 1.80, "农田总产率 x1.80"),
-        ("t_farm_5", "复种集约 I", "farming", 400_000, "farming", ModifierOp::Mul, 2.00, "农田总产率 x2.00"),
-        ("t_farm_6", "丰收农学纲要", "farming", 3_500_000, "farming", ModifierOp::Mul, 2.40, "农田总产率 x2.40"),
+        ("t_farm_1", "精耕细作 I", "farming", 80, "farming", ModifierOp::AddMul, 0.30, "农田基础产率 +30%（同阶加法叠加）", None),
+        ("t_farm_2", "精耕细作 II", "farming", 600, "farming", ModifierOp::AddMul, 0.45, "农田基础产率 +45%（与 I 阶加法叠加至 +75%）", Some("t_farm_1")),
+        ("t_farm_3", "良种选育 I", "farming", 5_000, "farming", ModifierOp::Mul, 1.60, "农田总产率 ×1.60（独立乘算）", Some("t_farm_2")),
+        ("t_farm_4", "良种选育 II", "farming", 45_000, "farming", ModifierOp::Mul, 1.80, "农田总产率 ×1.80（独立乘算）", Some("t_farm_3")),
+        ("t_farm_5", "复种集约 I", "farming", 400_000, "farming", ModifierOp::Mul, 2.00, "农田总产率 ×2.00（独立乘算）", Some("t_farm_4")),
+        ("t_farm_6", "丰收农学纲要", "farming", 3_500_000, "farming", ModifierOp::Mul, 2.40, "农田总产率 ×2.40（独立乘算）", Some("t_farm_5")),
 
-        ("t_soil_1", "堆肥技术", "soil", 100, "farming", ModifierOp::Add, 1.2, "农田基础底值 +1.2/s"),
-        ("t_soil_2", "豆科固氮", "soil", 800, "farming", ModifierOp::AddMul, 0.35, "轮作基础产率 +35%"),
-        ("t_soil_3", "深翻蓄水", "soil", 6_500, "farming", ModifierOp::Mul, 1.50, "水土协同 x1.50"),
-        ("t_soil_4", "节气农谚", "soil", 55_000, "farming", ModifierOp::Mul, 1.65, "节气适应性 x1.65"),
-        ("t_soil_5", "微地形改造", "soil", 500_000, "farming", ModifierOp::Mul, 1.85, "沃土加成 x1.85"),
-        ("t_soil_6", "天时地利", "soil", 4_500_000, "farming", ModifierOp::Mul, 2.20, "天时地利总乘 x2.20"),
+        ("t_soil_1", "堆肥技术", "soil", 100, "farming", ModifierOp::Add, 1.2, "农田基础底值 +1.2/s", None),
+        ("t_soil_2", "豆科固氮", "soil", 800, "farming", ModifierOp::AddMul, 0.35, "轮作基础产率 +35%（加法叠加）", Some("t_soil_1")),
+        ("t_soil_3", "深翻蓄水", "soil", 6_500, "farming", ModifierOp::Mul, 1.50, "水土协同 ×1.50（独立乘算）", Some("t_soil_2")),
+        ("t_soil_4", "节气农谚", "soil", 55_000, "farming", ModifierOp::Mul, 1.65, "节气适应性 ×1.65（独立乘算）", Some("t_soil_3")),
+        ("t_soil_5", "微地形改造", "soil", 500_000, "farming", ModifierOp::Mul, 1.85, "沃土加成 ×1.85（独立乘算）", Some("t_soil_4")),
+        ("t_soil_6", "天时地利", "soil", 4_500_000, "farming", ModifierOp::Mul, 2.20, "天时地利总乘 ×2.20（独立乘算）", Some("t_soil_5")),
 
-        ("t_fish_1", "竹竿改良", "fishing", 120, "fishing", ModifierOp::AddMul, 0.25, "垂钓速率 +25%"),
-        ("t_fish_2", "自制鱼饵", "fishing", 950, "fishing", ModifierOp::AddMul, 0.35, "垂钓速率 +35%"),
-        ("t_fish_3", "双钩并行", "fishing", 7_500, "fishing", ModifierOp::Mul, 1.35, "垂钓效率 x1.35"),
-        ("t_fish_4", "深水浮漂", "fishing", 65_000, "fishing", ModifierOp::Mul, 1.45, "垂钓效率 x1.45"),
-        ("t_fish_5", "夜钓探灯", "fishing", 600_000, "fishing", ModifierOp::Mul, 1.60, "垂钓效率 x1.60"),
-        ("t_fish_6", "溪畔渔圣", "fishing", 5_000_000, "fishing", ModifierOp::Mul, 1.80, "垂钓效率 x1.80"),
+        ("t_fish_1", "竹竿改良", "fishing", 120, "fishing", ModifierOp::AddMul, 0.25, "垂钓速率 +25%（加法叠加）", None),
+        ("t_fish_2", "自制鱼饵", "fishing", 950, "fishing", ModifierOp::AddMul, 0.35, "垂钓速率 +35%（与前阶加法叠加至 +60%）", Some("t_fish_1")),
+        ("t_fish_3", "双钩并行", "fishing", 7_500, "fishing", ModifierOp::Mul, 1.35, "垂钓效率 ×1.35（独立乘算）", Some("t_fish_2")),
+        ("t_fish_4", "深水浮漂", "fishing", 65_000, "fishing", ModifierOp::Mul, 1.45, "垂钓效率 ×1.45（独立乘算）", Some("t_fish_3")),
+        ("t_fish_5", "夜钓探灯", "fishing", 600_000, "fishing", ModifierOp::Mul, 1.60, "垂钓效率 ×1.60（独立乘算）", Some("t_fish_4")),
+        ("t_fish_6", "溪畔渔圣", "fishing", 5_000_000, "fishing", ModifierOp::Mul, 1.80, "垂钓效率 ×1.80（独立乘算）", Some("t_fish_5")),
 
-        ("t_focus_1", "摸鱼心流 I", "focus", 150, "focus", ModifierOp::AddMul, 0.25, "专注倍率 +25%"),
-        ("t_focus_2", "摸鱼心流 II", "focus", 1_200, "focus", ModifierOp::AddMul, 0.35, "专注倍率 +35%"),
-        ("t_focus_3", "极简快捷键", "focus", 9_000, "focus", ModifierOp::Mul, 1.30, "专注协同 x1.30"),
-        ("t_focus_4", "高效排班", "focus", 80_000, "focus", ModifierOp::Mul, 1.40, "专注协同 x1.40"),
-        ("t_focus_5", "时间沙漏共振", "focus", 750_000, "focus", ModifierOp::Mul, 1.55, "专注协同 x1.55"),
-        ("t_focus_6", "无我心流", "focus", 6_000_000, "focus", ModifierOp::Mul, 1.80, "专注协同 x1.80"),
+        ("t_focus_1", "摸鱼心流 I", "focus", 150, "focus", ModifierOp::AddMul, 0.25, "专注倍率 +25%（加法叠加）", None),
+        ("t_focus_2", "摸鱼心流 II", "focus", 1_200, "focus", ModifierOp::AddMul, 0.35, "专注倍率 +35%（与 I 阶加法叠加至 +60%）", Some("t_focus_1")),
+        ("t_focus_3", "极简快捷键", "focus", 9_000, "focus", ModifierOp::Mul, 1.30, "专注协同 ×1.30（独立乘算）", Some("t_focus_2")),
+        ("t_focus_4", "高效排班", "focus", 80_000, "focus", ModifierOp::Mul, 1.40, "专注协同 ×1.40（独立乘算）", Some("t_focus_3")),
+        ("t_focus_5", "时间沙漏共振", "focus", 750_000, "focus", ModifierOp::Mul, 1.55, "专注协同 ×1.55（独立乘算）", Some("t_focus_4")),
+        ("t_focus_6", "无我心流", "focus", 6_000_000, "focus", ModifierOp::Mul, 1.80, "专注协同 ×1.80（独立乘算）", Some("t_focus_5")),
     ];
 
     // Add 56 Era 1 extended techs (total 80) across 6 branches with controlled AddMul/Add scaling
-    let extra_branches: [(&str, &str, &str, usize, u64); 6] = [
-        ("farming", "farming", "田间集约农法", 10, 120_000),
-        ("soil", "farming", "四维生态养护", 8, 160_000),
-        ("fishing", "fishing", "深潭暗河渔技", 8, 220_000),
-        ("foraging", "farming", "荒野采集与伴侣", 12, 95_000),
-        ("craft", "farming", "农具图腾与晒茶", 12, 140_000),
-        ("focus", "focus", "心流与时间统筹", 6, 260_000),
+    let extra_branches: [(&str, &str, &str, usize, u64, Option<&str>); 6] = [
+        ("farming", "farming", "田间集约农法", 10, 120_000, Some("t_farm_3")),
+        ("soil", "farming", "四维生态养护", 8, 160_000, Some("t_soil_3")),
+        ("fishing", "fishing", "深潭暗河渔技", 8, 220_000, Some("t_fish_3")),
+        ("foraging", "farming", "荒野采集与伴侣", 12, 95_000, None),
+        ("craft", "farming", "农具图腾与晒茶", 12, 140_000, None),
+        ("focus", "focus", "心流与时间统筹", 6, 260_000, Some("t_focus_3")),
     ];
 
     let mut out: Vec<TechDef> = specs
         .drain(..)
-        .map(|(id, name, branch, cost, target_tag, op, value, desc)| TechDef {
+        .map(|(id, name, branch, cost, target_tag, op, value, desc, prereq_id)| TechDef {
             id: id.into(),
             name: name.into(),
             branch: branch.into(),
@@ -238,12 +246,18 @@ pub fn default_techs() -> Vec<TechDef> {
             value,
             desc: desc.into(),
             asset_key: format!("tech/{id}"),
+            prereq_id: prereq_id.map(|s| s.to_string()),
         })
         .collect();
 
-    for (branch, target_tag, title_prefix, count, base_cost) in extra_branches {
+    for (branch, target_tag, title_prefix, count, base_cost, root_prereq) in extra_branches {
         for idx in 1..=count {
             let id = format!("t_ext_{branch}_{idx}");
+            let prereq_id = if idx == 1 {
+                root_prereq.map(|s| s.to_string())
+            } else {
+                Some(format!("t_ext_{branch}_{}", idx - 1))
+            };
             let cost = base_cost
                 .saturating_mul(idx as u64)
                 .saturating_mul(idx as u64)
@@ -251,7 +265,7 @@ pub fn default_techs() -> Vec<TechDef> {
             let pct = 5 + (idx as u32);
             let op = ModifierOp::AddMul;
             let value = (pct as f64) / 100.0;
-            let desc = format!("{title_prefix} {idx} 阶（基础加成 +{pct}%）");
+            let desc = format!("{title_prefix} {idx} 阶（基础加成 +{pct}%，加法叠加）");
             out.push(TechDef {
                 id: id.clone(),
                 name: format!("{title_prefix} {idx}"),
@@ -262,6 +276,7 @@ pub fn default_techs() -> Vec<TechDef> {
                 value,
                 desc,
                 asset_key: format!("tech/{id}"),
+                prereq_id,
             });
         }
     }
@@ -324,7 +339,7 @@ pub fn default_milestones() -> Vec<MilestoneDef> {
                 title: format!("{label} · 第{tier}阶"),
                 metric,
                 target,
-                reward_coins: 60u64.saturating_mul(2u64.pow(i.min(10) as u32)),
+                reward_coins: 40u64.saturating_mul(2u64.pow(i.min(10) as u32)),
                 reward_xp: 40.0 * (tier as f64),
             });
         }
@@ -344,6 +359,15 @@ pub fn tech_to_modifier(tech: &TechDef) -> Modifier {
 pub const ROLLING_TASK_TEMPLATE_COUNT: usize = 60;
 
 pub fn roll_task(seq: u64, rng: &mut ChaCha8Rng) -> ActiveTaskState {
+    roll_task_filtered(seq, true, true, rng)
+}
+
+pub fn roll_task_filtered(
+    seq: u64,
+    can_fish: bool,
+    can_tech: bool,
+    rng: &mut ChaCha8Rng,
+) -> ActiveTaskState {
     let kinds = [
         ("田间勤收", MiniTaskKind::HarvestCount, [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22]),
         ("溪畔垂钓", MiniTaskKind::FishCount, [2, 4, 6, 8, 10, 12, 16, 20, 25, 30, 40, 50]),
@@ -351,12 +375,18 @@ pub fn roll_task(seq: u64, rng: &mut ChaCha8Rng) -> ActiveTaskState {
         ("打捞漂流瓶", MiniTaskKind::OpenBottleCount, [1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8]),
         ("格物致知", MiniTaskKind::UnlockTechCount, [1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8]),
     ];
-    let idx = (rng.next_u32() as usize) % ROLLING_TASK_TEMPLATE_COUNT;
-    let kind_idx = idx / 12;
-    let tier_idx = idx % 12;
+    let allowed: Vec<usize> = (0..kinds.len())
+        .filter(|&k| match kinds[k].1 {
+            MiniTaskKind::FishCount | MiniTaskKind::OpenBottleCount => can_fish,
+            MiniTaskKind::UnlockTechCount => can_tech,
+            _ => true,
+        })
+        .collect();
+    let kind_idx = allowed[(rng.next_u32() as usize) % allowed.len()];
+    let tier_idx = (rng.next_u32() as usize) % 12;
     let (prefix, kind, targets) = kinds[kind_idx];
     let target = targets[tier_idx];
-    let reward_coins = 35u64 + (tier_idx as u64 + 1) * 55;
+    let reward_coins = 25u64 + (tier_idx as u64 + 1) * 30;
     let reward_xp = 30.0 + (tier_idx as f64 + 1.0) * 28.0;
 
     ActiveTaskState {

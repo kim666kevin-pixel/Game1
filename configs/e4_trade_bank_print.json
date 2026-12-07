@@ -1,0 +1,621 @@
+{
+  "city_states": [
+    {
+      "id": "salt_lake",
+      "name": "盐湖城",
+      "exports": [
+        "工业碱",
+        "精盐",
+        "玻璃原料"
+      ],
+      "imports": [
+        "粮食",
+        "纺织布匹"
+      ],
+      "base_travel_secs": 180,
+      "unlock_order": 1
+    },
+    {
+      "id": "anvil_fort",
+      "name": "铁砧堡",
+      "exports": [
+        "高纯铁矿",
+        "煤炭",
+        "精钢件"
+      ],
+      "imports": [
+        "时代2陈酿美酒",
+        "庄园料理"
+      ],
+      "base_travel_secs": 210,
+      "unlock_order": 2
+    },
+    {
+      "id": "silk_port",
+      "name": "丝绸港",
+      "exports": [
+        "异域香料",
+        "珍稀染料",
+        "丝绸"
+      ],
+      "imports": [
+        "精密钟表",
+        "青花瓷器"
+      ],
+      "base_travel_secs": 240,
+      "unlock_order": 3
+    },
+    {
+      "id": "emerald_wood",
+      "name": "翡翠林城",
+      "exports": [
+        "红木",
+        "橡胶雏形",
+        "珍稀药材"
+      ],
+      "imports": [
+        "铁器农具",
+        "蒸汽零件"
+      ],
+      "base_travel_secs": 270,
+      "unlock_order": 4
+    },
+    {
+      "id": "silver_peak",
+      "name": "白银山城",
+      "exports": [
+        "白银",
+        "水晶",
+        "宝石原矿"
+      ],
+      "imports": [
+        "4级顶级奢侈品"
+      ],
+      "base_travel_secs": 300,
+      "unlock_order": 5
+    },
+    {
+      "id": "spice_oasis",
+      "name": "香料绿洲",
+      "exports": [
+        "咖啡",
+        "可可",
+        "石油雏形"
+      ],
+      "imports": [
+        "冷链冰鲜",
+        "净水设备"
+      ],
+      "base_travel_secs": 330,
+      "unlock_order": 6
+    },
+    {
+      "id": "clock_valley",
+      "name": "钟表谷",
+      "exports": [
+        "高弹发条",
+        "蓝宝石轴承",
+        "光学镜片"
+      ],
+      "imports": [
+        "稀有金属锭"
+      ],
+      "base_travel_secs": 360,
+      "unlock_order": 7
+    },
+    {
+      "id": "scholar_city",
+      "name": "学士城",
+      "exports": [
+        "古籍典册",
+        "科研仪器",
+        "图纸"
+      ],
+      "imports": [
+        "纸张",
+        "报刊印刷品",
+        "圣物拓片"
+      ],
+      "base_travel_secs": 390,
+      "unlock_order": 8
+    }
+  ],
+  "caravans": [
+    {
+      "id": "caravan_01",
+      "name": "轻型马车队·1号编组",
+      "tier": 1,
+      "capacity": 100,
+      "speed_mult": 1,
+      "cost_guild_gold": 2500,
+      "crew_needed": 12
+    },
+    {
+      "id": "caravan_02",
+      "name": "轻型马车队·2号编组",
+      "tier": 1,
+      "capacity": 100,
+      "speed_mult": 1,
+      "cost_guild_gold": 3375,
+      "crew_needed": 12
+    },
+    {
+      "id": "caravan_03",
+      "name": "轻型马车队·3号编组",
+      "tier": 1,
+      "capacity": 100,
+      "speed_mult": 1,
+      "cost_guild_gold": 4250,
+      "crew_needed": 12
+    },
+    {
+      "id": "caravan_04",
+      "name": "轻型马车队·4号编组",
+      "tier": 1,
+      "capacity": 100,
+      "speed_mult": 1,
+      "cost_guild_gold": 5125,
+      "crew_needed": 12
+    },
+    {
+      "id": "caravan_05",
+      "name": "重型货车队·1号编组",
+      "tier": 2,
+      "capacity": 240,
+      "speed_mult": 1.15,
+      "cost_guild_gold": 12000,
+      "crew_needed": 20
+    },
+    {
+      "id": "caravan_06",
+      "name": "重型货车队·2号编组",
+      "tier": 2,
+      "capacity": 240,
+      "speed_mult": 1.15,
+      "cost_guild_gold": 16200.000000000002,
+      "crew_needed": 20
+    },
+    {
+      "id": "caravan_07",
+      "name": "重型货车队·3号编组",
+      "tier": 2,
+      "capacity": 240,
+      "speed_mult": 1.15,
+      "cost_guild_gold": 20400,
+      "crew_needed": 20
+    },
+    {
+      "id": "caravan_08",
+      "name": "重型货车队·4号编组",
+      "tier": 2,
+      "capacity": 240,
+      "speed_mult": 1.15,
+      "cost_guild_gold": 24599.999999999996,
+      "crew_needed": 20
+    },
+    {
+      "id": "caravan_09",
+      "name": "武装押运商队·1号编组",
+      "tier": 3,
+      "capacity": 450,
+      "speed_mult": 1.3,
+      "cost_guild_gold": 45000,
+      "crew_needed": 32
+    },
+    {
+      "id": "caravan_10",
+      "name": "武装押运商队·2号编组",
+      "tier": 3,
+      "capacity": 450,
+      "speed_mult": 1.3,
+      "cost_guild_gold": 60750.00000000001,
+      "crew_needed": 32
+    },
+    {
+      "id": "caravan_11",
+      "name": "武装押运商队·3号编组",
+      "tier": 3,
+      "capacity": 450,
+      "speed_mult": 1.3,
+      "cost_guild_gold": 76500,
+      "crew_needed": 32
+    },
+    {
+      "id": "caravan_12",
+      "name": "武装押运商队·4号编组",
+      "tier": 3,
+      "capacity": 450,
+      "speed_mult": 1.3,
+      "cost_guild_gold": 92249.99999999999,
+      "crew_needed": 32
+    },
+    {
+      "id": "caravan_13",
+      "name": "蒸汽轨道商列·1号编组",
+      "tier": 4,
+      "capacity": 950,
+      "speed_mult": 1.75,
+      "cost_guild_gold": 180000,
+      "crew_needed": 48
+    },
+    {
+      "id": "caravan_14",
+      "name": "蒸汽轨道商列·2号编组",
+      "tier": 4,
+      "capacity": 950,
+      "speed_mult": 1.75,
+      "cost_guild_gold": 243000.00000000003,
+      "crew_needed": 48
+    },
+    {
+      "id": "caravan_15",
+      "name": "蒸汽轨道商列·3号编组",
+      "tier": 4,
+      "capacity": 950,
+      "speed_mult": 1.75,
+      "cost_guild_gold": 306000,
+      "crew_needed": 48
+    },
+    {
+      "id": "caravan_16",
+      "name": "蒸汽轨道商列·4号编组",
+      "tier": 4,
+      "capacity": 950,
+      "speed_mult": 1.75,
+      "cost_guild_gold": 368999.99999999994,
+      "crew_needed": 48
+    }
+  ],
+  "city_techs": [
+    {
+      "id": "ctech_salt_lake_1",
+      "city_id": "salt_lake",
+      "name": "盐湖城·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_salt_lake_2",
+      "city_id": "salt_lake",
+      "name": "盐湖城·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_anvil_fort_1",
+      "city_id": "anvil_fort",
+      "name": "铁砧堡·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_anvil_fort_2",
+      "city_id": "anvil_fort",
+      "name": "铁砧堡·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_silk_port_1",
+      "city_id": "silk_port",
+      "name": "丝绸港·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_silk_port_2",
+      "city_id": "silk_port",
+      "name": "丝绸港·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_emerald_wood_1",
+      "city_id": "emerald_wood",
+      "name": "翡翠林城·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_emerald_wood_2",
+      "city_id": "emerald_wood",
+      "name": "翡翠林城·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_silver_peak_1",
+      "city_id": "silver_peak",
+      "name": "白银山城·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_silver_peak_2",
+      "city_id": "silver_peak",
+      "name": "白银山城·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_spice_oasis_1",
+      "city_id": "spice_oasis",
+      "name": "香料绿洲·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_spice_oasis_2",
+      "city_id": "spice_oasis",
+      "name": "香料绿洲·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_clock_valley_1",
+      "city_id": "clock_valley",
+      "name": "钟表谷·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_clock_valley_2",
+      "city_id": "clock_valley",
+      "name": "钟表谷·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    },
+    {
+      "id": "ctech_scholar_city_1",
+      "city_id": "scholar_city",
+      "name": "学士城·商贸秘术",
+      "required_affinity": 50,
+      "effect_key": "trade_profit_bonus",
+      "effect_value": 0.15
+    },
+    {
+      "id": "ctech_scholar_city_2",
+      "city_id": "scholar_city",
+      "name": "学士城·独门工艺",
+      "required_affinity": 100,
+      "effect_key": "city_specialty_mult",
+      "effect_value": 0.25
+    }
+  ],
+  "bank_tiers": [
+    {
+      "id": "demand",
+      "name": "活期金库",
+      "lock_hours": 0,
+      "rate_mult": 1
+    },
+    {
+      "id": "term_12h",
+      "name": "12h 定期金库",
+      "lock_hours": 12,
+      "rate_mult": 2.2
+    },
+    {
+      "id": "term_24h",
+      "name": "24h 定期金库",
+      "lock_hours": 24,
+      "rate_mult": 3.8
+    },
+    {
+      "id": "term_48h",
+      "name": "48h 定期金库",
+      "lock_hours": 48,
+      "rate_mult": 6.5
+    }
+  ],
+  "publications": [
+    {
+      "id": "pub_01",
+      "name": "《现代农学大典》",
+      "culture_cost": 300,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_02",
+      "name": "《蒸汽力学原理》",
+      "culture_cost": 600,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_03",
+      "name": "《八城商情周报》",
+      "culture_cost": 900,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_04",
+      "name": "《城市卫生指南》",
+      "culture_cost": 1200,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_05",
+      "name": "《煤炭深井开采志》",
+      "culture_cost": 1500,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_06",
+      "name": "《复利与金融资本论》",
+      "culture_cost": 1800,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_07",
+      "name": "《活字排版工艺考》",
+      "culture_cost": 2100,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_08",
+      "name": "《精密钟表装配手册》",
+      "culture_cost": 2400,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_09",
+      "name": "《商路护航战术集》",
+      "culture_cost": 2700,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_10",
+      "name": "《城区地价规划论》",
+      "culture_cost": 3000,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_11",
+      "name": "《光学镜片研磨录》",
+      "culture_cost": 3300,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_12",
+      "name": "《六大行会章程汇编》",
+      "culture_cost": 3600,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_13",
+      "name": "《高炉冶金进阶篇》",
+      "culture_cost": 3900,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_14",
+      "name": "《跨城套利实务》",
+      "culture_cost": 4200,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_15",
+      "name": "《公共剧场建筑美学》",
+      "culture_cost": 4500,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_16",
+      "name": "《市政排水工程图谱》",
+      "culture_cost": 4800,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_17",
+      "name": "《远征战地医学全书》",
+      "culture_cost": 5100,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_18",
+      "name": "《自动化规则编程导论》",
+      "culture_cost": 5400,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_19",
+      "name": "《顶奢生活品鉴年鉴》",
+      "culture_cost": 5700,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_20",
+      "name": "《城邦债券风控手册》",
+      "culture_cost": 6000,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_21",
+      "name": "《议会辩论与立法史》",
+      "culture_cost": 6300,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_22",
+      "name": "《薪火传承文明录》",
+      "culture_cost": 6600,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_23",
+      "name": "《万商博览会筹备志》",
+      "culture_cost": 6900,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    },
+    {
+      "id": "pub_24",
+      "name": "《商埠立国宪章草案》",
+      "culture_cost": 7200,
+      "perm_bonus_key": "global_culture_output",
+      "perm_bonus_val": 0.05
+    }
+  ],
+  "public_opinions": [
+    {
+      "id": "tech_special",
+      "name": "科技专刊",
+      "effect_key": "science_bonus",
+      "effect_value": 0.5
+    },
+    {
+      "id": "finance_express",
+      "name": "财经快讯",
+      "effect_key": "caravan_profit_bonus",
+      "effect_value": 0.45
+    },
+    {
+      "id": "civic_supplement",
+      "name": "民生副刊",
+      "effect_key": "morale_bonus",
+      "effect_value": 0.3
+    },
+    {
+      "id": "recruitment_notice",
+      "name": "招募启事",
+      "effect_key": "pop_notable_refresh_mult",
+      "effect_value": 2
+    }
+  ]
+}

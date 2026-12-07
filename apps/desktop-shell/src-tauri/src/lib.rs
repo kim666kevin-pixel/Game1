@@ -36,9 +36,22 @@ use game_core::era3::research::Era3ResearchPanelDto;
 use game_core::era3::shipping::Era3ShippingPanelDto;
 use game_core::era3::wilderness::Era3WildernessPanelDto;
 use game_core::era3::Era3OverviewPanelDto;
+use game_core::era4::bank::Era4BankPanelDto;
+use game_core::era4::grid::CityGridPanelDto;
+use game_core::era4::guilds::Era4GuildsPanelDto;
+use game_core::era4::military_council::Era4MilitaryCouncilPanelDto;
+use game_core::era4::notables::Era4NotablesPanelDto;
+use game_core::era4::prestige::Era4PrestigePanelDto;
+use game_core::era4::print_luxury::Era4PrintLuxuryPanelDto;
+use game_core::era4::progression::Era4ProgressionPanelDto;
+use game_core::era4::scripting::Era4ScriptingPanelDto;
+use game_core::era4::steam::Era4SteamPanelDto;
+use game_core::era4::trade::Era4TradePanelDto;
+use game_core::era4::Era4OverviewPanelDto;
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
+use game_core::heirloom::HeirloomChroniclePanelDto;
 use game_core::inventory::InventoryPanelDto;
 use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
 use game_core::{CompendiumEndgamePanelDto, CraftPanelDto, GameEngine, WonderPanelDto};
@@ -476,6 +489,123 @@ fn get_era3_progression_panel(
 }
 
 #[tauri::command]
+fn get_heirloom_chronicle_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<HeirloomChroniclePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.heirloom_chronicle_panel())
+}
+
+#[tauri::command]
+fn get_era4_overview_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4OverviewPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_overview_panel())
+}
+
+#[tauri::command]
+fn get_era4_grid_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<CityGridPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_grid_panel())
+}
+
+#[tauri::command]
+fn get_era4_steam_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4SteamPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_steam_panel())
+}
+
+#[tauri::command]
+fn get_era4_trade_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4TradePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_trade_panel())
+}
+
+#[tauri::command]
+fn get_era4_bank_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4BankPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_bank_panel())
+}
+
+#[tauri::command]
+fn get_era4_prestige_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4PrestigePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_prestige_panel())
+}
+
+#[tauri::command]
+fn get_era4_scripting_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4ScriptingPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_scripting_panel())
+}
+
+#[tauri::command]
+fn get_era4_guilds_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4GuildsPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_guilds_panel())
+}
+
+#[tauri::command]
+fn get_era4_notables_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4NotablesPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_notables_panel())
+}
+
+#[tauri::command]
+fn get_era4_print_luxury_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4PrintLuxuryPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_print_luxury_panel())
+}
+
+#[tauri::command]
+fn get_era4_military_council_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4MilitaryCouncilPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_military_council_panel())
+}
+
+#[tauri::command]
+fn get_era4_progression_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era4ProgressionPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era4_progression_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -641,6 +771,19 @@ pub fn run() {
             get_era3_militia_panel,
             get_era3_governance_panel,
             get_era3_progression_panel,
+            get_heirloom_chronicle_panel,
+            get_era4_overview_panel,
+            get_era4_grid_panel,
+            get_era4_steam_panel,
+            get_era4_trade_panel,
+            get_era4_bank_panel,
+            get_era4_prestige_panel,
+            get_era4_scripting_panel,
+            get_era4_guilds_panel,
+            get_era4_notables_panel,
+            get_era4_print_luxury_panel,
+            get_era4_military_council_panel,
+            get_era4_progression_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

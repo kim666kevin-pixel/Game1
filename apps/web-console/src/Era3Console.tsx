@@ -11,9 +11,13 @@ import type {
   Era3ResearchPanelDto,
   Era3ShippingPanelDto,
   Era3WildernessPanelDto,
+  GameCommand,
+  HeirloomChroniclePanelDto,
 } from "./tauriBridge";
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
+import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
+import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
 import { StarIcon } from "./components/hmi/Icons";
 
 export type Era3Tab =
@@ -42,6 +46,8 @@ interface Era3ConsoleProps {
   militia: Era3MilitiaPanelDto | null;
   governance: Era3GovernancePanelDto | null;
   progression: Era3ProgressionPanelDto | null;
+  heirloomPanel?: HeirloomChroniclePanelDto | null;
+  onRefreshHeirloom?: () => void;
   onCommand: (cmd: Record<string, unknown>, floatText?: string, evt?: React.MouseEvent) => Promise<unknown>;
 }
 
@@ -90,8 +96,11 @@ export function Era3Console({
   militia,
   governance,
   progression,
+  heirloomPanel,
+  onRefreshHeirloom,
   onCommand,
 }: Era3ConsoleProps) {
+  const [e3CompSubView, setE3CompSubView] = useState<"compendium" | "heirloom">("compendium");
   const [catFilter, setCatFilter] = useState<string>("all");
   const [techBranchIdx, setTechBranchIdx] = useState<number>(0);
   const [ruleGroup, setRuleGroup] = useState<string>("population");
@@ -156,6 +165,14 @@ export function Era3Console({
 
       {activeTab === "wilderness" && wilderness && (
         <div>
+          <MicroGuideStrip
+            guideKey="e3_wilderness"
+            steps={[
+              { label: "派驻 ≥1 名矿工/伐木/猎人", done: (overview.workforce.allocations.find((a) => ["miner", "lumberjack", "hunter"].includes(a.node_id) && a.allocated > 0) !== undefined) || wilderness.total_cycles > 0 },
+              { label: "完成首轮野外探索", done: wilderness.total_cycles > 0 },
+              { label: "收取野外矿木入大仓", done: wilderness.total_pending_goods === 0 && wilderness.total_cycles > 0 },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               8 大野外探索地图 · 累计探索 {wilderness.total_cycles} 轮
@@ -215,6 +232,14 @@ export function Era3Console({
 
       {activeTab === "metallurgy" && metallurgy && (
         <div>
+          <MicroGuideStrip
+            guideKey="e3_metallurgy"
+            steps={[
+              { label: "派驻冶炼/铁匠村民", done: metallurgy.total_batches > 0 || (overview.workforce.allocations.find((a) => (a.node_id === "smelter" || a.node_id === "blacksmith") && a.allocated > 0) !== undefined) },
+              { label: "为作坊队列指派配方", done: metallurgy.workshops.some((w) => w.queues.some((q) => q.recipe_id)) || metallurgy.total_batches > 0 },
+              { label: "打造 ≥3 阶精铁装备", done: metallurgy.highest_equip_tier >= 3 },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               冶金窑炉与铁匠 · 累计 {metallurgy.total_batches} 批 · 装备 {metallurgy.highest_equip_tier} 阶 · 金装 {metallurgy.gold_gear_count} 件
@@ -325,6 +350,14 @@ export function Era3Console({
 
       {activeTab === "hydro" && hydro && (
         <div>
+          <MicroGuideStrip
+            guideKey="e3_hydro"
+            steps={[
+              { label: "建造首座水力设施", done: hydro.facilities.some((f) => f.count > 0) },
+              { label: "保持水力供给 ≥ 需求", done: hydro.effective_output_kw >= hydro.total_demand_kw },
+              { label: "调配水电优先度", done: hydro.facilities.some((f) => f.count > 0) },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               水力动能网 · 季节 {SEASON_LABELS[hydro.current_season] ?? hydro.current_season} · 有效 {hydro.effective_output_kw} kW / 需求 {hydro.total_demand_kw} kW
@@ -798,6 +831,14 @@ export function Era3Console({
 
       {activeTab === "governance" && governance && (
         <div>
+          <MicroGuideStrip
+            guideKey="e3_governance"
+            steps={[
+              { label: "启用 ≥1 条村长政务规则", done: governance.enabled_rules.length > 0 },
+              { label: "启用村长自动总控开关", done: governance.master_enabled },
+              { label: "累计执行 ≥1 次自动政务", done: governance.total_auto_actions > 0 },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               村长政务台自动化 3.0 · 启用 {governance.enabled_rules.length}/{governance.total_rules_count} 条 · 累计执行 {governance.total_auto_actions} 次
@@ -852,7 +893,7 @@ export function Era3Console({
           <div className="l3-toolbar">
             <strong>
               村落科技 · 已研 {progression.unlocked_techs_count}/{progression.total_techs_count}（×{progression.tech_output_multiplier.toFixed(2)}）· 灵感 {progression.unlocked_inspirations_count}/{progression.total_inspirations_count} · 里程碑 {progression.claimed_milestones_count}/{progression.total_milestones_count}
-              <HelpTip text="180 项 2 阶村落科技消耗科研点数与村镇通宝，每项永久提升全村产率 +6%。" />
+              <HelpTip text="180 项 2 阶村落科技按分支前置渐进解锁，消耗科研点数与村镇通宝，每项加法叠加永久提升全村产率 +6%。" />
             </strong>
             <button
               type="button"
@@ -894,6 +935,33 @@ export function Era3Console({
 
       {activeTab === "e3_compendium" && progression && (
         <div>
+          <div className="heirloom-subnav">
+            <button
+              type="button"
+              className={`btn-tiny ${e3CompSubView === "compendium" ? "active" : ""}`}
+              onClick={() => setE3CompSubView("compendium")}
+            >
+              线索图鉴与建镇大考
+            </button>
+            <button
+              type="button"
+              className={`btn-tiny ${e3CompSubView === "heirloom" ? "active" : ""}`}
+              onClick={() => {
+                setE3CompSubView("heirloom");
+                onRefreshHeirloom?.();
+              }}
+            >
+              传家宝与编年史{heirloomPanel?.ready_to_seal_count ? ` (待封存 ${heirloomPanel.ready_to_seal_count})` : ""}
+            </button>
+          </div>
+          {e3CompSubView === "heirloom" ? (
+            <HeirloomChronicleView
+              panel={heirloomPanel ?? null}
+              onCommand={(cmd: GameCommand) => onCommand(cmd as unknown as Record<string, unknown>)}
+              onRefresh={() => onRefreshHeirloom?.()}
+            />
+          ) : (
+            <>
           <div className="l3-toolbar">
             <strong>
               线索图鉴与建镇大考 · 点亮 {progression.discovered_compendium_count}/{progression.total_compendium_count}（提示 {progression.hinted_compendium_count}）
@@ -990,6 +1058,8 @@ export function Era3Console({
               </button>
             </div>
           </div>
+            </>
+          )}
         </div>
       )}
     </div>

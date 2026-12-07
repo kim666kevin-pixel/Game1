@@ -8,11 +8,13 @@ pub mod ecology;
 pub mod endgame;
 pub mod era2;
 pub mod era3;
+pub mod era4;
 pub mod events;
 pub mod farming;
 pub mod fishing;
 pub mod foraging;
 pub mod genetics;
+pub mod heirloom;
 pub mod inventory;
 pub mod modifier;
 pub mod progression;
@@ -34,7 +36,14 @@ use crate::bonsai::{advance_bonsai, nurture_bonsai, BonsaiPanelDto, BonsaiState,
 use crate::capability::{CapabilityContext, CapabilityGate};
 use crate::command::{
     CommandResult, DrawerQuickDto, Era2WarehouseItemDto, Era2WarehousePanelDto, EventLogItem,
-    GameCommand, HudSummaryDto, OfflineReportDto, QuickActionItemDto,
+    GameCommand, HudSummaryDto, OfflineHighlightDto, OfflineReportDto, QuickActionItemDto,
+    UnlockConditionDto, UnlockRoadmapItemDto,
+};
+use crate::heirloom::{
+    active_resonance_count, advance_lineages_for_era, era1_manor_comfort_bonus, find_heirloom_def,
+    heirloom_catalog, normalize_lineages, push_chronicle, resonance_catalog, warm_multiplier,
+    ChronicleEntry, CompanionLineage, HeirloomChroniclePanelDto, HeirloomResonanceViewDto,
+    HeirloomSlot, HeirloomSlotViewDto, MAX_HEIRLOOMS,
 };
 use crate::companions::{
     advance_companions, companion_feed_cost, default_companions, CompanionDef, CompanionViewDto,
@@ -120,6 +129,14 @@ use crate::era3::{
     shipping::Era3ShippingPanelDto, wilderness::Era3WildernessPanelDto, Era3OverviewPanelDto,
     Era3State, ERA3_STARTING_TOWN_COINS_CAP, MAX_COLLECTIVE_FLOW_ENERGY,
 };
+use crate::era4::{
+    bank::Era4BankPanelDto, grid::CityGridPanelDto, guilds::Era4GuildsPanelDto,
+    military_council::Era4MilitaryCouncilPanelDto, notables::Era4NotablesPanelDto,
+    prestige::Era4PrestigePanelDto, print_luxury::Era4PrintLuxuryPanelDto,
+    progression::Era4ProgressionPanelDto, scripting::{Era4ScriptingPanelDto, LogicOp},
+    steam::Era4SteamPanelDto, trade::Era4TradePanelDto, Era4OverviewPanelDto, Era4State,
+    ERA4_STARTING_GUILD_GOLD_CAP, MAX_OVERCLOCK_ENERGY,
+};
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
     EventsState, TravelerDef,
@@ -152,9 +169,9 @@ use crate::inventory::{
 use crate::modifier::StatCache;
 use crate::progression::{
     default_inspirations, default_milestones, default_techs, inspiration_multiplier, mastery_level,
-    roll_task, tech_to_modifier, ActiveTaskState, InspirationDef, InspirationViewDto, MasteryState,
-    MilestoneDef, MilestoneMetric, MilestoneViewDto, MiniTaskKind, ProgressionPanelDto,
-    TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
+    roll_task_filtered, tech_to_modifier, ActiveTaskState, InspirationDef, InspirationViewDto,
+    MasteryState, MilestoneDef, MilestoneMetric, MilestoneViewDto, MiniTaskKind,
+    ProgressionPanelDto, TaskViewDto, TasksPanelDto, TechDef, TechPanelDto, TechViewDto,
 };
 use crate::snapshot::{migrate_snapshot, SaveSnapshot, SnapshotError};
 use crate::tea::{
@@ -277,7 +294,11 @@ pub struct GameEngine {
     farm_auto_harvest_accum_secs: f64,
     era2: Era2State,
     era3: Era3State,
+    era4: Era4State,
     lifetime_coins_earned: f64,
+    heirlooms: Vec<HeirloomSlot>,
+    chronicles: Vec<ChronicleEntry>,
+    companion_lineages: Vec<CompanionLineage>,
 }
 
 impl GameEngine {
@@ -315,8 +336,16 @@ impl GameEngine {
         }
         let mut task_seq = snap.task_seq.max(1);
         let mut active_tasks = snap.active_tasks;
+        let can_fish_init = snap.era2.unlocked
+            || snap.endgame.festival_completed
+            || snap.fishing.total_catches > 0
+            || (snap.workforce.total_capacity >= 2 && snap.lifetime_coins_earned >= 2_500.0);
+        let can_tech_init = snap.era2.unlocked
+            || snap.endgame.festival_completed
+            || !snap.unlocked_techs.is_empty()
+            || (plots.len() >= 3 && snap.completed_tasks >= 3 && snap.lifetime_coins_earned >= 12_000.0);
         while active_tasks.len() < 3 {
-            active_tasks.push(roll_task(task_seq, &mut rng));
+            active_tasks.push(roll_task_filtered(task_seq, can_fish_init, can_tech_init, &mut rng));
             task_seq += 1;
         }
 
@@ -345,6 +374,20 @@ impl GameEngine {
             .unwrap_or_else(BigNumber::zero)
             .to_f64_clamped();
         let lifetime_coins_earned = snap.lifetime_coins_earned.max(coin_f64);
+        let mut companion_lineages = snap.companion_lineages;
+        normalize_lineages(&mut companion_lineages);
+        let mut chronicles = snap.chronicles;
+        if chronicles.is_empty() {
+            push_chronicle(
+                &mut chronicles,
+                ChronicleEntry {
+                    ts_ms: snap.last_tick_ms,
+                    era: 1,
+                    tag: "origin".to_string(),
+                    text: "时代 1·荒野农耕：在 1 号荒田播下第一颗小萝卜，文明由此启程。".to_string(),
+                },
+            );
+        }
         Ok(Self {
             revision: snap.revision,
             last_tick_ms: snap.last_tick_ms,
@@ -415,7 +458,11 @@ impl GameEngine {
             farm_auto_harvest_accum_secs: 0.0,
             era2,
             era3: snap.era3,
+            era4: snap.era4,
             lifetime_coins_earned,
+            heirlooms: snap.heirlooms,
+            chronicles,
+            companion_lineages,
         })
     }
 
@@ -468,7 +515,11 @@ impl GameEngine {
             compendium_state: self.compendium_state.clone(),
             era2: self.era2.clone(),
             era3: self.era3.clone(),
+            era4: self.era4.clone(),
             lifetime_coins_earned: self.lifetime_coins_earned,
+            heirlooms: self.heirlooms.clone(),
+            chronicles: self.chronicles.clone(),
+            companion_lineages: self.companion_lineages.clone(),
         }
     }
 
@@ -482,6 +533,11 @@ impl GameEngine {
                 wheat_gained_display: "0".to_string(),
                 steps_executed: 0,
                 clock_skew_detected: true,
+                era_label: self.active_era_label().to_string(),
+                currency_label: self.active_currency_label().to_string(),
+                currency_gained_display: "0".to_string(),
+                highlights: Vec::new(),
+                show_digest: false,
             };
             self.last_offline_report = Some(report.clone());
             return Some(report);
@@ -500,6 +556,24 @@ impl GameEngine {
                 .get("wheat")
                 .copied()
                 .unwrap_or_else(BigNumber::zero);
+            let e1_earned_before = self.lifetime_coins_earned;
+            let e2_earned_before = self.era2.total_silver_earned.to_f64_clamped();
+            let e3_earned_before = self.era3.era3_total_town_coins_earned.to_f64_clamped();
+            let e4_earned_before = self.era4.era4_total_guild_gold_earned.to_f64_clamped();
+            let e4_exp_before = self.era4.military_council.max_stage_cleared;
+            let e4_trips_before = self.era4.trade.total_arbitrage_trips;
+            let bottles_before = self.fishing.bottle_count;
+            let comp1_before = self.compendium_discovered_total();
+            let cellar_tier2_before: usize = self
+                .era2
+                .cellar
+                .slots
+                .iter()
+                .filter(|s| s.recipe_id.is_some() && crate::era2::cellar::aging_tier_for_secs(s.elapsed_secs).0 >= 2)
+                .count();
+            let mutants_before = self.era2.livestock.discovered_shinies.len();
+            let stage_before = self.era3.militia.max_stage_cleared;
+            let relics_before = self.era3.research.repaired_relics.len();
 
             let flux_before = self.offline_flux_secs;
             let (_, _, _, tea_flux_mult) = active_tea_multipliers(&self.tea, &self.tea_defs);
@@ -508,8 +582,9 @@ impl GameEngine {
             } else {
                 1.0
             };
+            let heirloom_flux_mult = warm_multiplier(&self.heirlooms);
             self.offline_flux_secs = (self.offline_flux_secs
-                + delta_secs * 0.25 * tea_flux_mult * manor_flux_mult)
+                + delta_secs * 0.25 * tea_flux_mult * manor_flux_mult * heirloom_flux_mult)
                 .min(MAX_OFFLINE_FLUX_SECS);
             let flux_gained_secs = self.offline_flux_secs - flux_before;
             self.perennial_age_secs += delta_secs;
@@ -530,12 +605,178 @@ impl GameEngine {
                 .unwrap_or_else(BigNumber::zero);
             let approx_gain =
                 (wheat_after.to_f64_clamped() - wheat_before.to_f64_clamped()).max(0.0);
+
+            let (era_label, currency_label, currency_gained_display) = if self.era4.unlocked {
+                let g = (self.era4.era4_total_guild_gold_earned.to_f64_clamped() - e4_earned_before).max(0.0);
+                ("时代 4·商业城镇", "商埠金币", BigNumber::from_f64(g).format_short())
+            } else if self.era3.unlocked {
+                let g = (self.era3.era3_total_town_coins_earned.to_f64_clamped() - e3_earned_before).max(0.0);
+                ("时代 3·繁荣村庄", "村镇通宝", BigNumber::from_f64(g).format_short())
+            } else if self.era2.unlocked {
+                let g = (self.era2.total_silver_earned.to_f64_clamped() - e2_earned_before).max(0.0);
+                ("时代 2·自给家园", "庄园银币", BigNumber::from_f64(g).format_short())
+            } else {
+                let g = (self.lifetime_coins_earned - e1_earned_before).max(0.0);
+                ("时代 1·荒野农耕", "铜钱", BigNumber::from_f64(g).format_short())
+            };
+
+            let mut highlights: Vec<OfflineHighlightDto> = Vec::new();
+            if let Some(first_ready) = self.ready_heirloom_slots().first() {
+                let target_era = if self.era4.unlocked {
+                    "era4"
+                } else if self.era3.unlocked {
+                    "era3"
+                } else if self.era2.unlocked {
+                    "era2"
+                } else {
+                    "era1"
+                };
+                let target_tab = if self.era4.unlocked {
+                    "e4_compendium"
+                } else if self.era3.unlocked {
+                    "e3_compendium"
+                } else if self.era2.unlocked {
+                    "e2_compendium"
+                } else {
+                    "compendium"
+                };
+                highlights.push(OfflineHighlightDto {
+                    text: format!("✨ 可封存传家宝：{}（点击直达）", first_ready.title),
+                    target_era: target_era.to_string(),
+                    target_tab: target_tab.to_string(),
+                });
+            }
+            if self.era4.unlocked {
+                let matured_cnt = self.era4.bank.term_deposits.iter().filter(|d| d.matured).count();
+                if matured_cnt > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("商会银行 {matured_cnt} 笔定期复利金库已到期可领"),
+                        target_era: "era4".to_string(),
+                        target_tab: "bank_bonds".to_string(),
+                    });
+                }
+                let trips_gain = self.era4.trade.total_arbitrage_trips.saturating_sub(e4_trips_before);
+                if trips_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("八城商队完成 +{trips_gain} 趟三角套利航程"),
+                        target_era: "era4".to_string(),
+                        target_tab: "trade_warehouse".to_string(),
+                    });
+                }
+                let exp_gain = self.era4.military_council.max_stage_cleared.saturating_sub(e4_exp_before);
+                if exp_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("正规军团外围远征推进 +{exp_gain} 关（最高第 {} 关）", self.era4.military_council.max_stage_cleared),
+                        target_era: "era4".to_string(),
+                        target_tab: "army_council".to_string(),
+                    });
+                }
+            } else if self.era3.unlocked {
+                let stage_gain = self.era3.militia.max_stage_cleared.saturating_sub(stage_before);
+                if stage_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("民兵野外清剿推进 +{stage_gain} 关（最高第 {} 关）", self.era3.militia.max_stage_cleared),
+                        target_era: "era3".to_string(),
+                        target_tab: "militia".to_string(),
+                    });
+                }
+                let relic_gain = self.era3.research.repaired_relics.len().saturating_sub(relics_before);
+                if relic_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("学堂考古完成 +{relic_gain} 件远古圣物修复"),
+                        target_era: "era3".to_string(),
+                        target_tab: "research".to_string(),
+                    });
+                }
+                if !self.era3.market.active_merchant_ids.is_empty() {
+                    highlights.push(OfflineHighlightDto {
+                        text: "巡回游商携奇货到访，可前往大集市挑选".to_string(),
+                        target_era: "era3".to_string(),
+                        target_tab: "market_warehouse".to_string(),
+                    });
+                }
+            } else if self.era2.unlocked {
+                let cellar_tier2_after: usize = self
+                    .era2
+                    .cellar
+                    .slots
+                    .iter()
+                    .filter(|s| s.recipe_id.is_some() && crate::era2::cellar::aging_tier_for_secs(s.elapsed_secs).0 >= 2)
+                    .count();
+                if cellar_tier2_after > cellar_tier2_before {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("地下酒窖新增 {} 桶迈入 2 阶及以上醇香陈酿", cellar_tier2_after - cellar_tier2_before),
+                        target_era: "era2".to_string(),
+                        target_tab: "cellar".to_string(),
+                    });
+                }
+                let mutant_gain = self.era2.livestock.discovered_shinies.len().saturating_sub(mutants_before);
+                if mutant_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("牧场育出 +{mutant_gain} 种闪光异色亚种"),
+                        target_era: "era2".to_string(),
+                        target_tab: "livestock".to_string(),
+                    });
+                }
+                if !self.era2.commerce.active_noble_orders.is_empty() {
+                    highlights.push(OfflineHighlightDto {
+                        text: "庄园总仓已自动积累原料，可检视贵族大单与拍卖".to_string(),
+                        target_era: "era2".to_string(),
+                        target_tab: "commerce".to_string(),
+                    });
+                }
+            } else {
+                let bottle_gain = self.fishing.bottle_count.saturating_sub(bottles_before);
+                if bottle_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("水岸新收获 +{bottle_gain} 只漂流瓶待拆封"),
+                        target_era: "era1".to_string(),
+                        target_tab: "fishing".to_string(),
+                    });
+                }
+                let comp_gain = self.compendium_discovered_total().saturating_sub(comp1_before);
+                if comp_gain > 0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("手账图鉴新点亮 +{comp_gain} 格条目"),
+                        target_era: "era1".to_string(),
+                        target_tab: "compendium".to_string(),
+                    });
+                }
+                if approx_gain > 0.0 {
+                    highlights.push(OfflineHighlightDto {
+                        text: format!("农田稳产积累 +{} 作物，可前往背包集市变现", BigNumber::from_f64(approx_gain).format_short()),
+                        target_era: "era1".to_string(),
+                        target_tab: "inventory".to_string(),
+                    });
+                }
+            }
+            if highlights.is_empty() {
+                let (te, tt) = if self.era3.unlocked {
+                    ("era3", "market_warehouse")
+                } else if self.era2.unlocked {
+                    ("era2", "warehouse")
+                } else {
+                    ("era1", "farming")
+                };
+                highlights.push(OfflineHighlightDto {
+                    text: format!("挂机稳步沉淀中，时间沙漏新增 +{:.0}s", flux_gained_secs),
+                    target_era: te.to_string(),
+                    target_tab: tt.to_string(),
+                });
+            }
+            highlights.truncate(3);
+
             let report = OfflineReportDto {
                 elapsed_secs: delta_secs,
                 flux_gained_secs,
                 wheat_gained_display: BigNumber::from_f64(approx_gain).format_short(),
                 steps_executed: steps + u64::from(rem > 0.0),
                 clock_skew_detected: false,
+                era_label: era_label.to_string(),
+                currency_label: currency_label.to_string(),
+                currency_gained_display,
+                highlights,
+                show_digest: delta_secs >= 900.0,
             };
             self.push_event(
                 format!(
@@ -652,6 +893,217 @@ impl GameEngine {
 
     fn market_saturation_active(&self) -> bool {
         self.plots.len() >= 4 || self.discovered_crops.len() >= 4
+    }
+
+    pub fn era1_unlocked_tabs(&self) -> Vec<String> {
+        let lifetime_coins = self.lifetime_coins_earned.max(self.coin_f64());
+        let plots_cnt = self.plots.len();
+        let pop_cap = self.workforce.total_capacity;
+        let tech_cnt = self.unlocked_techs.len();
+        let has_stone_hoe = self.tools.tools.iter().any(|t| t.id == "hoe" && t.tier >= 1);
+        let mastery_10_crops = self
+            .crops
+            .iter()
+            .filter(|c| {
+                mastery_level(self.mastery.item_xp.get(&c.id).copied().unwrap_or(0.0)) >= 10
+            })
+            .count();
+        let legacy_unlocked = self.era2.unlocked || self.endgame.festival_completed;
+
+        let mut unlocked_tabs = vec![
+            "farming".to_string(),
+            "inventory".to_string(),
+            "compendium".to_string(),
+        ];
+        if legacy_unlocked || (plots_cnt >= 2 && self.total_harvests >= 15) {
+            unlocked_tabs.push("tasks".to_string());
+        }
+        if legacy_unlocked
+            || self.fishing.total_catches > 0
+            || (pop_cap >= 2 && lifetime_coins >= 2_500.0)
+        {
+            unlocked_tabs.push("fishing".to_string());
+        }
+        if legacy_unlocked
+            || !self.unlocked_techs.is_empty()
+            || (plots_cnt >= 3 && self.completed_tasks >= 3 && lifetime_coins >= 12_000.0)
+        {
+            unlocked_tabs.push("tech".to_string());
+        }
+        if legacy_unlocked
+            || self.tea.total_brewed > 0
+            || (plots_cnt >= 4 && self.fishing.total_catches >= 25 && tech_cnt >= 4)
+        {
+            unlocked_tabs.push("craft".to_string());
+        }
+        if legacy_unlocked
+            || self.foraging.total_forages > 0
+            || (pop_cap >= 3 && has_stone_hoe && tech_cnt >= 8)
+        {
+            unlocked_tabs.push("foraging".to_string());
+        }
+        if legacy_unlocked
+            || self.genetics.total_breeds > 0
+            || (plots_cnt >= 8
+                && mastery_10_crops >= 2
+                && tech_cnt >= 20
+                && lifetime_coins >= 500_000.0)
+        {
+            unlocked_tabs.push("wonder".to_string());
+        }
+        unlocked_tabs
+    }
+
+    pub fn is_era1_tab_unlocked(&self, tab: &str) -> bool {
+        self.era1_unlocked_tabs().iter().any(|t| t == tab)
+    }
+
+    pub fn era1_unlock_roadmap(&self) -> Vec<UnlockRoadmapItemDto> {
+        let lifetime_coins = self.lifetime_coins_earned.max(self.coin_f64());
+        let coins_short = BigNumber::from_f64(lifetime_coins).format_short();
+        let plots_cnt = self.plots.len();
+        let pop_cap = self.workforce.total_capacity;
+        let tech_cnt = self.unlocked_techs.len();
+        let has_stone_hoe = self.tools.tools.iter().any(|t| t.id == "hoe" && t.tier >= 1);
+        let mastery_10_crops = self
+            .crops
+            .iter()
+            .filter(|c| {
+                mastery_level(self.mastery.item_xp.get(&c.id).copied().unwrap_or(0.0)) >= 10
+            })
+            .count();
+        let unlocked = self.era1_unlocked_tabs();
+        let has = |id: &str| unlocked.iter().any(|t| t == id);
+
+        vec![
+            UnlockRoadmapItemDto {
+                tab_id: "tasks".to_string(),
+                tab_name: "任务旅人与竞猜".to_string(),
+                unlocked: has("tasks"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("农田 {plots_cnt}/2"),
+                        met: plots_cnt >= 2,
+                        source_hint: Some("在「农田与节气」开垦荒地".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("累计收获 {}/15", self.total_harvests),
+                        met: self.total_harvests >= 15,
+                        source_hint: Some("收获成熟作物即可累计".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "fishing".to_string(),
+                tab_name: "溪畔垂钓".to_string(),
+                unlocked: has("fishing"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("人口上限 {pop_cap}/2"),
+                        met: pop_cap >= 2,
+                        source_hint: Some("点击顶部人口栏扩建居所".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("累计铜钱 {coins_short}/2.5k"),
+                        met: lifetime_coins >= 2_500.0,
+                        source_hint: Some("在集市出售作物换取铜钱".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "tech".to_string(),
+                tab_name: "农学科技".to_string(),
+                unlocked: has("tech"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("农田 {plots_cnt}/3"),
+                        met: plots_cnt >= 3,
+                        source_hint: Some("在「农田与节气」开垦第 3 块地".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("完成任务 {}/3", self.completed_tasks),
+                        met: self.completed_tasks >= 3,
+                        source_hint: Some("在「任务旅人与竞猜」交付迷你任务".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("累计铜钱 {coins_short}/12k"),
+                        met: lifetime_coins >= 12_000.0,
+                        source_hint: Some("出售作物或鱼获累计铜钱".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "craft".to_string(),
+                tab_name: "工具晒茶与生态".to_string(),
+                unlocked: has("craft"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("农田 {plots_cnt}/4"),
+                        met: plots_cnt >= 4,
+                        source_hint: Some("在「农田与节气」开垦第 4 块地".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("累计垂钓 {}/25", self.fishing.total_catches),
+                        met: self.fishing.total_catches >= 25,
+                        source_hint: Some("在「溪畔垂钓」派驻人力自动垂钓".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {tech_cnt}/4"),
+                        met: tech_cnt >= 4,
+                        source_hint: Some("在「农学科技」研发任意 4 项科技".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "foraging".to_string(),
+                tab_name: "荒野采集与伴侣".to_string(),
+                unlocked: has("foraging"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("人口上限 {pop_cap}/3"),
+                        met: pop_cap >= 3,
+                        source_hint: Some("点击顶部人口栏扩建居所".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: "石制锄头".to_string(),
+                        met: has_stone_hoe,
+                        source_hint: Some("在「工具晒茶与生态」将锄头锻造至石制".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {tech_cnt}/8"),
+                        met: tech_cnt >= 8,
+                        source_hint: Some("在「农学科技」研发任意 8 项科技".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "wonder".to_string(),
+                tab_name: "育种嫁接与盆景".to_string(),
+                unlocked: has("wonder"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("农田 {plots_cnt}/8"),
+                        met: plots_cnt >= 8,
+                        source_hint: Some("在「农田与节气」开垦至 8 块地".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("Lv.10作物 {mastery_10_crops}/2"),
+                        met: mastery_10_crops >= 2,
+                        source_hint: Some("反复种植收获提升 2 种作物熟练度".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {tech_cnt}/20"),
+                        met: tech_cnt >= 20,
+                        source_hint: Some("在「农学科技」研发 20 项科技".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("累计铜钱 {coins_short}/500k"),
+                        met: lifetime_coins >= 500_000.0,
+                        source_hint: Some("多品类种植与垂钓采集累计铜钱".to_string()),
+                    },
+                ],
+            },
+        ]
     }
 
     fn reclaim_gate_for(&self, target_plot_id: u32) -> CapabilityGate {
@@ -936,7 +1388,12 @@ impl GameEngine {
         let speed_mult = self.focus_tier_multiplier()
             * if self.overdrive_secs > 0.0 { 2.0 } else { 1.0 }
             * if self.irrigation_tier == 1 { 0.85 } else { 1.0 }
-            * if manure_active { MANURE_YIELD_MULTIPLIER } else { 1.0 };
+            * if manure_active { MANURE_YIELD_MULTIPLIER } else { 1.0 }
+            * if self.era4.unlocked {
+                self.era4.steam.era1_farm_feedback_multiplier()
+            } else {
+                1.0
+            };
         let eff_weather_moisture = match (self.weather.current, self.irrigation_tier) {
             (WeatherKind::Drought, 2) => weather_moisture_delta * 0.5,
             (WeatherKind::Drought, 3) => 0.0,
@@ -1258,19 +1715,25 @@ impl GameEngine {
             };
             advance_genetics(&mut self.genetics, self.focus_energy, dt_secs * breed_coop);
         }
-        if advance_bonsai(&mut self.bonsai, dt_secs, self.focus_energy, term.season == "冬") {
+        if advance_bonsai(&mut self.bonsai, dt_secs, self.focus_energy, term.season == "冬")
+            && self.is_era1_tab_unlocked("wonder")
+        {
             self.push_event(
                 format!("案头盆景晋升至 Lv.{}!", self.bonsai.stage),
                 Some("fx_bonsai"),
             );
         }
-        let traveler_dt = if self.companions_state.is_pigeon_unlocked() {
-            dt_secs * 1.35
-        } else {
-            dt_secs
-        };
-        if let Some(tr_ev) = advance_events(&mut self.events_state, &self.travelers, traveler_dt, &mut self.rng) {
-            self.push_event(tr_ev, Some("fx_traveler"));
+        if self.is_era1_tab_unlocked("tasks") {
+            let traveler_dt = if self.companions_state.is_pigeon_unlocked() {
+                dt_secs * 1.35
+            } else {
+                dt_secs
+            };
+            if let Some(tr_ev) =
+                advance_events(&mut self.events_state, &self.travelers, traveler_dt, &mut self.rng)
+            {
+                self.push_event(tr_ev, Some("fx_traveler"));
+            }
         }
 
         if self.endgame.farm_manager_unlocked && self.endgame.farm_manager_enabled {
@@ -1310,6 +1773,23 @@ impl GameEngine {
                     let _ = self.apply_command(GameCommand::SellAll { category: None });
                 }
             }
+        }
+
+        if self.era4.unlocked {
+            if self.focus_energy >= 80.0 {
+                self.era4.add_overclock_energy((4.0 / 60.0) * dt_secs);
+            }
+            let focus_mult_e4 = if self.focus_energy >= 70.0 {
+                3.0
+            } else if self.focus_energy >= 30.0 {
+                1.5
+            } else {
+                1.0
+            };
+            let is_winter_e4 =
+                current_solar_term(self.world_time_secs, &self.solar_terms).season == "冬";
+            self.era4
+                .step_era4(dt_secs, focus_mult_e4, self.focus_energy, is_winter_e4);
         }
 
         if self.era3.unlocked {
@@ -2288,6 +2768,22 @@ impl GameEngine {
                     ok = false;
                     "该科技已解锁".to_string()
                 } else if let Some(tech) = self.techs.iter().find(|t| t.id == tech_id).cloned() {
+                    if let Some(ref pre_id) = tech.prereq_id {
+                        if !self.unlocked_techs.contains(pre_id) {
+                            let pre_name = self
+                                .techs
+                                .iter()
+                                .find(|t| &t.id == pre_id)
+                                .map(|t| t.name.as_str())
+                                .unwrap_or(pre_id.as_str());
+                            ok = false;
+                            return CommandResult {
+                                ok,
+                                message: format!("需先研发前置科技「{pre_name}」"),
+                                hud: self.hud_summary(),
+                            };
+                        }
+                    }
                     let cost = BigNumber::from_f64(tech.cost as f64);
                     let coin = self
                         .resources
@@ -2326,7 +2822,9 @@ impl GameEngine {
                     *coin = coin.add(BigNumber::from_f64(claimed.reward_coins as f64));
                     self.mastery.add_xp("tasks", claimed.reward_xp);
                     self.completed_tasks += 1;
-                    let next = roll_task(self.task_seq, &mut self.rng);
+                    let can_fish = self.is_era1_tab_unlocked("fishing");
+                    let can_tech = self.is_era1_tab_unlocked("tech");
+                    let next = roll_task_filtered(self.task_seq, can_fish, can_tech, &mut self.rng);
                     self.task_seq += 1;
                     self.active_tasks.push(next);
                     let msg = format!(
@@ -2355,8 +2853,10 @@ impl GameEngine {
                         idx += 1;
                     }
                 }
+                let can_fish = self.is_era1_tab_unlocked("fishing");
+                let can_tech = self.is_era1_tab_unlocked("tech");
                 while self.active_tasks.len() < 3 {
-                    let next = roll_task(self.task_seq, &mut self.rng);
+                    let next = roll_task_filtered(self.task_seq, can_fish, can_tech, &mut self.rng);
                     self.task_seq += 1;
                     self.active_tasks.push(next);
                 }
@@ -3458,6 +3958,15 @@ impl GameEngine {
                         self.endgame.era2_ready = true;
                         let msg = "🎉 举办【十里丰收祭】成功! 解锁「农田管家」全托管与时代 2 跃迁资格 (+30% 永久产率)";
                         self.push_event(msg.to_string(), Some("fx_festival"));
+                        push_chronicle(
+                            &mut self.chronicles,
+                            ChronicleEntry {
+                                ts_ms: self.last_tick_ms,
+                                era: 1,
+                                tag: "endgame".to_string(),
+                                text: "时代 1·荒野农耕：圆满举办【十里丰收祭】，农田管家正式接管旧产线。".to_string(),
+                            },
+                        );
                         msg.to_string()
                     }
                 }
@@ -3715,6 +4224,21 @@ impl GameEngine {
                         converted
                     );
                     self.push_event(msg.clone(), Some("fx_unlock"));
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: 2,
+                            tag: "era_start".to_string(),
+                            text: "时代 2·自给家园：迈入庄园时代，开启畜牧、加工坊与地下陈酿酒窖。".to_string(),
+                        },
+                    );
+                    advance_lineages_for_era(
+                        &mut self.companion_lineages,
+                        2,
+                        self.last_tick_ms,
+                        &mut self.chronicles,
+                    );
                     msg
                 }
             }
@@ -4430,11 +4954,23 @@ impl GameEngine {
                 }
             }
             GameCommand::UncorkCellarSlot { slot_id } => {
+                let prev_leg = self.era2.cellar.legendary_uncorked;
                 match uncork_cellar_slot(&mut self.era2.cellar, slot_id, &mut self.rng) {
                     Ok((sv, rep, msg, _)) => {
                         self.era2.add_silver(sv);
                         self.era2.reputation += rep;
                         self.push_event(msg.clone(), Some("fx_era2"));
+                        if prev_leg == 0 && self.era2.cellar.legendary_uncorked >= 1 {
+                            push_chronicle(
+                                &mut self.chronicles,
+                                ChronicleEntry {
+                                    ts_ms: self.last_tick_ms,
+                                    era: 2,
+                                    tag: "cellar".to_string(),
+                                    text: format!("时代 2·自给家园：地下酒窖首次出窖 7 阶传世孤品（{msg}）。"),
+                                },
+                            );
+                        }
                         msg
                     }
                     Err(err) => {
@@ -5392,13 +5928,24 @@ impl GameEngine {
                 }
             }
             GameCommand::UnlockEra2Tech { tech_id } => {
+                let all_techs = default_era2_techs();
                 if self.era2.progression.unlocked_techs.contains(&tech_id) {
                     ok = false;
                     "该工艺科技已研发".to_string()
-                } else if let Some(t) = default_era2_techs().into_iter().find(|t| t.id == tech_id)
-                {
+                } else if let Some(idx) = all_techs.iter().position(|t| t.id == tech_id) {
+                    let t = &all_techs[idx];
+                    if let Some(prev) = all_techs[..idx].iter().rfind(|p| p.branch == t.branch) {
+                        if !self.era2.progression.unlocked_techs.contains(&prev.id) {
+                            ok = false;
+                            return CommandResult {
+                                ok,
+                                message: format!("需先研发前置科技「{}」", prev.name),
+                                hud: self.hud_summary(),
+                            };
+                        }
+                    }
                     if self.era2.spend_silver(t.silver_cost as f64) {
-                        self.era2.progression.unlocked_techs.push(t.id);
+                        self.era2.progression.unlocked_techs.push(t.id.clone());
                         self.era2.reputation += 15;
                         let msg = format!("研发工艺科技【{}】（全庄园效率 +{}%）", t.name, t.speed_bonus_pct);
                         self.push_event(msg.clone(), Some("fx_tech"));
@@ -5534,6 +6081,15 @@ impl GameEngine {
                     self.era2.progression.era3_ready = true;
                     let msg = "🎉 通关时代 2 终局大考【金秋庄园博览会】！获颁「大领主」头衔与【百年橡木酒桶】，时代 3【繁荣村庄】已就绪！".to_string();
                     self.push_event(msg.clone(), Some("fx_unlock"));
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: 2,
+                            tag: "endgame".to_string(),
+                            text: "时代 2·自给家园：通关【金秋庄园博览会】，获颁大领主头衔与百年橡木酒桶。".to_string(),
+                        },
+                    );
                     msg
                 } else {
                     ok = false;
@@ -5687,6 +6243,21 @@ impl GameEngine {
                         converted
                     );
                     self.push_event(msg.clone(), Some("fx_unlock"));
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: 3,
+                            tag: "era_start".to_string(),
+                            text: "时代 3·繁荣村庄：30 名定居村民集结完毕，水力电网与内河航运启航。".to_string(),
+                        },
+                    );
+                    advance_lineages_for_era(
+                        &mut self.companion_lineages,
+                        3,
+                        self.last_tick_ms,
+                        &mut self.chronicles,
+                    );
                     msg
                 }
             }
@@ -6420,6 +6991,1027 @@ impl GameEngine {
                         Ok(_) => {
                             let msg = "石砌市政厅落成！获颁【建镇特许】与传家圣物【村落浑天仪】，时代 4 大门正式点亮！".to_string();
                             self.push_event(msg.clone(), Some("fx_unlock"));
+                            push_chronicle(
+                                &mut self.chronicles,
+                                ChronicleEntry {
+                                    ts_ms: self.last_tick_ms,
+                                    era: 3,
+                                    tag: "endgame".to_string(),
+                                    text: "时代 3·繁荣村庄：石砌市政厅落成，获颁【建镇特许】与【村落浑天仪】。".to_string(),
+                                },
+                            );
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::DismissOfflineDigest => {
+                if let Some(rep) = &mut self.last_offline_report {
+                    rep.show_digest = false;
+                }
+                "已收下离线收成日报".to_string()
+            }
+            GameCommand::SealHeirloom { slot_id, custom_name } => {
+                match self.seal_heirloom(&slot_id, &custom_name) {
+                    Ok(msg) => msg,
+                    Err(err) => {
+                        ok = false;
+                        err
+                    }
+                }
+            }
+            GameCommand::RenameCompanionLineage { companion_id, family_name } => {
+                let trimmed = family_name.trim();
+                if trimmed.is_empty() || trimmed.chars().count() > 16 {
+                    ok = false;
+                    "世家姓氏需为 1–16 个字符".to_string()
+                } else if let Some(l) = self.companion_lineages.iter_mut().find(|l| l.companion_id == companion_id) {
+                    let old_name = l.family_name.clone();
+                    l.family_name = trimmed.to_string();
+                    let msg = format!("伴侣世家「{old_name}」已更名为「{trimmed}」");
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: if self.era3.unlocked { 3 } else if self.era2.unlocked { 2 } else { 1 },
+                            tag: "lineage".to_string(),
+                            text: format!("伴侣世家铭牌更新：{old_name} → {trimmed}。"),
+                        },
+                    );
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    msg
+                } else {
+                    ok = false;
+                    format!("未找到伴侣世家：{companion_id}")
+                }
+            }
+            GameCommand::EnterEra4 => {
+                if self.era4.unlocked {
+                    ok = false;
+                    "已进入时代 4：商业城镇".to_string()
+                } else if !self.era3.unlock_metrics.town_charter_completed {
+                    ok = false;
+                    "需先完成时代 3【石砌市政厅与建镇特许】才可迈入时代 4".to_string()
+                } else {
+                    let town_coins = self.era3.town_coins.to_f64_clamped();
+                    let converted = (town_coins / 1000.0)
+                        .min(ERA4_STARTING_GUILD_GOLD_CAP)
+                        .max(200.0);
+                    self.era4.unlocked = true;
+                    // 启动商埠金币绝不计入 era4_total_guild_gold_earned 解锁门槛
+                    self.era4.add_starting_guild_gold(converted);
+                    self.era4.trade.ensure_starter_cities();
+                    self.era4.guilds.ensure_initialized();
+                    self.era4.military_council.ensure_initialized();
+                    self.era4.sync_grid_metrics();
+                    self.era4.sync_m2_metrics();
+                    self.era4.sync_m4_metrics();
+                    self.era4.sync_m5_metrics();
+                    let msg = format!(
+                        "正式迈入时代 4【商业城镇】！按 1000:1 兑换启动商埠金币 {:.0}，初始 500 名城镇市民与 8×8 城区网格就位！",
+                        converted
+                    );
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: 4,
+                            tag: "era_start".to_string(),
+                            text: "时代 4·商业城镇：8×8 城区网格启用，500 名市民集结，蒸汽与商埠时代揭幕。".to_string(),
+                        },
+                    );
+                    advance_lineages_for_era(
+                        &mut self.companion_lineages,
+                        4,
+                        self.last_tick_ms,
+                        &mut self.chronicles,
+                    );
+                    msg
+                }
+            }
+            GameCommand::AllocateEra4Workforce { node_id, delta } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.allocate_citizen(&node_id, delta) {
+                        Ok(cnt) => format!("时代 4 工种「{node_id}」当前分配 {cnt} 名市民"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::FillEra4Workforce { node_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.fill_citizen(&node_id) {
+                        Ok(cnt) => format!("时代 4 工种「{node_id}」已满编至 {cnt} 名市民"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ReclaimEra4IdleWorkforce => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let cleared = self.era4.reclaim_idle_citizens();
+                    format!("已回收时代 4 全部 {cleared} 名市民至空闲人力池")
+                }
+            }
+            GameCommand::ApplyEra4WorkforcePreset { preset_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.apply_citizen_preset(&preset_id) {
+                        Ok(name) => format!("已切换时代 4 市民排班预设：{name}"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::PlaceEra4Building { x, y, building_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.place_building(x, y, &building_id) {
+                        Ok(name) => format!("已在城区 ({x}, {y}) 建成「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra4Building { x, y } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.upgrade_building(x, y) {
+                        Ok((name, lv)) => format!("城区 ({x}, {y})「{name}」已升至 Lv.{lv}"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::DemolishEra4Building { x, y } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.demolish_building(x, y) {
+                        Ok((name, refund)) => format!("已拆除城区 ({x}, {y})「{name}」，返还金币 {refund:.0}"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ExpandEra4Grid => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.expand_grid() {
+                        Ok(sz) => {
+                            let msg = format!("城区网格成功扩建至 {sz}×{sz}！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SaveEra4GridPreset { slot, name } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.save_grid_preset(slot, name) {
+                        Ok(saved) => format!("已保存城区布局预设「{saved}」至槽位 {}", slot + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ApplyEra4GridPreset { slot } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.apply_grid_preset(slot) {
+                        Ok((name, cnt)) => format!("已应用城区布局预设「{name}」，恢复 {cnt} 座建筑"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra4SteamFactory { factory_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.build_steam_factory(&factory_id) {
+                        Ok(name) => format!("已建成蒸汽工厂「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra4SteamFactoryQueues { factory_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.upgrade_steam_factory_queues(&factory_id) {
+                        Ok((name, q)) => format!("蒸汽工厂「{name}」已扩建至 {q} 条并行队列"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra4SteamSafety { kind } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.build_steam_safety(&kind) {
+                        Ok(name) => format!("已建成锅炉安全设施【{name}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4BoilerTier { tier_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.set_boiler_tier(&tier_id) {
+                        Ok(name) => format!("锅炉压力已切换至「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CollectEra4SteamOutputs => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let qty = self.era4.collect_steam_outputs();
+                    format!("已收取蒸汽工厂成品 {qty} 件至商埠总仓")
+                }
+            }
+            GameCommand::UnlockEra4CityState { city_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.unlock_city_state(&city_id) {
+                        Ok(name) => format!("已开通城邦「{name}」商路"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuyEra4Caravan { caravan_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.buy_caravan(&caravan_id) {
+                        Ok(name) => format!("已购置商队「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::AssignEra4CaravanRoute {
+                caravan_id,
+                origin_city_id,
+                target_city_id,
+                insured,
+            } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.assign_caravan_route(
+                        &caravan_id,
+                        &origin_city_id,
+                        &target_city_id,
+                        insured,
+                    ) {
+                        Ok(name) => format!("商队「{name}」已发车执行套利航线"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra4CityTech { tech_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.unlock_city_tech(&tech_id) {
+                        Ok(name) => format!("已解锁城邦独门科技「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4WarehouseAutoLock { enabled } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    self.era4.set_warehouse_auto_lock(enabled);
+                    if enabled {
+                        "已开启商埠总仓订单原料自动锁留".to_string()
+                    } else {
+                        "已关闭商埠总仓订单原料自动锁留".to_string()
+                    }
+                }
+            }
+            GameCommand::SellAllEra4Overflow => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let (qty, gold) = self.era4.sell_all_warehouse_overflow();
+                    let msg = format!("商埠总仓一键售出 {qty} 件非滞销溢出品，结算 +{gold:.0} 金币");
+                    if qty > 0 {
+                        self.push_event(msg.clone(), Some("fx_sell"));
+                    }
+                    msg
+                }
+            }
+            GameCommand::CollectEra4CaravanProfits => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let gold = self.era4.collect_caravan_profits();
+                    format!("已结算城邦商队套利利润 +{gold:.0} 金币")
+                }
+            }
+            GameCommand::Era4BankDepositDemand { amount } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.bank_deposit_demand(amount) {
+                        Ok(()) => format!("已存入商会银行活期金库 {amount:.0} 金币"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4BankWithdrawDemand { amount } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.bank_withdraw_demand(amount) {
+                        Ok((p, i)) => format!("已支取活期本金 {p:.0} 与复利利息 {i:.0} 金币"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4BankOpenTermDeposit { tier_id, amount } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.bank_open_term_deposit(&tier_id, amount) {
+                        Ok(id) => format!("已开立 #{id} 定期复利存单，本金 {amount:.0} 金币"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4BankClaimMatured => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let (p, i, settled) = self.era4.bank_claim_matured_and_dividends();
+                    format!("已结算 {settled} 笔到期定存：返还本金 {p:.0}，实得利息分红 +{i:.0} 金币")
+                }
+            }
+            GameCommand::Era4BankBuyCityBond { city_id, units } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.bank_buy_city_bond(&city_id, units) {
+                        Ok((name, cost)) => format!("已认购 {units} 份「{name}」基建债券（{cost:.0} 金币）"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4BankTakeLoan => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.bank_take_leverage_loan() {
+                        Ok(p) => format!("已借入 3 倍信用低息杠杆贷款 {p:.0} 金币"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4BankRepayLoan => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.bank_repay_loan() {
+                        Ok((paid, cleared)) => {
+                            if cleared {
+                                format!("已偿还 {paid:.0} 金币，信用贷款全部结清")
+                            } else {
+                                format!("已部分偿还贷款 {paid:.0} 金币")
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4FocusSteamOverclock => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.focus_steam_overclock() {
+                        Ok(()) => "消耗 35 超频商机，开启 15 分钟全城蒸汽安全超频（2.0x 免过压）！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4FocusCaravanWarp => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.focus_caravan_warp() {
+                        Ok((cnt, gained)) => format!("消耗 30 超频商机，{cnt} 支商队瞬移套利结算 +{gained:.0} 金币！"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4FocusBankTimeWarp => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.focus_bank_time_warp(self.focus_energy) {
+                        Ok(()) => "消耗 35 超频商机，商会银行复利与城邦债券推进 4 小时！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ExecuteEra4Reincarnation { terrain_id } => {
+                match self.execute_era4_reincarnation(&terrain_id) {
+                    Ok(msg) => msg,
+                    Err(err) => {
+                        ok = false;
+                        err
+                    }
+                }
+            }
+            GameCommand::UnlockEra4BlueprintNode { node_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.unlock_blueprint_node(&node_id) {
+                        Ok(name) => format!("已点亮薪火传承蓝图节点「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra4ScriptingMaster { enabled } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    self.era4.scripting.master_enabled = enabled;
+                    if enabled {
+                        "已开启 IF-THEN 极客脚本总开关".to_string()
+                    } else {
+                        "已暂停 IF-THEN 极客脚本总开关".to_string()
+                    }
+                }
+            }
+            GameCommand::ExpandEra4ScriptSlot => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.expand_script_slot() {
+                        Ok(max_s) => format!("极客脚本并发槽位已扩至 {max_s} 槽"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4ScriptRule {
+                slot_idx,
+                name,
+                enabled,
+                cond_a_id,
+                cond_a_threshold,
+                logic_op,
+                cond_b_id,
+                cond_b_threshold,
+                action_id,
+            } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let parsed_op = match logic_op.as_deref() {
+                        Some("AND") | Some("and") | Some("And") => Some(LogicOp::And),
+                        Some("OR") | Some("or") | Some("Or") => Some(LogicOp::Or),
+                        _ => None,
+                    };
+                    match self.era4.scripting.set_rule(
+                        slot_idx,
+                        name,
+                        enabled,
+                        cond_a_id,
+                        cond_a_threshold,
+                        parsed_op,
+                        cond_b_id,
+                        cond_b_threshold,
+                        action_id,
+                    ) {
+                        Ok(rule_name) => format!("已保存极客脚本槽位 {}「{rule_name}」", slot_idx + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ImportEra4ScriptCode { code } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.scripting.import_text_code(&code) {
+                        Ok(cnt) => format!("成功导入 {cnt} 条极客自动化脚本规则"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::FulfillEra4GuildOrder { order_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.fulfill_guild_order(&order_id) {
+                        Ok((gold, rep, lv)) => {
+                            format!("已交付行会委托，获得 +{gold:.0} 金币、+{rep} 声望（当前 {lv} 级）")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::RefreshEra4GuildOrders => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    self.era4.guilds.refresh_orders();
+                    "已刷新六大行业行会滚动委托".to_string()
+                }
+            }
+            GameCommand::UnlockEra4MasterRecipe { recipe_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.unlock_master_recipe(&recipe_id) {
+                        Ok(name) => format!("已兑换跨时代大师秘方「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CraftEra4MasterRecipe { recipe_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let has_vintage = self.era2.cellar.total_uncorked > 0;
+                    match self.era4.craft_master_recipe(&recipe_id, has_vintage) {
+                        Ok((name, val)) => format!("已制成大师秘方「{name}」（估值 {val:.0} 金币）"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::HireEra4Notable { notable_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.hire_notable(&notable_id) {
+                        Ok(name) => format!("已礼聘历史名士「{name}」入驻（不占市民人口）"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StationEra4Notable { notable_id, stationed } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.station_notable(&notable_id, stationed) {
+                        Ok(name) => {
+                            if stationed {
+                                format!("名士「{name}」已上岗驻扎")
+                            } else {
+                                format!("名士「{name}」已暂时离岗休整")
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::EquipEra4NotableItem {
+                notable_id,
+                slot,
+                item_name,
+            } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.equip_notable_item(&notable_id, slot, item_name) {
+                        Ok(name) => format!("已为名士「{name}」配置专属装备"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::PublishEra4Edition { pub_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.publish_edition(&pub_id) {
+                        Ok(name) => format!("已出版主题报刊典籍《{name}》！"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4PublicOpinion { opinion_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.set_public_opinion(&opinion_id) {
+                        Ok(name) => format!("城镇日报头版舆论已切换为【{name}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4LuxuryQueue { queue_idx, recipe_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.set_luxury_queue(queue_idx, &recipe_id) {
+                        Ok(name) => format!("精密奢品 #{} 队列已切换配方「{name}」", queue_idx + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CollectEra4LuxuryOutputs => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let qty = self.era4.collect_luxury_outputs();
+                    format!("已收取精密奢品成品 {qty} 件至商埠总仓")
+                }
+            }
+            GameCommand::SupplyEra4Tier4Luxury => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.supply_tier4_luxury() {
+                        Ok(_) => "已向高端市民投放 4 级奢侈品，全城士气上限突破！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4FocusNotableEpiphany { notable_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.focus_notable_epiphany(&notable_id) {
+                        Ok((name, lv)) => {
+                            format!("消耗 25 超频商机，名士「{name}」顿悟升至 Lv.{lv} 并刷新行会委托！")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::RecruitEra4ArmyUnit { unit_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.recruit_army_unit(&unit_id) {
+                        Ok(name) => format!("已招募正规军团兵种「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4FormationSlot { slot, unit_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.set_formation_slot(slot, unit_id) {
+                        Ok(()) => format!("已更新九宫格阵型第 {} 号位", slot + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra4AutoExpedition { enabled } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    self.era4.toggle_auto_expedition(enabled);
+                    if enabled {
+                        "已开启外围 60 关离线自动远征".to_string()
+                    } else {
+                        "已暂停外围远征推进".to_string()
+                    }
+                }
+            }
+            GameCommand::SetEra4ExpeditionStage { stage } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    self.era4.set_expedition_stage(stage);
+                    format!("外围远征目标关卡已设为第 {} 关", stage.clamp(1, 60))
+                }
+            }
+            GameCommand::ClaimEra4BattleLoot => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    let gold = self.era4.claim_battle_loot();
+                    format!("已领取外围远征战利品 +{gold:.0} 金币")
+                }
+            }
+            GameCommand::BuildEra4CivicFacility { facility_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.build_civic_facility(&facility_id) {
+                        Ok(name) => format!("已建成市政公共设施「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra4CouncilLaw { slot, law_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.set_council_law(slot, law_id) {
+                        Ok(name) => format!("城镇议会第 {} 槽位法案更新：{name}", slot + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era4FocusExpeditionVolley => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.focus_expedition_volley() {
+                        Ok(()) => "消耗 25 超频商机，开启 20 分钟正规军团火力齐射（攻防 +50%）！".to_string(),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra4Tech { tech_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.unlock_tech(&tech_id, &mut self.era3.science_points) {
+                        Ok(name) => format!("已研发城镇科技「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ClaimEra4Milestone { milestone_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.claim_milestone(&milestone_id) {
+                        Ok((name, gold)) => format!("已领取时代 4 里程碑「{name}」奖励 +{gold:.0} 金币"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UseEra4Clue { clue_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.use_clue(&clue_id) {
+                        Ok((Some(name), _, _)) => format!("研读线索道具，揭示了时代 4 未知图鉴「{name}」！"),
+                        Ok((None, gold, cul)) => {
+                            format!("时代 4 图鉴已全部揭示，线索溢出转化为 +{gold:.0} 金币、+{cul:.0} 文化")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra4Trial { trial_id } => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.complete_trial(&trial_id) {
+                        Ok(title) => {
+                            let msg = format!("通关时代 4 专属试炼！获颁永久光环【{title}】");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra4FoundingExpo => {
+                if !self.era4.unlocked {
+                    ok = false;
+                    "尚未解锁时代 4".to_string()
+                } else {
+                    match self.era4.complete_founding_expo() {
+                        Ok(()) => {
+                            let msg = "万商云集博览会圆满落成！立国玉玺铸就，时代 5【铁血邦国】大门正式敞开！".to_string();
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            push_chronicle(
+                                &mut self.chronicles,
+                                ChronicleEntry {
+                                    ts_ms: self.last_tick_ms,
+                                    era: 4,
+                                    tag: "endgame".to_string(),
+                                    text: "时代 4·商业城镇：万商云集博览会与立国玉玺落成，获颁【实业兴邦 +150%】光环。".to_string(),
+                                },
+                            );
                             msg
                         }
                         Err(err) => {
@@ -6585,6 +8177,42 @@ impl GameEngine {
                 "{}/s",
                 BigNumber::from_f64(self.era3.estimated_town_coins_per_sec()).format_short()
             ),
+            offline_digest_pending_label: self.last_offline_report.as_ref().and_then(|r| {
+                if !r.show_digest {
+                    return None;
+                }
+                let mins = (r.elapsed_secs / 60.0).floor() as u64;
+                if mins >= 60 {
+                    Some(format!("离线 {}h 日报待看", mins / 60))
+                } else {
+                    Some(format!("离线 {mins}m 日报待看"))
+                }
+            }),
+            ready_heirloom_count: self.ready_heirloom_slots().len(),
+            era4_unlocked: self.era4.unlocked,
+            guild_gold_display: self.era4.guild_gold.format_short(),
+            era4_culture_display: BigNumber::from_f64(self.era4.culture_points).format_short(),
+            era4_workforce_allocated: self.era4.workforce.allocated_total(),
+            era4_workforce_capacity: self.era4.workforce.total_capacity,
+            era4_workforce_idle: self.era4.workforce.idle_count(),
+            overclock_energy: self.era4.overclock_energy.floor() as u32,
+            overclock_energy_max: MAX_OVERCLOCK_ENERGY as u32,
+            era4_morale_pct: {
+                let eval = self.era4.grid.evaluate();
+                let civic_met = eval.net_pollution <= 0
+                    && self.era4.unlock_metrics.has_waterworks
+                    && self.era4.unlock_metrics.has_police_station;
+                self.era4
+                    .print_luxury
+                    .effective_morale_pct(eval.morale_penalty_pct, civic_met)
+                    .round() as u32
+            },
+            era4_expedition_stage: self.era4.military_council.max_stage_cleared,
+            era4_rate_display: format!(
+                "{}/s",
+                BigNumber::from_f64(self.era4.estimated_guild_gold_per_sec()).format_short()
+            ),
+            era4_preview_legacy_points: self.era4.preview_legacy_points().floor() as u32,
         }
     }
 
@@ -6695,26 +8323,29 @@ impl GameEngine {
             });
         }
 
-        if let Some(tr) = &self.events_state.pending_traveler {
-            quick_actions.push(QuickActionItemDto {
-                id: "resolve_traveler".to_string(),
-                label: "接待旅人".to_string(),
-                badge: Some(tr.name.clone()),
-                enabled: true,
-                priority: Some("primary".to_string()),
-                sub_label: Some(tr.name.clone()),
-            });
-        }
+        let tasks_tab_unlocked = self.is_era1_tab_unlocked("tasks");
+        if tasks_tab_unlocked {
+            if let Some(tr) = &self.events_state.pending_traveler {
+                quick_actions.push(QuickActionItemDto {
+                    id: "resolve_traveler".to_string(),
+                    label: "接待旅人".to_string(),
+                    badge: Some(tr.name.clone()),
+                    enabled: true,
+                    priority: Some("primary".to_string()),
+                    sub_label: Some(tr.name.clone()),
+                });
+            }
 
-        if self.total_harvests >= 2 && self.events_state.guess.guessed_weather.is_none() {
-            quick_actions.push(QuickActionItemDto {
-                id: "weather_guess".to_string(),
-                label: "气象竞猜".to_string(),
-                badge: Some(self.events_state.guess.hint_weather.name().to_string()),
-                enabled: true,
-                priority: Some("normal".to_string()),
-                sub_label: Some(self.events_state.guess.hint_weather.name().to_string()),
-            });
+            if self.total_harvests >= 2 && self.events_state.guess.guessed_weather.is_none() {
+                quick_actions.push(QuickActionItemDto {
+                    id: "weather_guess".to_string(),
+                    label: "气象竞猜".to_string(),
+                    badge: Some(self.events_state.guess.hint_weather.name().to_string()),
+                    enabled: true,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some(self.events_state.guess.hint_weather.name().to_string()),
+                });
+            }
         }
 
         let e2_comp_cnt = self.era2_compendium_counts().0;
@@ -6886,104 +8517,22 @@ impl GameEngine {
             }
         }
 
-        let lifetime_coins = self.lifetime_coins_earned.max(self.coin_f64());
-        let plots_cnt = self.plots.len();
-        let pop_cap = self.workforce.total_capacity;
-        let tech_cnt = self.unlocked_techs.len();
-        let has_stone_hoe = self.tools.tools.iter().any(|t| t.id == "hoe" && t.tier >= 1);
-        let bronze_plus_tools = self.tools.tools.iter().filter(|t| t.tier >= 2).count();
-        let comp_total = self.compendium_discovered_total();
-        let mastery_10_crops = self
-            .crops
+        let unlocked_tabs = self.era1_unlocked_tabs();
+        let era1_unlock_roadmap = self.era1_unlock_roadmap();
+        let tab_unlock_hint = era1_unlock_roadmap
             .iter()
-            .filter(|c| {
-                mastery_level(self.mastery.item_xp.get(&c.id).copied().unwrap_or(0.0)) >= 10
-            })
-            .count();
-        let legacy_unlocked = self.era2.unlocked || self.endgame.festival_completed;
-
-        let mut unlocked_tabs = vec!["farming".to_string(), "inventory".to_string()];
-        if legacy_unlocked || (plots_cnt >= 2 && self.total_harvests >= 20) {
-            unlocked_tabs.push("tasks".to_string());
-        }
-        if legacy_unlocked
-            || self.fishing.total_catches > 0
-            || (pop_cap >= 2 && lifetime_coins >= 500.0)
-        {
-            unlocked_tabs.push("fishing".to_string());
-        }
-        if legacy_unlocked
-            || !self.unlocked_techs.is_empty()
-            || (plots_cnt >= 3 && self.completed_tasks >= 3 && lifetime_coins >= 1500.0)
-        {
-            unlocked_tabs.push("tech".to_string());
-        }
-        if legacy_unlocked
-            || self.foraging.total_forages > 0
-            || (pop_cap >= 3 && has_stone_hoe && tech_cnt >= 4)
-        {
-            unlocked_tabs.push("foraging".to_string());
-        }
-        if legacy_unlocked
-            || self.tea.total_brewed > 0
-            || (plots_cnt >= 5
-                && self.fishing.total_catches >= 40
-                && self.foraging.total_forages >= 30
-                && tech_cnt >= 10)
-        {
-            unlocked_tabs.push("craft".to_string());
-        }
-        if legacy_unlocked || (comp_total >= 25 && bronze_plus_tools >= 2 && tech_cnt >= 16) {
-            unlocked_tabs.push("compendium".to_string());
-        }
-        if legacy_unlocked
-            || self.genetics.total_breeds > 0
-            || (plots_cnt >= 8
-                && mastery_10_crops >= 2
-                && tech_cnt >= 24
-                && lifetime_coins >= 150_000.0)
-        {
-            unlocked_tabs.push("wonder".to_string());
-        }
-
-        let tab_unlock_hint = if !unlocked_tabs.iter().any(|t| t == "tasks") {
-            Some(format!(
-                "需农田 {plots_cnt}/2 · 累计收获 {}/20 解锁「任务旅人与竞猜」",
-                self.total_harvests
-            ))
-        } else if !unlocked_tabs.iter().any(|t| t == "fishing") {
-            Some(format!(
-                "需人口上限 {pop_cap}/2 · 累计铜钱 {}/500 解锁「溪畔垂钓」",
-                BigNumber::from_f64(lifetime_coins).format_short()
-            ))
-        } else if !unlocked_tabs.iter().any(|t| t == "tech") {
-            Some(format!(
-                "需农田 {plots_cnt}/3 · 完成任务 {}/3 · 累计铜钱 {}/1.5k 解锁「农学科技」",
-                self.completed_tasks,
-                BigNumber::from_f64(lifetime_coins).format_short()
-            ))
-        } else if !unlocked_tabs.iter().any(|t| t == "foraging") {
-            Some(format!(
-                "需人口上限 {pop_cap}/3 · 石制锄头 {} · 科技 {tech_cnt}/4 解锁「荒野采集与伴侣」",
-                if has_stone_hoe { "✓" } else { "✗" }
-            ))
-        } else if !unlocked_tabs.iter().any(|t| t == "craft") {
-            Some(format!(
-                "需农田 {plots_cnt}/5 · 垂钓 {}/40 · 采集 {}/30 · 科技 {tech_cnt}/10 解锁「工具晒茶与生态」",
-                self.fishing.total_catches, self.foraging.total_forages
-            ))
-        } else if !unlocked_tabs.iter().any(|t| t == "compendium") {
-            Some(format!(
-                "需图鉴 {comp_total}/25 · 铜制及以上农具 {bronze_plus_tools}/2 · 科技 {tech_cnt}/16 解锁「线索图鉴与丰收祭」"
-            ))
-        } else if !unlocked_tabs.iter().any(|t| t == "wonder") {
-            Some(format!(
-                "需农田 {plots_cnt}/8 · Lv.10作物 {mastery_10_crops}/2 · 科技 {tech_cnt}/24 · 铜钱 {}/150k 解锁「育种嫁接与盆景」",
-                BigNumber::from_f64(lifetime_coins).format_short()
-            ))
-        } else {
-            None
-        };
+            .find(|item| !item.unlocked)
+            .map(|item| {
+                let conds: Vec<String> = item
+                    .conditions
+                    .iter()
+                    .map(|c| {
+                        let mark = if c.met { "✓" } else { "✗" };
+                        format!("{} {}", c.label, mark)
+                    })
+                    .collect();
+                format!("需{} 解锁「{}」", conds.join(" · "), item.tab_name)
+            });
         let next_unlock_hint = tab_unlock_hint.or(next_unlock_hint);
 
         let has_supply = self.has_morale_supply();
@@ -7000,10 +8549,16 @@ impl GameEngine {
             workforce: self.workforce.to_overview(has_supply),
             tool_enchant_secs: self.tool_enchant_secs.ceil() as u32,
             breeding_catalyst_active: self.breeding_catalyst_active,
+            era1_unlock_roadmap,
             era2_unlocked_tabs: e2_tabs,
             era2_next_unlock_hint: e2_next_hint,
+            era2_unlock_roadmap: self.era2.unlock_roadmap(),
             era3_unlocked_tabs: e3_tabs,
             era3_next_unlock_hint: e3_next_hint,
+            era3_unlock_roadmap: self.era3.unlock_roadmap(),
+            era4_unlocked_tabs: self.era4.unlocked_tabs(),
+            era4_next_unlock_hint: self.era4.next_unlock_hint(),
+            era4_unlock_roadmap: self.era4.unlock_roadmap(),
         }
     }
 
@@ -7522,6 +9077,10 @@ impl GameEngine {
                 cost: t.cost,
                 desc: t.desc.clone(),
                 unlocked: self.unlocked_techs.contains(&t.id),
+                prereq_id: t.prereq_id.clone(),
+                prereq_name: t.prereq_id.as_ref().and_then(|pid| {
+                    self.techs.iter().find(|p| &p.id == pid).map(|p| p.name.clone())
+                }),
             })
             .collect();
 
@@ -7615,13 +9174,20 @@ impl GameEngine {
             })
             .collect();
         let claimable_count = tasks.iter().filter(|t| t.claimable).count();
+        let mut seen_unclaimed_metrics: Vec<MilestoneMetric> = Vec::new();
         let milestones: Vec<MilestoneViewDto> = self
             .milestones
             .iter()
-            .map(|m| {
+            .filter_map(|m| {
                 let prog = self.milestone_progress(m.metric);
                 let claimed = self.claimed_milestones.contains(&m.id);
-                MilestoneViewDto {
+                if !claimed {
+                    if seen_unclaimed_metrics.contains(&m.metric) {
+                        return None;
+                    }
+                    seen_unclaimed_metrics.push(m.metric);
+                }
+                Some(MilestoneViewDto {
                     id: m.id.clone(),
                     title: m.title.clone(),
                     progress: prog.min(m.target),
@@ -7629,7 +9195,7 @@ impl GameEngine {
                     reward_coins: m.reward_coins,
                     claimable: !claimed && prog >= m.target,
                     claimed,
-                }
+                })
             })
             .collect();
         let claimable_milestones = milestones.iter().filter(|m| m.claimable).count();
@@ -7643,6 +9209,7 @@ impl GameEngine {
             milestones,
             claimable_milestones,
             claimed_milestones_count: self.claimed_milestones.len(),
+            total_milestones_count: self.milestones.len(),
         }
     }
 
@@ -7650,6 +9217,13 @@ impl GameEngine {
         let techs = self
             .techs
             .iter()
+            .filter(|t| {
+                self.unlocked_techs.contains(&t.id)
+                    || t.prereq_id
+                        .as_ref()
+                        .map(|pid| self.unlocked_techs.contains(pid))
+                        .unwrap_or(true)
+            })
             .map(|t| TechViewDto {
                 id: t.id.clone(),
                 name: t.name.clone(),
@@ -7657,6 +9231,10 @@ impl GameEngine {
                 cost: t.cost,
                 desc: t.desc.clone(),
                 unlocked: self.unlocked_techs.contains(&t.id),
+                prereq_id: t.prereq_id.clone(),
+                prereq_name: t.prereq_id.as_ref().and_then(|pid| {
+                    self.techs.iter().find(|p| &p.id == pid).map(|p| p.name.clone())
+                }),
             })
             .collect();
         let inspirations = self
@@ -7864,6 +9442,181 @@ impl GameEngine {
                 .era2
                 .unlocked_tabs_with_compendium(self.era2_compendium_counts().0),
         }
+    }
+
+    pub fn era4_overview_panel(&self) -> Era4OverviewPanelDto {
+        self.era4.overview_panel_dto()
+    }
+
+    pub fn era4_grid_panel(&self) -> CityGridPanelDto {
+        self.era4.grid.panel_dto(
+            self.era4.workforce.total_capacity,
+            self.era4.unlock_metrics.guilds_lv6_count,
+        )
+    }
+
+    pub fn era4_steam_panel(&self) -> Era4SteamPanelDto {
+        self.era4.steam.panel_dto()
+    }
+
+    pub fn era4_trade_panel(&self) -> Era4TradePanelDto {
+        self.era4.trade.panel_dto(&self.era4.goods)
+    }
+
+    pub fn era4_bank_panel(&self) -> Era4BankPanelDto {
+        let hourly = (self.era4.estimated_guild_gold_per_sec() * 3600.0).max(10_000.0);
+        let unlocked_48h = self.era4.secondary_gates().bank_48h_leverage_ready;
+        self.era4.bank.panel_dto(hourly, unlocked_48h)
+    }
+
+    pub fn era4_prestige_panel(&self) -> Era4PrestigePanelDto {
+        let preview = self.era4.preview_legacy_points();
+        self.era4
+            .prestige
+            .panel_dto(self.era4.legacy_points, preview)
+    }
+
+    pub fn era4_scripting_panel(&self) -> Era4ScriptingPanelDto {
+        self.era4.scripting.panel_dto()
+    }
+
+    pub fn era4_guilds_panel(&self) -> Era4GuildsPanelDto {
+        self.era4.guilds.panel_dto()
+    }
+
+    pub fn era4_notables_panel(&self) -> Era4NotablesPanelDto {
+        self.era4.notables.panel_dto()
+    }
+
+    pub fn era4_print_luxury_panel(&self) -> Era4PrintLuxuryPanelDto {
+        let eval = self.era4.grid.evaluate();
+        let civic_met = eval.net_pollution <= 0
+            && self.era4.unlock_metrics.has_waterworks
+            && self.era4.unlock_metrics.has_police_station;
+        self.era4
+            .print_luxury
+            .panel_dto(eval.morale_penalty_pct, civic_met)
+    }
+
+    pub fn era4_military_council_panel(&self) -> Era4MilitaryCouncilPanelDto {
+        let eval = self.era4.grid.evaluate();
+        let soldiers = self.era4.workforce.allocated_on("soldier");
+        let volley = self.era4.expedition_volley_secs > 0.0;
+        let council_6 = self.era4.secondary_gates().council_6_slots_ready;
+        self.era4
+            .military_council
+            .panel_dto(eval.net_pollution, soldiers, volley, council_6)
+    }
+
+    pub fn era4_progression_panel(&self) -> Era4ProgressionPanelDto {
+        self.era4.progression.panel_dto(
+            self.era4.workforce.total_capacity,
+            self.era4.military_council.max_stage_cleared,
+            self.era4.military_council.has_jade_seal_fragment,
+            self.era4.prestige.reincarnation_count,
+            self.era4.guilds.average_guild_level(),
+            self.era4.guild_gold.to_f64_clamped(),
+            &self.era4.clues,
+        )
+    }
+
+    /// Tier-1 Prestige【薪火传承 / 迁都拓荒】with strict whitelist preservation.
+    pub fn execute_era4_reincarnation(&mut self, terrain_id: &str) -> Result<String, String> {
+        if !self.era4.unlocked {
+            return Err("尚未解锁时代 4，无法执行【薪火传承】".to_string());
+        }
+        let preview = self.era4.preview_legacy_points();
+        if preview <= 0.0 {
+            return Err("当前累计商埠金币尚未达到【薪火传承】结算门槛".to_string());
+        }
+        let terrain_name = self
+            .era4
+            .prestige
+            .record_reincarnation(terrain_id, preview)?;
+        self.era4.legacy_points += preview;
+
+        // 1. Whitelist snapshots from Era 2 & Era 3
+        let e2_traits = self.era2.livestock.discovered_traits.clone();
+        let e2_shinies = self.era2.livestock.discovered_shinies.clone();
+        let e2_hinted = self.era2.progression.hinted_entries.clone();
+        let e3_repaired_relics = self.era3.research.repaired_relics.clone();
+        let e3_fragments_total = self.era3.research.fragments_total;
+        let e3_comp_disc = self.era3.progression.discovered_compendium.clone();
+        let e3_comp_hint = self.era3.progression.hinted_compendium.clone();
+
+        // 2. Whitelist snapshots from Era 4
+        let preserved_prestige = self.era4.prestige.clone();
+        let preserved_scripting = self.era4.scripting.clone();
+        let preserved_notables = self.era4.notables.clone();
+        let preserved_e4_comp_disc = self.era4.progression.discovered_compendium.clone();
+        let preserved_e4_comp_hint = self.era4.progression.hinted_compendium.clone();
+        let preserved_legacy_pts = self.era4.legacy_points;
+        let starting_gold_bonus =
+            500.0 * (1.0 + preserved_prestige.blueprint_bonus("starting_gold_mult"));
+
+        // 3. Reset Era 1 run state (preserving genetics, mastery, compendium_state, discovered_crops, heirlooms, chronicles, companion_lineages)
+        self.plots = starter_plots();
+        self.resources.clear();
+        self.resources.insert("coin".to_string(), BigNumber::zero());
+        self.resources.insert("wheat".to_string(), BigNumber::zero());
+        self.inventory = InventoryState::default();
+        self.workforce = WorkforcePool::default();
+        self.total_harvests = 0;
+        self.completed_tasks = 0;
+        self.lifetime_coins_earned = 0.0;
+        self.unlocked_techs.clear();
+        self.endgame = EndgameState::default();
+
+        // 4. Reset Era 2 & restore whitelist
+        self.era2 = Era2State::default();
+        self.era2.livestock.discovered_traits = e2_traits;
+        self.era2.livestock.discovered_shinies = e2_shinies;
+        self.era2.progression.hinted_entries = e2_hinted;
+
+        // 5. Reset Era 3 & restore whitelist
+        self.era3 = Era3State::default();
+        self.era3.research.repaired_relics = e3_repaired_relics;
+        self.era3.research.fragments_total = e3_fragments_total;
+        self.era3.progression.discovered_compendium = e3_comp_disc;
+        self.era3.progression.hinted_compendium = e3_comp_hint;
+
+        // 6. Reset Era 4 run & restore prestige + scripting + notables + compendium + legacy points
+        self.era4 = Era4State::default();
+        self.era4.unlocked = true;
+        self.era4.prestige = preserved_prestige;
+        self.era4.scripting = preserved_scripting;
+        self.era4.notables = preserved_notables;
+        self.era4.progression.discovered_compendium = preserved_e4_comp_disc;
+        self.era4.progression.hinted_compendium = preserved_e4_comp_hint;
+        self.era4.legacy_points = preserved_legacy_pts;
+        self.era4.unlock_metrics.prestige_count = self.era4.prestige.reincarnation_count;
+        self.era4.trade.ensure_starter_cities();
+        self.era4.guilds.ensure_initialized();
+        self.era4.military_council.ensure_initialized();
+        self.era4.add_starting_guild_gold(starting_gold_bonus);
+        self.era4.sync_grid_metrics();
+        self.era4.sync_m2_metrics();
+        self.era4.sync_m4_metrics();
+        self.era4.sync_m5_metrics();
+
+        let msg = format!(
+            "完成第 {} 次【薪火传承 · 迁都拓荒】！迁往「{terrain_name}」，获得 +{preview:.0} 传承蓝图点，全部基因/血统/精通/图鉴/圣物/传家宝/脚本 100% 永久保留！",
+            self.era4.prestige.reincarnation_count
+        );
+        self.push_event(msg.clone(), Some("fx_unlock"));
+        push_chronicle(
+            &mut self.chronicles,
+            ChronicleEntry {
+                ts_ms: self.last_tick_ms,
+                era: 4,
+                tag: "prestige".to_string(),
+                text: format!(
+                    "薪火传承第 {} 轮：迁都「{terrain_name}」，结算 +{preview:.0} 传承蓝图点。",
+                    self.era4.prestige.reincarnation_count
+                ),
+            },
+        );
+        Ok(msg)
     }
 
     pub fn era3_overview_panel(&self) -> Era3OverviewPanelDto {
@@ -8183,6 +9936,7 @@ impl GameEngine {
             master_brewer_cost: MASTER_BREWER_UNLOCK_COST,
             powered_slots_cap: powered_slots_cap.min(MAX_CELLAR_SLOTS),
             total_uncorked: cl.total_uncorked,
+            tier2_plus_uncorked: cl.tier2_plus_uncorked,
             legendary_uncorked: cl.legendary_uncorked,
         }
     }
@@ -8809,7 +10563,8 @@ impl GameEngine {
 
     pub fn era2_manor_panel(&self) -> ManorPanelDto {
         let mn = &self.era2.manor;
-        let comfort = mn.comfort_total_with_aura(self.era2.greenhouse.has_aura("aura_10"));
+        let comfort = mn.comfort_total_with_aura(self.era2.greenhouse.has_aura("aura_10"))
+            + era1_manor_comfort_bonus(&self.heirlooms);
         let unlocked_map: [(&str, &str, bool); 6] = [
             ("aniu", "牧童阿牛", self.era2.livestock.master_aniu_unlocked),
             ("brewer", "老酿酒师", self.era2.cellar.master_brewer_unlocked),
@@ -8999,11 +10754,21 @@ impl GameEngine {
     }
 
     pub fn era2_tech_panel(&self) -> Era2TechPanelDto {
-        let techs = default_era2_techs()
+        let all_techs = default_era2_techs();
+        let total_tech_count = all_techs.len();
+        let unlocked_tech_count = self.era2.progression.unlocked_techs.len();
+        let mut seen_unclaimed_branches: Vec<String> = Vec::new();
+        let techs = all_techs
             .into_iter()
-            .map(|t| {
+            .filter_map(|t| {
                 let unlocked = self.era2.progression.unlocked_techs.contains(&t.id);
-                Era2TechViewDto {
+                if !unlocked {
+                    if seen_unclaimed_branches.iter().any(|b| b == &t.branch) {
+                        return None;
+                    }
+                    seen_unclaimed_branches.push(t.branch.clone());
+                }
+                Some(Era2TechViewDto {
                     id: t.id,
                     name: t.name,
                     branch: t.branch,
@@ -9011,18 +10776,26 @@ impl GameEngine {
                     silver_cost: t.silver_cost,
                     speed_bonus_pct: t.speed_bonus_pct,
                     unlocked,
-                }
+                })
             })
             .collect::<Vec<_>>();
-        let unlocked_tech_count = techs.iter().filter(|t| t.unlocked).count();
-        let total_tech_count = techs.len();
 
-        let milestones = default_era2_milestones()
+        let all_milestones = default_era2_milestones();
+        let total_milestone_count = all_milestones.len();
+        let claimed_milestone_count = self.era2.progression.claimed_milestones.len();
+        let mut seen_unclaimed_metrics: Vec<String> = Vec::new();
+        let milestones = all_milestones
             .into_iter()
-            .map(|m| {
+            .filter_map(|m| {
                 let prog = self.era2_milestone_progress(&m.metric);
                 let claimed = self.era2.progression.claimed_milestones.contains(&m.id);
-                Era2MilestoneViewDto {
+                if !claimed {
+                    if seen_unclaimed_metrics.iter().any(|k| k == &m.metric) {
+                        return None;
+                    }
+                    seen_unclaimed_metrics.push(m.metric.clone());
+                }
+                Some(Era2MilestoneViewDto {
                     id: m.id,
                     title: m.title,
                     progress: prog.min(m.target),
@@ -9031,11 +10804,9 @@ impl GameEngine {
                     reward_rep: m.reward_rep,
                     claimed,
                     claimable: !claimed && prog >= m.target,
-                }
+                })
             })
             .collect::<Vec<_>>();
-        let claimed_milestone_count = milestones.iter().filter(|m| m.claimed).count();
-        let total_milestone_count = milestones.len();
 
         Era2TechPanelDto {
             techs,
@@ -9112,6 +10883,256 @@ impl GameEngine {
             requirements,
         }
     }
+
+    fn active_era_label(&self) -> &'static str {
+        if self.era4.unlocked {
+            "时代 4·商业城镇"
+        } else if self.era3.unlocked {
+            "时代 3·繁荣村庄"
+        } else if self.era2.unlocked {
+            "时代 2·自给家园"
+        } else {
+            "时代 1·荒野农耕"
+        }
+    }
+
+    fn active_currency_label(&self) -> &'static str {
+        if self.era4.unlocked {
+            "商埠金币"
+        } else if self.era3.unlocked {
+            "村镇通宝"
+        } else if self.era2.unlocked {
+            "庄园银币"
+        } else {
+            "铜钱"
+        }
+    }
+
+    pub fn is_heirloom_eligible(&self, slot_id: &str) -> bool {
+        match slot_id {
+            "e1_bonsai" => self.bonsai.stage >= 4,
+            "e1_companion" => self.companions_state.companions.iter().any(|c| c.unlocked),
+            "e1_fish_king" => self.fishing.discovered_fish.len() >= 10,
+            "e1_dual_gold_crop" => self.genetics.total_breeds >= 1,
+            "e2_vintage_168h" => self.era2.cellar.legendary_uncorked >= 1,
+            "e2_pure_mutant" => !self.era2.livestock.discovered_shinies.is_empty(),
+            "e2_gold_craft" => !self.era2.crafts.engraved_stock.is_empty(),
+            "e2_grand_lord" => self.era2.progression.expo_completed,
+            "e3_relic_set" => self.era3.research.repaired_relics.len() >= 6,
+            "e3_steel_gear" => self.era3.metallurgy.gold_gear_count >= 1,
+            "e3_pleasure_boat" => {
+                self.era3.shipping.owned_ships.iter().any(|s| s == "ship_10")
+                    || self.era3.shipping.owned_ships.len() >= 6
+            }
+            "e3_town_medal" => self.era3.militia.max_stage_cleared >= 40,
+            "e4_guild_box" => self.era4.unlocked && self.era4.guilds.total_master_crafts >= 1,
+            "e4_script_stele" => self.era4.unlocked && self.era4.scripting.total_triggers >= 1,
+            "e4_capital_seal" => self.era4.unlocked && self.era4.prestige.reincarnation_count >= 1,
+            "e4_jade_seal" => self.era4.unlocked && self.era4.progression.founding_expo_completed,
+            _ => false,
+        }
+    }
+
+    fn ready_heirloom_slots(&self) -> Vec<&'static crate::heirloom::HeirloomDef> {
+        heirloom_catalog()
+            .iter()
+            .filter(|def| {
+                !self.heirlooms.iter().any(|h| h.slot_id == def.slot_id)
+                    && self.is_heirloom_eligible(def.slot_id)
+            })
+            .collect()
+    }
+
+    fn heirloom_metadata_summary(&self, slot_id: &str) -> String {
+        let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+        let weather = self.weather.current.name();
+        match slot_id {
+            "e1_bonsai" => format!(
+                "节气 {}·{} · 盆景 {} 阶",
+                term.name, weather, self.bonsai.stage
+            ),
+            "e1_companion" => format!(
+                "节气 {}·{} · 已领养 {} 位伴侣",
+                term.name,
+                weather,
+                self.companions_state.companions.iter().filter(|c| c.unlocked).count()
+            ),
+            "e1_fish_king" => format!(
+                "节气 {}·{} · 鱼类图鉴 {}/64",
+                term.name,
+                weather,
+                self.fishing.discovered_fish.len()
+            ),
+            "e1_dual_gold_crop" => format!(
+                "节气 {}·{} · 育种完成 {} 次",
+                term.name, weather, self.genetics.total_breeds
+            ),
+            "e2_vintage_168h" => format!(
+                "7阶传世孤品出窖 {} 桶 · 庄园口碑 {}",
+                self.era2.cellar.legendary_uncorked, self.era2.reputation
+            ),
+            "e2_pure_mutant" => format!(
+                "闪光异色亚种 {} 种 · 牧舍 {} 座",
+                self.era2.livestock.discovered_shinies.len(),
+                self.era2.livestock.barns.len()
+            ),
+            "e2_gold_craft" => format!(
+                "工艺品累计制作 {} 件 · 双词条铭刻",
+                self.era2.crafts.total_crafted
+            ),
+            "e2_grand_lord" => format!(
+                "金秋庄园博览会通关 · 庄园口碑 {}",
+                self.era2.reputation
+            ),
+            "e3_relic_set" => format!(
+                "远古圣物修复 {} 件 · 学堂 Lv.{}",
+                self.era3.research.repaired_relics.len(),
+                self.era3.research.academy_level
+            ),
+            "e3_steel_gear" => format!(
+                "锻造金词条装备 {} 件 · 最高 {} 阶",
+                self.era3.metallurgy.gold_gear_count, self.era3.metallurgy.highest_equip_tier
+            ),
+            "e3_pleasure_boat" => format!(
+                "内河船队 {}/10 艘 · 民心 {}%",
+                self.era3.shipping.owned_ships.len(),
+                self.era3.civic.morale_pct.round() as u32
+            ),
+            "e3_town_medal" => format!(
+                "民兵清剿通关 {}/40 关 · 村镇人口 {}",
+                self.era3.militia.max_stage_cleared, self.era3.workforce.total_capacity
+            ),
+            "e4_guild_box" => format!(
+                "大师秘方制作 {} 件 · 六大行会均级 {:.1}",
+                self.era4.guilds.total_master_crafts,
+                self.era4.guilds.average_guild_level()
+            ),
+            "e4_script_stele" => format!(
+                "极客脚本触发 {} 次 · 并发槽 {}/14",
+                self.era4.scripting.total_triggers,
+                self.era4.scripting.max_slots()
+            ),
+            "e4_capital_seal" => format!(
+                "薪火传承 {} 轮 · 地形徽章 {}/6",
+                self.era4.prestige.reincarnation_count,
+                self.era4.prestige.completed_terrain_badges.len()
+            ),
+            "e4_jade_seal" => format!(
+                "立国大考通关 · 城镇市民 {}",
+                self.era4.workforce.total_capacity
+            ),
+            _ => format!("节气 {}·{}", term.name, weather),
+        }
+    }
+
+    pub fn seal_heirloom(&mut self, slot_id: &str, custom_name: &str) -> Result<String, String> {
+        let Some(def) = find_heirloom_def(slot_id) else {
+            return Err(format!("未知传家宝席位：{slot_id}"));
+        };
+        if self.heirlooms.iter().any(|h| h.slot_id == slot_id) {
+            return Err(format!("【{}】已封存为传家宝", def.title));
+        }
+        if self.heirlooms.len() >= MAX_HEIRLOOMS {
+            return Err(format!("传家宝席位已达上限 {MAX_HEIRLOOMS}/24"));
+        }
+        if !self.is_heirloom_eligible(slot_id) {
+            return Err(format!("尚未达成【{}】封存条件：{}", def.title, def.condition_desc));
+        }
+        let trimmed = custom_name.trim();
+        let final_name = if trimmed.is_empty() {
+            def.default_name.to_string()
+        } else {
+            trimmed.chars().take(24).collect()
+        };
+        let summary = self.heirloom_metadata_summary(slot_id);
+        let slot = HeirloomSlot {
+            slot_id: def.slot_id.to_string(),
+            era: def.era,
+            custom_name: final_name.clone(),
+            sealed_at_ts: self.last_tick_ms,
+            metadata_summary: summary.clone(),
+            resonance_tags: def.resonance_tags.iter().map(|t| (*t).to_string()).collect(),
+        };
+        self.heirlooms.push(slot);
+        let msg = format!("✨ 永久封存时代 {} 传家宝「{}」（{}）", def.era, final_name, def.title);
+        push_chronicle(
+            &mut self.chronicles,
+            ChronicleEntry {
+                ts_ms: self.last_tick_ms,
+                era: def.era,
+                tag: "heirloom".to_string(),
+                text: format!("{msg} · {summary}"),
+            },
+        );
+        self.push_event(msg.clone(), Some("fx_unlock"));
+        Ok(msg)
+    }
+
+    pub fn heirloom_chronicle_panel(&self) -> HeirloomChroniclePanelDto {
+        let slots: Vec<HeirloomSlotViewDto> = heirloom_catalog()
+            .iter()
+            .map(|def| {
+                if let Some(sealed) = self.heirlooms.iter().find(|h| h.slot_id == def.slot_id) {
+                    HeirloomSlotViewDto {
+                        slot_id: def.slot_id.to_string(),
+                        era: def.era,
+                        title: def.title.to_string(),
+                        default_name: def.default_name.to_string(),
+                        condition_desc: def.condition_desc.to_string(),
+                        status: "sealed".to_string(),
+                        custom_name: Some(sealed.custom_name.clone()),
+                        sealed_at_ts: Some(sealed.sealed_at_ts),
+                        metadata_summary: Some(sealed.metadata_summary.clone()),
+                        resonance_tags: sealed.resonance_tags.clone(),
+                    }
+                } else {
+                    let ready = self.is_heirloom_eligible(def.slot_id);
+                    HeirloomSlotViewDto {
+                        slot_id: def.slot_id.to_string(),
+                        era: def.era,
+                        title: def.title.to_string(),
+                        default_name: def.default_name.to_string(),
+                        condition_desc: def.condition_desc.to_string(),
+                        status: if ready { "ready" } else { "locked" }.to_string(),
+                        custom_name: None,
+                        sealed_at_ts: None,
+                        metadata_summary: None,
+                        resonance_tags: def.resonance_tags.iter().map(|t| (*t).to_string()).collect(),
+                    }
+                }
+            })
+            .collect();
+        let ready_to_seal_count = slots.iter().filter(|s| s.status == "ready").count();
+        let resonances: Vec<HeirloomResonanceViewDto> = resonance_catalog()
+            .iter()
+            .map(|r| {
+                let active = r
+                    .required_slot_ids
+                    .iter()
+                    .all(|req| self.heirlooms.iter().any(|h| h.slot_id == *req));
+                HeirloomResonanceViewDto {
+                    id: r.id.to_string(),
+                    name: r.name.to_string(),
+                    inscription: r.inscription.to_string(),
+                    effect_desc: r.effect_desc.to_string(),
+                    required_slot_ids: r.required_slot_ids.iter().map(|s| (*s).to_string()).collect(),
+                    active,
+                }
+            })
+            .collect();
+        let active_res = active_resonance_count(&self.heirlooms);
+        let warm_bonus_pct = ((warm_multiplier(&self.heirlooms) - 1.0) * 100.0).round() as u32;
+        HeirloomChroniclePanelDto {
+            slots,
+            resonances,
+            active_resonance_count: active_res,
+            warm_bonus_pct,
+            manor_comfort_bonus: era1_manor_comfort_bonus(&self.heirlooms),
+            ready_to_seal_count,
+            lineages: self.companion_lineages.clone(),
+            chronicles: self.chronicles.iter().rev().cloned().collect(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -9179,7 +11200,7 @@ mod tests {
         assert!(unlock.ok);
         assert!(engine.farming_panel().reclaim_active.is_some());
         engine.tick(950_000);
-        assert_eq!(engine.farming_panel().plots.len(), 4);
+        assert_eq!(engine.farming_panel().plots.len(), 2);
     }
 
     #[test]
@@ -9191,12 +11212,12 @@ mod tests {
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "farming".into(),
         });
-        engine.tick(300_000);
+        engine.tick(1_800_000);
         engine.apply_command(GameCommand::ReclaimIdleWorkforce);
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "fishing".into(),
         });
-        engine.tick(600_000);
+        engine.tick(2_400_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -9226,12 +11247,12 @@ mod tests {
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "farming".into(),
         });
-        engine.tick(300_000);
+        engine.tick(1_800_000);
         engine.apply_command(GameCommand::ReclaimIdleWorkforce);
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "fishing".into(),
         });
-        engine.tick(600_000);
+        engine.tick(2_400_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -9253,6 +11274,9 @@ mod tests {
         assert!(engine
             .apply_command(GameCommand::SellAll { category: None })
             .ok);
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(1_000.0));
         assert!(engine.apply_command(GameCommand::UpgradeWarehouse).ok);
         assert_eq!(engine.inventory_panel().capacity, 400);
 
@@ -9307,6 +11331,15 @@ mod tests {
                 if engine.farming_panel().can_unlock_more {
                     engine.apply_command(GameCommand::UnlockPlot);
                 }
+                engine.apply_command(GameCommand::ReclaimIdleWorkforce);
+                if engine.farming_panel().reclaim_active.is_some() {
+                    engine.apply_command(GameCommand::FillWorkforce {
+                        node_id: "reclaim".into(),
+                    });
+                }
+                engine.apply_command(GameCommand::FillWorkforce {
+                    node_id: "farming".into(),
+                });
                 for s in engine.fishing_panel().spots {
                     if !s.unlocked {
                         engine.apply_command(GameCommand::SelectFishingSpot { spot_id: s.id });
@@ -9358,7 +11391,7 @@ mod tests {
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "farming".into(),
         });
-        engine.tick(1_200_000);
+        engine.tick(7_200_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -9383,7 +11416,7 @@ mod tests {
             .apply_command(GameCommand::ApplyGreenManure { plot_id: 1 })
             .ok);
 
-        engine.tick(1_500_000);
+        engine.tick(7_800_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -9413,6 +11446,9 @@ mod tests {
             node_group: "farming".into(),
         });
         engine.apply_command(GameCommand::SellAll { category: None });
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(5_000.0));
 
         assert!(engine
             .apply_command(GameCommand::ApplyBait {
@@ -9444,7 +11480,7 @@ mod tests {
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "farming".into(),
         });
-        engine.tick(3_600_000);
+        engine.tick(7_200_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -9459,13 +11495,16 @@ mod tests {
                 tool_id: "hoe".into(),
             })
             .ok);
-        engine.tick(3_750_000); // finish 120s forge queue
+        engine.tick(7_350_000); // finish 120s forge queue
         assert_eq!(engine.craft_panel().tools.tools[0].tier, 1);
         assert!(engine
             .apply_command(GameCommand::ReforgeTool {
                 tool_id: "hoe".into(),
             })
             .ok);
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(5_000.0));
         assert!(engine
             .apply_command(GameCommand::UnlockTotem {
                 totem_id: "sun_totem".into(),
@@ -9574,18 +11613,19 @@ mod tests {
         let mut engine = GameEngine::new(0);
         assert_eq!(engine.tech_panel().total_tech_count, 80);
         assert_eq!(engine.tech_panel().inspirations.len(), 20);
-        assert_eq!(engine.tasks_panel().milestones.len(), 80);
+        assert_eq!(engine.tasks_panel().milestones.len(), 8);
+        assert_eq!(engine.tasks_panel().total_milestones_count, 80);
         assert_eq!(engine.compendium_endgame_panel().compendium.total_entries, 264);
 
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "farming".into(),
         });
-        engine.tick(300_000);
+        engine.tick(1_800_000);
         engine.apply_command(GameCommand::ReclaimIdleWorkforce);
         engine.apply_command(GameCommand::FillWorkforce {
             node_id: "fishing".into(),
         });
-        engine.tick(600_000);
+        engine.tick(2_400_000);
         engine.apply_command(GameCommand::HarvestAll {
             node_group: "farming".into(),
         });
@@ -9768,6 +11808,14 @@ mod tests {
     #[test]
     fn reclaim_pause_resumes_with_progress_irrigation_and_seeds_work() {
         let mut engine = GameEngine::new(0);
+        engine.plots.push(PlotState {
+            plot_id: 2,
+            ..PlotState::default()
+        });
+        engine.plots.push(PlotState {
+            plot_id: 3,
+            ..PlotState::default()
+        });
         engine
             .resources
             .insert("coin".into(), BigNumber::from_f64(10_000_000.0));
@@ -9857,14 +11905,26 @@ mod tests {
     fn harvest_plot_and_progressive_tabs_work() {
         let mut engine = GameEngine::new(0);
         let d0 = engine.drawer_quick();
-        assert_eq!(d0.unlocked_tabs, vec!["farming", "inventory"]);
+        assert_eq!(d0.unlocked_tabs, vec!["farming", "inventory", "compendium"]);
         assert!(d0
             .next_unlock_hint
             .as_deref()
             .is_some_and(|h| h.contains("任务旅人与竞猜")));
+        assert!(!d0.era1_unlock_roadmap.is_empty());
 
+        // Fresh save has 1 starter plot (#1). Reclaim plot #2 (30 coins, 30s) to test per-plot harvest.
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(200.0));
+        assert!(engine.apply_command(GameCommand::UnlockPlot).ok);
+        assert!(engine
+            .apply_command(GameCommand::FillWorkforce {
+                node_id: "reclaim".into(),
+            })
+            .ok);
         engine.tick(300_000);
         let farm0 = engine.farming_panel();
+        assert_eq!(farm0.plots.len(), 2);
         assert!(farm0.plots[0].ready_count > 0);
         assert!(farm0.plots[1].ready_count > 0);
 
@@ -9874,15 +11934,15 @@ mod tests {
         assert_eq!(farm1.plots[0].ready_count, 0);
         assert!(farm1.plots[1].ready_count > 0);
 
-        // Section 2.5 AND-lock: 1 harvest keeps "tasks" locked until total_harvests >= 20.
+        // Section 2.5 AND-lock: 1 harvest keeps "tasks" locked until total_harvests >= 15.
         let d1 = engine.drawer_quick();
         assert!(!d1.unlocked_tabs.contains(&"tasks".to_string()));
         assert!(d1
             .next_unlock_hint
             .as_deref()
-            .is_some_and(|h| h.contains("任务旅人与竞猜") && h.contains("1/20")));
+            .is_some_and(|h| h.contains("任务旅人与竞猜") && h.contains("1/15")));
         assert!(engine.apply_command(GameCommand::HarvestPlot { plot_id: 2 }).ok);
-        engine.total_harvests = 20;
+        engine.total_harvests = 15;
         let d2 = engine.drawer_quick();
         assert!(d2.unlocked_tabs.contains(&"tasks".to_string()));
         assert!(!d2.unlocked_tabs.contains(&"fishing".to_string()));
@@ -9892,6 +11952,9 @@ mod tests {
             .is_some_and(|h| h.contains("溪畔垂钓")));
         engine.workforce.total_capacity = 2;
         engine.lifetime_coins_earned = 500.0;
+        let d2b = engine.drawer_quick();
+        assert!(!d2b.unlocked_tabs.contains(&"fishing".to_string()));
+        engine.lifetime_coins_earned = 2_500.0;
         let d3 = engine.drawer_quick();
         assert!(d3.unlocked_tabs.contains(&"fishing".to_string()));
         assert!(d3
@@ -9903,6 +11966,15 @@ mod tests {
     #[test]
     fn farming_workforce_tending_and_auto_harvest_work() {
         let mut engine = GameEngine::new(0);
+        // Add plots #2 and #3 so 1 worker tends 2 plots and leaves #3 untended.
+        engine.plots.push(PlotState {
+            plot_id: 2,
+            ..PlotState::default()
+        });
+        engine.plots.push(PlotState {
+            plot_id: 3,
+            ..PlotState::default()
+        });
         // 0 workers on farming: plots grow 1 cycle and stop at ready_count == 1 waiting for manual harvest.
         engine.tick(300_000);
         let f0 = engine.farming_panel();
@@ -9932,10 +12004,72 @@ mod tests {
         assert!(f1.plots[0].tended && f1.plots[1].tended && !f1.plots[2].tended);
 
         let used_before = engine.inventory_panel().used_count;
-        engine.tick(480_000);
+        engine.tick(600_000);
         assert!(engine.inventory_panel().used_count > used_before);
         // Plot #3 remains untended and capped at ready_count == 1.
         assert_eq!(engine.farming_panel().plots[2].ready_count, 1);
+    }
+
+    #[test]
+    fn early_travelers_gated_and_progressive_milestones_and_tech_prereqs_work() {
+        let mut engine = GameEngine::new(0);
+        // Travelers must NOT spawn before "tasks" tab is unlocked.
+        engine.tick(3_600_000);
+        assert!(engine.events_state.pending_traveler.is_none());
+        assert!(!engine
+            .drawer_quick()
+            .quick_actions
+            .iter()
+            .any(|a| a.id == "resolve_traveler"));
+
+        // Fresh rolling tasks never roll fishing or tech before unlocked.
+        for t in &engine.active_tasks {
+            assert!(!matches!(
+                t.kind,
+                MiniTaskKind::FishCount | MiniTaskKind::OpenBottleCount | MiniTaskKind::UnlockTechCount
+            ));
+        }
+
+        // Progressive milestones: 8 metric chains => initially 8 visible (tier 1 only), total 80.
+        let tp = engine.tasks_panel();
+        assert_eq!(tp.total_milestones_count, 80);
+        assert_eq!(tp.milestones.len(), 8);
+        assert!(tp.milestones.iter().all(|m| m.id.ends_with("_1")));
+
+        // Progressive techs: t_farm_2 hidden until t_farm_1 is unlocked, and cannot bypass prereq.
+        let tech0 = engine.tech_panel();
+        assert!(tech0.techs.iter().any(|t| t.id == "t_farm_1"));
+        assert!(!tech0.techs.iter().any(|t| t.id == "t_farm_2"));
+        assert!(!engine
+            .apply_command(GameCommand::UnlockTech {
+                tech_id: "t_farm_2".into(),
+            })
+            .ok);
+
+        engine
+            .resources
+            .insert("coin".into(), BigNumber::from_f64(10_000.0));
+        let base_before = engine.stats.evaluate("farming", 10.0);
+        assert!(engine
+            .apply_command(GameCommand::UnlockTech {
+                tech_id: "t_farm_1".into(),
+            })
+            .ok);
+        assert!(engine.tech_panel().techs.iter().any(|t| t.id == "t_farm_2"));
+        assert!(engine
+            .apply_command(GameCommand::UnlockTech {
+                tech_id: "t_farm_2".into(),
+            })
+            .ok);
+        // Additive stacking: +30% + 45% = +75% => 10.0 * 1.75 = 17.5
+        let base_after = engine.stats.evaluate("farming", 10.0);
+        assert!((base_after - base_before * 1.75).abs() < 1e-6);
+
+        // Acyclic unlock order: craft unlocks before foraging (which needs stone hoe from craft).
+        let roadmap = engine.era1_unlock_roadmap();
+        let craft_idx = roadmap.iter().position(|r| r.tab_id == "craft").unwrap();
+        let forage_idx = roadmap.iter().position(|r| r.tab_id == "foraging").unwrap();
+        assert!(craft_idx < forage_idx);
     }
 
     #[test]
@@ -10270,7 +12404,7 @@ mod tests {
             .ok);
         assert!(engine.apply_command(GameCommand::UnlockMasterFlorist).ok);
 
-        engine.tick(1_500_000);
+        engine.tick(7_800_000);
         let gp = engine.era2_greenhouse_panel();
         assert!(gp.total_greenhouse_harvests >= 1);
         assert!(gp.total_fragrances_distilled >= 2);
@@ -10566,12 +12700,24 @@ mod tests {
         let mut engine = GameEngine::from_snapshot(snap).unwrap();
         assert!(engine.apply_command(GameCommand::EnterEra2).ok);
 
-        // Even with max starting silver (5,000), only initial 3 tabs are unlocked
+        // Even with max starting silver (5,000), only initial 4 tabs (incl. compendium) are unlocked
         let dq0 = engine.drawer_quick();
         assert_eq!(
             dq0.era2_unlocked_tabs,
-            vec!["trusteeship", "livestock", "warehouse"]
+            vec!["trusteeship", "livestock", "warehouse", "e2_compendium"]
         );
+        assert!(!dq0.era2_unlock_roadmap.is_empty());
+        // Progressive tech & milestone reveal + branch prerequisite check
+        let e2_tp0 = engine.era2_tech_panel();
+        assert_eq!(e2_tp0.total_tech_count, 180);
+        assert_eq!(e2_tp0.techs.len(), 5);
+        assert_eq!(e2_tp0.milestones.len(), 8);
+        assert_eq!(e2_tp0.total_milestone_count, 160);
+        assert!(!engine
+            .apply_command(GameCommand::UnlockEra2Tech {
+                tech_id: "e2t_livestock_02".into(),
+            })
+            .ok);
         assert!(dq0
             .era2_next_unlock_hint
             .as_deref()
@@ -10587,14 +12733,24 @@ mod tests {
         assert_eq!(engine.era2.livestock.barns[0].ready_count, 0);
         assert!(engine.era2.livestock.total_animal_harvests >= 1);
 
-        // Unlock workshops only when ALL 3 AND conditions are met
+        // Unlock workshops only when ALL 3 AND conditions are met (including 15k new silver)
         engine.era2.livestock.barns.push(engine.era2.livestock.barns[0].clone());
         engine.era2.livestock.total_animal_harvests = 60;
         engine.era2.add_silver(2_000.0);
+        let dq_low = engine.drawer_quick();
+        assert!(!dq_low.era2_unlocked_tabs.contains(&"workshops".to_string()));
+        engine.era2.add_silver(13_000.0);
         let dq1 = engine.drawer_quick();
         assert!(dq1.era2_unlocked_tabs.contains(&"workshops".to_string()));
         assert!(!dq1.era2_unlocked_tabs.contains(&"e2_tech".to_string()));
         assert!(dq1.quick_actions.iter().any(|a| a.id == "e2_overdrive"));
+
+        // Commerce requires total_uncorked >= 3 AND tier2_plus_uncorked >= 1 AND earned >= 250k
+        engine.era2.cellar.total_uncorked = 3;
+        engine.era2.add_silver(250_000.0);
+        assert!(!engine.era2.unlocked_tabs().contains(&"commerce".to_string()));
+        engine.era2.cellar.tier2_plus_uncorked = 1;
+        assert!(engine.era2.unlocked_tabs().contains(&"commerce".to_string()));
     }
 
     #[test]
@@ -10615,7 +12771,8 @@ mod tests {
         assert_eq!(ov.town_coins_raw, ERA3_STARTING_TOWN_COINS_CAP);
         assert_eq!(ov.era3_earned_display, "0");
         assert_eq!(ov.workforce.total_capacity, 30);
-        assert_eq!(ov.unlocked_tabs, vec!["wilderness", "market_warehouse"]);
+        assert_eq!(ov.unlocked_tabs, vec!["wilderness", "market_warehouse", "e3_compendium"]);
+        assert!(!engine.drawer_quick().era3_unlock_roadmap.is_empty());
 
         // Backward compat: JSON without `era3` field must deserialize cleanly
         let full_snap = engine.export_snapshot();
@@ -10769,7 +12926,7 @@ mod tests {
         engine.era3.workforce.total_capacity = 40;
         engine.era3.wilderness.maps.get_mut("map_01").unwrap().explore_pct = 25.0;
         engine.era3.wilderness.maps.get_mut("map_02").unwrap().explore_pct = 25.0;
-        engine.era3.add_town_coins(5_000.0);
+        engine.era3.add_town_coins(20_000.0);
         engine.era3.sync_m2_metrics();
         assert!(engine
             .apply_command(GameCommand::OpenEra3MysteryBox {
@@ -11137,5 +13294,320 @@ mod tests {
         assert!(pp1.town_charter_completed);
         assert!(pp1.armillary_relic_owned);
         assert!(pp1.era4_gate_lit);
+    }
+
+    #[test]
+    fn offline_digest_triggers_at_15m_with_era_highlights_and_dismiss() {
+        let mut engine = GameEngine::new(0);
+        // 5 minutes (< 15m): macro report generated, but show_digest == false
+        let r_short = engine.tick(300_000).expect("5m offline report");
+        assert!(!r_short.show_digest);
+        assert!(engine.hud_summary().offline_digest_pending_label.is_none());
+
+        // 16 hours (>= 15m): show_digest == true with highlights & pending label
+        let r_long = engine.tick(300_000 + 16 * 3600 * 1000).expect("16h offline report");
+        assert!(r_long.show_digest);
+        assert!(!r_long.highlights.is_empty());
+        assert_eq!(r_long.era_label, "时代 1·荒野农耕");
+        assert!(engine
+            .hud_summary()
+            .offline_digest_pending_label
+            .as_deref()
+            .is_some_and(|s| s.contains("16h")));
+
+        // Dismiss clears pending digest
+        assert!(engine.apply_command(GameCommand::DismissOfflineDigest).ok);
+        assert!(engine.hud_summary().offline_digest_pending_label.is_none());
+        assert!(!engine.drawer_quick().last_offline_report.unwrap().show_digest);
+    }
+
+    #[test]
+    fn heirloom_seal_lineage_resonance_and_chronicle_work() {
+        let mut engine = GameEngine::new(10_000);
+        // Not eligible before bonsai stage 4
+        assert!(!engine
+            .apply_command(GameCommand::SealHeirloom {
+                slot_id: "e1_bonsai".into(),
+                custom_name: "加班小松".into(),
+            })
+            .ok);
+
+        // Make bonsai & companion eligible, seal e1_bonsai
+        engine.bonsai.stage = 4;
+        engine.companions_state.companions[0].unlocked = true;
+        assert!(engine
+            .apply_command(GameCommand::SealHeirloom {
+                slot_id: "e1_bonsai".into(),
+                custom_name: "加班小松".into(),
+            })
+            .ok);
+
+        // Rename companion lineage
+        assert!(engine
+            .apply_command(GameCommand::RenameCompanionLineage {
+                companion_id: "dog".into(),
+                family_name: "阿财".into(),
+            })
+            .ok);
+
+        // Advance to Era 2 -> Era 1 heirloom gives +25 manor comfort, lineage advances to gen 2
+        engine.endgame.festival_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra2).ok);
+        assert!(engine.era2_manor_panel().comfort_total >= 25);
+
+        let hc2 = engine.heirloom_chronicle_panel();
+        assert_eq!(hc2.slots.len(), 24);
+        assert_eq!(hc2.manor_comfort_bonus, 25);
+        assert_eq!(
+            hc2.lineages
+                .iter()
+                .find(|l| l.companion_id == "dog")
+                .map(|l| (l.family_name.as_str(), l.generation)),
+            Some(("阿财", 2))
+        );
+
+        // Seal e2_vintage_168h -> activates 《时间的朋友》 (+5% warm bonus)
+        engine.era2.cellar.legendary_uncorked = 1;
+        assert!(engine
+            .apply_command(GameCommand::SealHeirloom {
+                slot_id: "e2_vintage_168h".into(),
+                custom_name: "周一救命冰酒".into(),
+            })
+            .ok);
+        let hc3 = engine.heirloom_chronicle_panel();
+        assert_eq!(hc3.active_resonance_count, 1);
+        assert_eq!(hc3.warm_bonus_pct, 5);
+        assert!(hc3.chronicles.len() >= 3);
+
+        // Backward compat: JSON without P1 fields deserializes cleanly
+        let full_snap = engine.export_snapshot();
+        let mut json_val = serde_json::to_value(&full_snap).unwrap();
+        let obj = json_val.as_object_mut().unwrap();
+        obj.remove("heirlooms");
+        obj.remove("chronicles");
+        obj.remove("companion_lineages");
+        let parsed: SaveSnapshot = serde_json::from_value(json_val).unwrap();
+        let restored = GameEngine::from_snapshot(parsed).unwrap();
+        assert_eq!(restored.heirloom_chronicle_panel().lineages.len(), 3);
+    }
+
+    #[test]
+    fn enter_era4_gate_starting_gold_isolation_and_v04_snapshot_compat() {
+        let mut engine = GameEngine::new(1000);
+        // Blocked before town_charter_completed
+        let blocked = engine.apply_command(GameCommand::EnterEra4);
+        assert!(!blocked.ok);
+
+        engine.era3.unlocked = true;
+        engine.era3.unlock_metrics.town_charter_completed = true;
+        engine.era3.add_town_coins(50_000_000.0);
+
+        let res = engine.apply_command(GameCommand::EnterEra4);
+        assert!(res.ok);
+        let ov = engine.era4_overview_panel();
+        assert!(ov.unlocked);
+        assert_eq!(ov.grid_size, 8);
+        assert_eq!(ov.workforce.total_capacity, 500);
+        assert!((ov.guild_gold_raw - ERA4_STARTING_GUILD_GOLD_CAP).abs() < 1e-6);
+        assert_eq!(ov.era4_earned_display, "0");
+        assert_eq!(
+            ov.unlocked_tabs,
+            vec![
+                "city_grid".to_string(),
+                "trade_warehouse".to_string(),
+                "e4_compendium".to_string()
+            ]
+        );
+        assert!(!engine.drawer_quick().era4_unlock_roadmap.is_empty());
+
+        // Place building via GameCommand & verify grid panel
+        let place = engine.apply_command(GameCommand::PlaceEra4Building {
+            x: 0,
+            y: 0,
+            building_id: "commerce_plaza".to_string(),
+        });
+        assert!(place.ok);
+        let gp = engine.era4_grid_panel();
+        assert_eq!(gp.built_count, 1);
+
+        // Backward compat: v0.4 snapshot without "era4" field deserializes cleanly
+        let full_snap = engine.export_snapshot();
+        let mut json_val = serde_json::to_value(&full_snap).unwrap();
+        json_val.as_object_mut().unwrap().remove("era4");
+        let parsed: SaveSnapshot = serde_json::from_value(json_val).unwrap();
+        let restored = GameEngine::from_snapshot(parsed).unwrap();
+        assert!(!restored.era4_overview_panel().unlocked);
+    }
+
+    #[test]
+    fn era4_m2_commands_and_overclock_powers_work_end_to_end() {
+        let mut engine = GameEngine::new(1000);
+        engine.era3.unlocked = true;
+        engine.era3.unlock_metrics.town_charter_completed = true;
+        engine.era3.add_town_coins(10_000_000.0);
+        assert!(engine.apply_command(GameCommand::EnterEra4).ok);
+        engine.era4.add_starting_guild_gold(500_000.0);
+        engine.era4.overclock_energy = 200.0;
+
+        // Build steam_fertilizer -> boosts Era 1 farm feedback x10
+        assert!(
+            engine
+                .apply_command(GameCommand::BuildEra4SteamFactory {
+                    factory_id: "steam_fertilizer".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era4_steam_panel().era1_farm_feedback_mult, 10.0);
+        assert!(engine.apply_command(GameCommand::Era4FocusSteamOverclock).ok);
+        assert!(engine.era4_overview_panel().steam_overclock_secs > 0);
+
+        // Caravan warp & collect profits
+        assert!(
+            engine
+                .apply_command(GameCommand::BuyEra4Caravan {
+                    caravan_id: "caravan_01".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::AssignEra4CaravanRoute {
+                    caravan_id: "caravan_01".to_string(),
+                    origin_city_id: "salt_lake".to_string(),
+                    target_city_id: "anvil_fort".to_string(),
+                    insured: true,
+                })
+                .ok
+        );
+        assert!(engine.apply_command(GameCommand::Era4FocusCaravanWarp).ok);
+        assert!(engine.era4_trade_panel().pending_caravan_gold > 0.0);
+        assert!(engine.apply_command(GameCommand::CollectEra4CaravanProfits).ok);
+
+        // Bank 12h deposit + 4h warp
+        assert!(
+            engine
+                .apply_command(GameCommand::Era4BankOpenTermDeposit {
+                    tier_id: "term_12h".to_string(),
+                    amount: 50_000.0,
+                })
+                .ok
+        );
+        assert!(engine.apply_command(GameCommand::Era4FocusBankTimeWarp).ok);
+        let bank_p = engine.era4_bank_panel();
+        assert_eq!(bank_p.term_deposits.len(), 1);
+        assert!(bank_p.term_deposits[0].accrued_interest > 0.0);
+    }
+
+    #[test]
+    fn era4_prestige_48_blueprints_and_strict_whitelist_reincarnation() {
+        let mut engine = GameEngine::new(1000);
+        engine.era3.unlocked = true;
+        engine.era3.unlock_metrics.town_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra4).ok);
+
+        // Populate whitelist items across Eras 1-4
+        engine.genetics.unlocked_genes.push("gene_frost".to_string());
+        engine.era2.livestock.discovered_shinies.push("shiny_cow".to_string());
+        engine.era3.research.repaired_relics.push("relic_01".to_string());
+        engine.era3.progression.discovered_compendium.push("comp_01".to_string());
+        engine.era4.add_starting_guild_gold(20_000.0);
+        engine.era4.hire_notable("notable_01").unwrap();
+        engine.era4.progression.discover_entry("comp_e4_01");
+        engine.era4.scripting.set_rule(
+            0,
+            "保留脚本".to_string(),
+            true,
+            "cond_04".to_string(),
+            5.0,
+            None,
+            None,
+            0.0,
+            "act_01".to_string(),
+        ).unwrap();
+        let chronicles_before = engine.chronicles.len();
+
+        // Populate run state that MUST be reset
+        engine.era4.add_guild_gold(500_000.0);
+        engine.era4.place_building(0, 0, "commerce_plaza").unwrap();
+        engine.era4.goods.insert("steam_fertilizer".to_string(), 99);
+        engine.resources.insert("coin".into(), BigNumber::from_f64(123_456.0));
+
+        // Execute Tier-1 Prestige
+        let res = engine.apply_command(GameCommand::ExecuteEra4Reincarnation {
+            terrain_id: "canal_city".to_string(),
+        });
+        assert!(res.ok);
+
+        // Verify reset items are cleared
+        assert_eq!(engine.era4.era4_total_guild_gold_earned.to_f64_clamped(), 0.0);
+        assert_eq!(engine.era4.grid.tiles.len(), 0);
+        assert!(engine.era4.goods.is_empty());
+        assert_eq!(engine.resources.get("coin").unwrap().to_f64_clamped(), 0.0);
+
+        // Verify whitelist items are 100% preserved
+        assert!(engine.genetics.unlocked_genes.contains(&"gene_frost".to_string()));
+        assert!(engine.era2.livestock.discovered_shinies.contains(&"shiny_cow".to_string()));
+        assert!(engine.era3.research.repaired_relics.contains(&"relic_01".to_string()));
+        assert!(engine.era3.progression.discovered_compendium.contains(&"comp_01".to_string()));
+        assert_eq!(engine.era4_notables_panel().hired_count, 1);
+        assert_eq!(engine.era4_progression_panel().discovered_compendium_count, 1);
+        assert_eq!(engine.era4_scripting_panel().slots.len(), 1);
+
+        // Seal e4_capital_seal after reincarnation
+        assert!(
+            engine
+                .apply_command(GameCommand::SealHeirloom {
+                    slot_id: "e4_capital_seal".into(),
+                    custom_name: "运河迁都印信".into(),
+                })
+                .ok
+        );
+        // Seal e4_guild_box after master craft
+        engine.era4.guilds.total_master_crafts = 1;
+        assert!(
+            engine
+                .apply_command(GameCommand::SealHeirloom {
+                    slot_id: "e4_guild_box".into(),
+                    custom_name: "皇家典藏礼盒".into(),
+                })
+                .ok
+        );
+        // Seal e4_script_stele after script trigger
+        engine.era4.scripting.total_triggers = 1;
+        assert!(
+            engine
+                .apply_command(GameCommand::SealHeirloom {
+                    slot_id: "e4_script_stele".into(),
+                    custom_name: "极客金石碑".into(),
+                })
+                .ok
+        );
+        // Seal e4_jade_seal after founding expo
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(
+            engine
+                .apply_command(GameCommand::SealHeirloom {
+                    slot_id: "e4_jade_seal".into(),
+                    custom_name: "传国立国玉玺".into(),
+                })
+                .ok
+        );
+        assert_eq!(engine.heirlooms.len(), 4);
+        assert!(engine.chronicles.len() > chronicles_before);
+
+        // Verify Legacy Points earned & blueprint node unlock works
+        let pp = engine.era4_prestige_panel();
+        assert_eq!(pp.reincarnation_count, 1);
+        assert!(pp.current_legacy_points >= 10.0);
+        assert_eq!(pp.active_terrain_id.as_deref(), Some("canal_city"));
+        assert_eq!(pp.completed_badges_count, 1);
+        assert!(
+            engine
+                .apply_command(GameCommand::UnlockEra4BlueprintNode {
+                    node_id: "bp_rush_01".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era4_prestige_panel().unlocked_blueprints_count, 1);
     }
 }

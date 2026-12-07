@@ -1,0 +1,1380 @@
+{
+  "zones": [
+    {
+      "id": "commerce",
+      "name": "商业金融区",
+      "desc": "商铺、银行与交易枢纽，受地价倍增影响最大"
+    },
+    {
+      "id": "industrial",
+      "name": "蒸汽工业区",
+      "desc": "高产能重工与炼焦集群，产生煤烟需绿地隔离"
+    },
+    {
+      "id": "culture",
+      "name": "文教印刷区",
+      "desc": "报社、图书馆与剧院，产出文化与科研点数"
+    },
+    {
+      "id": "guild",
+      "name": "工匠行会区",
+      "desc": "六大行会驻地与精密表厂，强化匠作与名士"
+    },
+    {
+      "id": "residential",
+      "name": "生态宜居区",
+      "desc": "市民公寓与中心公园，提升人口上限并隔离污染"
+    },
+    {
+      "id": "transit",
+      "name": "交通枢纽区",
+      "desc": "货运车站与运河码头，赋能周边工业与商贸"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "clock_tower",
+      "name": "大钟楼",
+      "zone": "commerce",
+      "grid_tier": 1,
+      "cost_guild_gold": 1200,
+      "population_bonus": 0,
+      "land_value_base": 1.4,
+      "pollution": 0,
+      "tax_per_sec": 8,
+      "culture_per_sec": 0.4,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "chamber_bank",
+      "name": "商会总行",
+      "zone": "commerce",
+      "grid_tier": 1,
+      "cost_guild_gold": 2500,
+      "population_bonus": 0,
+      "land_value_base": 1.6,
+      "pollution": 0,
+      "tax_per_sec": 18,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "commerce_plaza",
+      "name": "商业广场",
+      "zone": "commerce",
+      "grid_tier": 1,
+      "cost_guild_gold": 800,
+      "population_bonus": 0,
+      "land_value_base": 1.2,
+      "pollution": 0,
+      "tax_per_sec": 12,
+      "culture_per_sec": 0.2,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "merchant_arcade",
+      "name": "商埠拱廊",
+      "zone": "commerce",
+      "grid_tier": 1,
+      "cost_guild_gold": 1500,
+      "population_bonus": 20,
+      "land_value_base": 1.3,
+      "pollution": 0,
+      "tax_per_sec": 15,
+      "culture_per_sec": 0.1,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "freight_station",
+      "name": "货运车站",
+      "zone": "transit",
+      "grid_tier": 1,
+      "cost_guild_gold": 1800,
+      "population_bonus": 0,
+      "land_value_base": 1.1,
+      "pollution": 3,
+      "tax_per_sec": 10,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "canal_wharf",
+      "name": "内河商埠码头",
+      "zone": "transit",
+      "grid_tier": 1,
+      "cost_guild_gold": 1600,
+      "population_bonus": 0,
+      "land_value_base": 1.2,
+      "pollution": 1,
+      "tax_per_sec": 14,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "coking_plant",
+      "name": "炼焦炉厂",
+      "zone": "industrial",
+      "grid_tier": 1,
+      "cost_guild_gold": 1400,
+      "population_bonus": 0,
+      "land_value_base": 0.8,
+      "pollution": 12,
+      "tax_per_sec": 22,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "coal_boiler_house",
+      "name": "高压锅炉房",
+      "zone": "industrial",
+      "grid_tier": 1,
+      "cost_guild_gold": 1900,
+      "population_bonus": 0,
+      "land_value_base": 0.85,
+      "pollution": 10,
+      "tax_per_sec": 25,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "foundry_annex",
+      "name": "蒸汽铸造车间",
+      "zone": "industrial",
+      "grid_tier": 1,
+      "cost_guild_gold": 2200,
+      "population_bonus": 0,
+      "land_value_base": 0.9,
+      "pollution": 9,
+      "tax_per_sec": 28,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "citizen_tenement",
+      "name": "市民联排公寓",
+      "zone": "residential",
+      "grid_tier": 1,
+      "cost_guild_gold": 600,
+      "population_bonus": 150,
+      "land_value_base": 1,
+      "pollution": 1,
+      "tax_per_sec": 5,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "central_park",
+      "name": "中心生态公园",
+      "zone": "residential",
+      "grid_tier": 1,
+      "cost_guild_gold": 900,
+      "population_bonus": 25,
+      "land_value_base": 1.35,
+      "pollution": -10,
+      "tax_per_sec": 2,
+      "culture_per_sec": 0.5,
+      "is_park": true,
+      "civic_key": null
+    },
+    {
+      "id": "greenbelt",
+      "name": "林荫隔离带",
+      "zone": "residential",
+      "grid_tier": 1,
+      "cost_guild_gold": 500,
+      "population_bonus": 0,
+      "land_value_base": 1.15,
+      "pollution": -8,
+      "tax_per_sec": 1,
+      "culture_per_sec": 0.2,
+      "is_park": true,
+      "civic_key": null
+    },
+    {
+      "id": "waterworks",
+      "name": "自来水净化厂",
+      "zone": "residential",
+      "grid_tier": 1,
+      "cost_guild_gold": 3200,
+      "population_bonus": 80,
+      "land_value_base": 1.2,
+      "pollution": -4,
+      "tax_per_sec": 6,
+      "culture_per_sec": 0.2,
+      "is_park": false,
+      "civic_key": "waterworks"
+    },
+    {
+      "id": "newspaper_office",
+      "name": "城镇日报社",
+      "zone": "culture",
+      "grid_tier": 1,
+      "cost_guild_gold": 1700,
+      "population_bonus": 0,
+      "land_value_base": 1.25,
+      "pollution": 0,
+      "tax_per_sec": 9,
+      "culture_per_sec": 2.5,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "public_library",
+      "name": "公共图书馆",
+      "zone": "culture",
+      "grid_tier": 1,
+      "cost_guild_gold": 2100,
+      "population_bonus": 0,
+      "land_value_base": 1.3,
+      "pollution": 0,
+      "tax_per_sec": 4,
+      "culture_per_sec": 3.2,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "guild_hall",
+      "name": "行业行会大厅",
+      "zone": "guild",
+      "grid_tier": 1,
+      "cost_guild_gold": 2400,
+      "population_bonus": 40,
+      "land_value_base": 1.3,
+      "pollution": 0,
+      "tax_per_sec": 16,
+      "culture_per_sec": 0.8,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "luxury_apartment",
+      "name": "高级花园公寓",
+      "zone": "residential",
+      "grid_tier": 2,
+      "cost_guild_gold": 12000,
+      "population_bonus": 320,
+      "land_value_base": 1.35,
+      "pollution": 0,
+      "tax_per_sec": 18,
+      "culture_per_sec": 0.5,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "steam_main_works",
+      "name": "蒸汽动力总厂",
+      "zone": "industrial",
+      "grid_tier": 2,
+      "cost_guild_gold": 18000,
+      "population_bonus": 0,
+      "land_value_base": 0.9,
+      "pollution": 14,
+      "tax_per_sec": 85,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "grand_theater",
+      "name": "大剧院",
+      "zone": "culture",
+      "grid_tier": 2,
+      "cost_guild_gold": 22000,
+      "population_bonus": 0,
+      "land_value_base": 1.55,
+      "pollution": 0,
+      "tax_per_sec": 28,
+      "culture_per_sec": 9,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "police_station",
+      "name": "巡捕房总局",
+      "zone": "residential",
+      "grid_tier": 2,
+      "cost_guild_gold": 15000,
+      "population_bonus": 60,
+      "land_value_base": 1.25,
+      "pollution": 0,
+      "tax_per_sec": 12,
+      "culture_per_sec": 0.4,
+      "is_park": false,
+      "civic_key": "police_station"
+    },
+    {
+      "id": "precision_watchworks",
+      "name": "精密钟表工坊",
+      "zone": "guild",
+      "grid_tier": 2,
+      "cost_guild_gold": 26000,
+      "population_bonus": 0,
+      "land_value_base": 1.25,
+      "pollution": 2,
+      "tax_per_sec": 72,
+      "culture_per_sec": 1.5,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "general_hospital",
+      "name": "城镇总医院",
+      "zone": "residential",
+      "grid_tier": 2,
+      "cost_guild_gold": 20000,
+      "population_bonus": 120,
+      "land_value_base": 1.3,
+      "pollution": -3,
+      "tax_per_sec": 10,
+      "culture_per_sec": 1.2,
+      "is_park": false,
+      "civic_key": "hospital"
+    },
+    {
+      "id": "steam_rail_depot",
+      "name": "蒸汽轨交枢纽",
+      "zone": "transit",
+      "grid_tier": 2,
+      "cost_guild_gold": 24000,
+      "population_bonus": 0,
+      "land_value_base": 1.2,
+      "pollution": 4,
+      "tax_per_sec": 55,
+      "culture_per_sec": 0.3,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "stock_exchange",
+      "name": "城邦票号交易所",
+      "zone": "commerce",
+      "grid_tier": 2,
+      "cost_guild_gold": 30000,
+      "population_bonus": 0,
+      "land_value_base": 1.75,
+      "pollution": 0,
+      "tax_per_sec": 95,
+      "culture_per_sec": 0.8,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "eco_residence",
+      "name": "生态宜居社区",
+      "zone": "residential",
+      "grid_tier": 3,
+      "cost_guild_gold": 95000,
+      "population_bonus": 550,
+      "land_value_base": 1.5,
+      "pollution": -6,
+      "tax_per_sec": 42,
+      "culture_per_sec": 2,
+      "is_park": true,
+      "civic_key": null
+    },
+    {
+      "id": "imperial_mint",
+      "name": "商埠铸币总署",
+      "zone": "commerce",
+      "grid_tier": 3,
+      "cost_guild_gold": 140000,
+      "population_bonus": 0,
+      "land_value_base": 2,
+      "pollution": 0,
+      "tax_per_sec": 240,
+      "culture_per_sec": 1.5,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "academy_of_sciences",
+      "name": "皇家科学博物院",
+      "zone": "culture",
+      "grid_tier": 3,
+      "cost_guild_gold": 125000,
+      "population_bonus": 0,
+      "land_value_base": 1.65,
+      "pollution": 0,
+      "tax_per_sec": 60,
+      "culture_per_sec": 24,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "council_parliament",
+      "name": "城镇议会大厦",
+      "zone": "culture",
+      "grid_tier": 3,
+      "cost_guild_gold": 180000,
+      "population_bonus": 100,
+      "land_value_base": 1.85,
+      "pollution": 0,
+      "tax_per_sec": 150,
+      "culture_per_sec": 18,
+      "is_park": false,
+      "civic_key": "parliament"
+    },
+    {
+      "id": "master_guild_citadel",
+      "name": "六大行会总坛",
+      "zone": "guild",
+      "grid_tier": 3,
+      "cost_guild_gold": 150000,
+      "population_bonus": 80,
+      "land_value_base": 1.7,
+      "pollution": 0,
+      "tax_per_sec": 190,
+      "culture_per_sec": 6,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "bessemer_complex",
+      "name": "精钢重工联合体",
+      "zone": "industrial",
+      "grid_tier": 3,
+      "cost_guild_gold": 135000,
+      "population_bonus": 0,
+      "land_value_base": 0.95,
+      "pollution": 16,
+      "tax_per_sec": 280,
+      "culture_per_sec": 0,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "grand_expo_pavilion",
+      "name": "万商云集博览馆",
+      "zone": "commerce",
+      "grid_tier": 3,
+      "cost_guild_gold": 220000,
+      "population_bonus": 0,
+      "land_value_base": 2.2,
+      "pollution": 0,
+      "tax_per_sec": 320,
+      "culture_per_sec": 12,
+      "is_park": false,
+      "civic_key": null
+    },
+    {
+      "id": "central_transit_hub",
+      "name": "八城联运总站",
+      "zone": "transit",
+      "grid_tier": 3,
+      "cost_guild_gold": 130000,
+      "population_bonus": 0,
+      "land_value_base": 1.45,
+      "pollution": 3,
+      "tax_per_sec": 210,
+      "culture_per_sec": 2,
+      "is_park": false,
+      "civic_key": null
+    }
+  ],
+  "synergy_rules": [
+    {
+      "id": "syn_01",
+      "name": "黄金地段·钟楼",
+      "source_tag": "commerce",
+      "neighbor_tag": "clock_tower",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.75,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_02",
+      "name": "黄金地段·总行",
+      "source_tag": "commerce",
+      "neighbor_tag": "chamber_bank",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.75,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_03",
+      "name": "直通物流·货运站",
+      "source_tag": "industrial",
+      "neighbor_tag": "freight_station",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0,
+      "output_mult_delta": 0.45,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_04",
+      "name": "思潮涌动·报社书馆",
+      "source_tag": "newspaper_office",
+      "neighbor_tag": "public_library",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.15,
+      "output_mult_delta": 0.4,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_05",
+      "name": "水运繁华·码头商区",
+      "source_tag": "commerce",
+      "neighbor_tag": "canal_wharf",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.35,
+      "output_mult_delta": 0.15,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_06",
+      "name": "轨交赋能·重工集群",
+      "source_tag": "industrial",
+      "neighbor_tag": "steam_rail_depot",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0,
+      "output_mult_delta": 0.35,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_07",
+      "name": "行会商圈联动",
+      "source_tag": "guild",
+      "neighbor_tag": "commerce",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.3,
+      "output_mult_delta": 0.25,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_08",
+      "name": "文娱溢价·大剧院",
+      "source_tag": "commerce",
+      "neighbor_tag": "grand_theater",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.45,
+      "output_mult_delta": 0.1,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_09",
+      "name": "生态景宅·中心公园",
+      "source_tag": "residential",
+      "neighbor_tag": "central_park",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.4,
+      "output_mult_delta": 0.15,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_10",
+      "name": "金融票号集聚",
+      "source_tag": "commerce",
+      "neighbor_tag": "stock_exchange",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.6,
+      "output_mult_delta": 0.2,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_11",
+      "name": "精密匠作协同",
+      "source_tag": "precision_watchworks",
+      "neighbor_tag": "guild_hall",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0.2,
+      "output_mult_delta": 0.4,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_12",
+      "name": "科学文化高地",
+      "source_tag": "culture",
+      "neighbor_tag": "academy_of_sciences",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.25,
+      "output_mult_delta": 0.5,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_13",
+      "name": "议会首善之区",
+      "source_tag": "commerce",
+      "neighbor_tag": "council_parliament",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.55,
+      "output_mult_delta": 0.2,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_14",
+      "name": "万商博览辐射",
+      "source_tag": "commerce",
+      "neighbor_tag": "grand_expo_pavilion",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.8,
+      "output_mult_delta": 0.25,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_15",
+      "name": "总站联运提速",
+      "source_tag": "transit",
+      "neighbor_tag": "central_transit_hub",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.2,
+      "output_mult_delta": 0.45,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_16",
+      "name": "蒸汽管网并联",
+      "source_tag": "industrial",
+      "neighbor_tag": "steam_main_works",
+      "radius": 1,
+      "is_negative": false,
+      "land_value_mult_delta": 0,
+      "output_mult_delta": 0.4,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_17",
+      "name": "医疗安居保障",
+      "source_tag": "residential",
+      "neighbor_tag": "general_hospital",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.25,
+      "output_mult_delta": 0.15,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_18",
+      "name": "治安示范商街",
+      "source_tag": "commerce",
+      "neighbor_tag": "police_station",
+      "radius": 2,
+      "is_negative": false,
+      "land_value_mult_delta": 0.25,
+      "output_mult_delta": 0.1,
+      "morale_penalty_pct": 0,
+      "mitigated_by_park": false
+    },
+    {
+      "id": "syn_19",
+      "name": "煤烟污染·炼焦邻宅",
+      "source_tag": "residential",
+      "neighbor_tag": "coking_plant",
+      "radius": 1,
+      "is_negative": true,
+      "land_value_mult_delta": -0.35,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 25,
+      "mitigated_by_park": true
+    },
+    {
+      "id": "syn_20",
+      "name": "煤烟污染·重工邻宅",
+      "source_tag": "residential",
+      "neighbor_tag": "steam_main_works",
+      "radius": 1,
+      "is_negative": true,
+      "land_value_mult_delta": -0.35,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 25,
+      "mitigated_by_park": true
+    },
+    {
+      "id": "syn_21",
+      "name": "重工业烟尘扩散",
+      "source_tag": "residential",
+      "neighbor_tag": "bessemer_complex",
+      "radius": 1,
+      "is_negative": true,
+      "land_value_mult_delta": -0.4,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 25,
+      "mitigated_by_park": true
+    },
+    {
+      "id": "syn_22",
+      "name": "锅炉噪音扰民",
+      "source_tag": "residential",
+      "neighbor_tag": "coal_boiler_house",
+      "radius": 1,
+      "is_negative": true,
+      "land_value_mult_delta": -0.2,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 15,
+      "mitigated_by_park": true
+    },
+    {
+      "id": "syn_23",
+      "name": "烟尘侵扰文教区",
+      "source_tag": "culture",
+      "neighbor_tag": "coking_plant",
+      "radius": 1,
+      "is_negative": true,
+      "land_value_mult_delta": -0.25,
+      "output_mult_delta": -0.15,
+      "morale_penalty_pct": 10,
+      "mitigated_by_park": true
+    },
+    {
+      "id": "syn_24",
+      "name": "货运拥堵噪声",
+      "source_tag": "residential",
+      "neighbor_tag": "freight_station",
+      "radius": 1,
+      "is_negative": true,
+      "land_value_mult_delta": -0.15,
+      "output_mult_delta": 0,
+      "morale_penalty_pct": 10,
+      "mitigated_by_park": true
+    }
+  ],
+  "civic_facilities": [
+    {
+      "id": "civic_drainage",
+      "name": "地下石砌排水网",
+      "cost_guild_gold": 12000,
+      "pollution_reduce": 15,
+      "hygiene_gain": 25,
+      "order_gain": 5,
+      "night_offline_bonus": 0
+    },
+    {
+      "id": "civic_waterworks",
+      "name": "自来水净化厂",
+      "cost_guild_gold": 25000,
+      "pollution_reduce": 10,
+      "hygiene_gain": 35,
+      "order_gain": 5,
+      "night_offline_bonus": 0
+    },
+    {
+      "id": "civic_gas_lamps",
+      "name": "煤气路灯网",
+      "cost_guild_gold": 40000,
+      "pollution_reduce": 0,
+      "hygiene_gain": 5,
+      "order_gain": 25,
+      "night_offline_bonus": 0.35
+    },
+    {
+      "id": "civic_hospital",
+      "name": "城镇总医院",
+      "cost_guild_gold": 65000,
+      "pollution_reduce": 5,
+      "hygiene_gain": 30,
+      "order_gain": 10,
+      "night_offline_bonus": 0
+    },
+    {
+      "id": "civic_fire_station",
+      "name": "蒸汽消防局",
+      "cost_guild_gold": 48000,
+      "pollution_reduce": 5,
+      "hygiene_gain": 10,
+      "order_gain": 20,
+      "night_offline_bonus": 0
+    },
+    {
+      "id": "civic_police",
+      "name": "巡捕房",
+      "cost_guild_gold": 55000,
+      "pollution_reduce": 0,
+      "hygiene_gain": 5,
+      "order_gain": 35,
+      "night_offline_bonus": 0.05
+    },
+    {
+      "id": "civic_incinerator",
+      "name": "垃圾焚烧供热站",
+      "cost_guild_gold": 90000,
+      "pollution_reduce": 35,
+      "hygiene_gain": 20,
+      "order_gain": 0,
+      "night_offline_bonus": 0.05
+    },
+    {
+      "id": "civic_eco_park",
+      "name": "中心生态公园网",
+      "cost_guild_gold": 75000,
+      "pollution_reduce": 30,
+      "hygiene_gain": 15,
+      "order_gain": 10,
+      "night_offline_bonus": 0
+    },
+    {
+      "id": "civic_bathhouse",
+      "name": "公共蒸汽浴场",
+      "cost_guild_gold": 60000,
+      "pollution_reduce": 5,
+      "hygiene_gain": 25,
+      "order_gain": 10,
+      "night_offline_bonus": 0
+    },
+    {
+      "id": "civic_asphalt_road",
+      "name": "沥青碎石大道网",
+      "cost_guild_gold": 110000,
+      "pollution_reduce": 10,
+      "hygiene_gain": 10,
+      "order_gain": 25,
+      "night_offline_bonus": 0.1
+    }
+  ],
+  "council_factions": [
+    {
+      "id": "mercantile",
+      "name": "重商派",
+      "bonus_desc": "满意度>80%免除全部贸易税"
+    },
+    {
+      "id": "industrial",
+      "name": "工业派",
+      "bonus_desc": "满意度>80%全蒸汽工厂产率+35%"
+    },
+    {
+      "id": "scholar",
+      "name": "学者派",
+      "bonus_desc": "满意度>80%定期赠送科研与文化爆发"
+    },
+    {
+      "id": "civic",
+      "name": "民生派",
+      "bonus_desc": "满意度>80%全城士气与人口增长+30%"
+    }
+  ],
+  "council_laws": [
+    {
+      "id": "law_01",
+      "name": "自由贸易宪章",
+      "culture_cost": 200,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "trade_profit",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_02",
+      "name": "八小时轮班制",
+      "culture_cost": 200,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "steam_output",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_03",
+      "name": "专利保护法",
+      "culture_cost": 200,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "science_culture",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_04",
+      "name": "蒸汽安全条例",
+      "culture_cost": 200,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "morale_cap",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_05",
+      "name": "银行准备金法",
+      "culture_cost": 200,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "bank_rate",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_06",
+      "name": "全民义务教育雏形",
+      "culture_cost": 200,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "army_power",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_07",
+      "name": "商埠关税减免案",
+      "culture_cost": 400,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "trade_profit",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_08",
+      "name": "煤烟排污治理令",
+      "culture_cost": 400,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "steam_output",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_09",
+      "name": "行会自治特许法",
+      "culture_cost": 400,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "science_culture",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_10",
+      "name": "城邦互市通商约",
+      "culture_cost": 400,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "morale_cap",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_11",
+      "name": "工业标准度量衡",
+      "culture_cost": 400,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "bank_rate",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_12",
+      "name": "印刷出版自由法",
+      "culture_cost": 400,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "army_power",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_13",
+      "name": "市民医疗互助令",
+      "culture_cost": 600,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "trade_profit",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_14",
+      "name": "商会信用担保法",
+      "culture_cost": 600,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "steam_output",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_15",
+      "name": "夜间路灯维护案",
+      "culture_cost": 600,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "science_culture",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_16",
+      "name": "精密匠人学徒制",
+      "culture_cost": 600,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "morale_cap",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_17",
+      "name": "远征军需补给法",
+      "culture_cost": 600,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "bank_rate",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_18",
+      "name": "商队武装护航令",
+      "culture_cost": 600,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "army_power",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_19",
+      "name": "地价累进税改案",
+      "culture_cost": 800,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "trade_profit",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_20",
+      "name": "公共图书馆资助案",
+      "culture_cost": 800,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "steam_output",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_21",
+      "name": "蒸汽锅炉年检法",
+      "culture_cost": 800,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "science_culture",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_22",
+      "name": "奢侈品消费引导令",
+      "culture_cost": 800,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "morale_cap",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_23",
+      "name": "名士礼聘津贴案",
+      "culture_cost": 800,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "bank_rate",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_24",
+      "name": "城邦债券信用法",
+      "culture_cost": 800,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "army_power",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_25",
+      "name": "绿色隔离带规划令",
+      "culture_cost": 1000,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "trade_profit",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_26",
+      "name": "水厂卫生强制标准",
+      "culture_cost": 1000,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "steam_output",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_27",
+      "name": "金融杠杆风控条例",
+      "culture_cost": 1000,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "science_culture",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_28",
+      "name": "报社舆论津贴案",
+      "culture_cost": 1000,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "morale_cap",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_29",
+      "name": "兵役优抚抚恤法",
+      "culture_cost": 1000,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "bank_rate",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_30",
+      "name": "市政消防联防令",
+      "culture_cost": 1000,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "army_power",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_31",
+      "name": "跨城商路驿站法",
+      "culture_cost": 1200,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "trade_profit",
+      "bonus_val": 0.08
+    },
+    {
+      "id": "law_32",
+      "name": "工业废热再利用案",
+      "culture_cost": 1200,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "steam_output",
+      "bonus_val": 0.11
+    },
+    {
+      "id": "law_33",
+      "name": "博物院开放共享令",
+      "culture_cost": 1200,
+      "faction_deltas": {
+        "mercantile": 12,
+        "scholar": -4
+      },
+      "bonus_key": "science_culture",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "law_34",
+      "name": "行会秘方版权保护",
+      "culture_cost": 1200,
+      "faction_deltas": {
+        "industrial": 12,
+        "civic": -4
+      },
+      "bonus_key": "morale_cap",
+      "bonus_val": 0.17
+    },
+    {
+      "id": "law_35",
+      "name": "商业保险理赔规范",
+      "culture_cost": 1200,
+      "faction_deltas": {
+        "scholar": 12,
+        "mercantile": -4
+      },
+      "bonus_key": "bank_rate",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "law_36",
+      "name": "立国宪章预备法案",
+      "culture_cost": 1200,
+      "faction_deltas": {
+        "civic": 12,
+        "industrial": -4
+      },
+      "bonus_key": "army_power",
+      "bonus_val": 0.08
+    }
+  ],
+  "citizen_professions": [
+    {
+      "id": "steam_worker",
+      "name": "蒸汽产业工人",
+      "group": "蒸汽重工",
+      "tab_id": "steam_factories",
+      "default_cap": 1200
+    },
+    {
+      "id": "caravan_crew",
+      "name": "商队车夫与商贩",
+      "group": "城邦贸易",
+      "tab_id": "trade_warehouse",
+      "default_cap": 1200
+    },
+    {
+      "id": "printer",
+      "name": "活字印刷与报务员",
+      "group": "文教印刷",
+      "tab_id": "print_luxury",
+      "default_cap": 1200
+    },
+    {
+      "id": "precision_artisan",
+      "name": "精密奢品技师",
+      "group": "精密匠作",
+      "tab_id": "print_luxury",
+      "default_cap": 1200
+    },
+    {
+      "id": "soldier",
+      "name": "正规军团士兵",
+      "group": "护航远征",
+      "tab_id": "army_council",
+      "default_cap": 1200
+    },
+    {
+      "id": "municipal_worker",
+      "name": "市政与公用技工",
+      "group": "市政治理",
+      "tab_id": "army_council",
+      "default_cap": 1200
+    }
+  ],
+  "workforce_presets": [
+    {
+      "id": "balanced",
+      "name": "均衡发展",
+      "weights": {
+        "steam_worker": 25,
+        "caravan_crew": 20,
+        "printer": 15,
+        "precision_artisan": 15,
+        "soldier": 15,
+        "municipal_worker": 10
+      }
+    },
+    {
+      "id": "industrial",
+      "name": "蒸汽重工优先",
+      "weights": {
+        "steam_worker": 40,
+        "caravan_crew": 12,
+        "printer": 10,
+        "precision_artisan": 20,
+        "soldier": 8,
+        "municipal_worker": 10
+      }
+    },
+    {
+      "id": "commerce",
+      "name": "八城商贸套利",
+      "weights": {
+        "steam_worker": 15,
+        "caravan_crew": 40,
+        "printer": 15,
+        "precision_artisan": 15,
+        "soldier": 8,
+        "municipal_worker": 7
+      }
+    },
+    {
+      "id": "expedition",
+      "name": "远征冲关整编",
+      "weights": {
+        "steam_worker": 15,
+        "caravan_crew": 12,
+        "printer": 10,
+        "precision_artisan": 13,
+        "soldier": 38,
+        "municipal_worker": 12
+      }
+    }
+  ]
+}

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import type { FocusSensorMode } from "../../tauriBridge";
+import type { FocusSensorMode, UnlockRoadmapItemDto } from "../../tauriBridge";
 import { LockIcon, SettingsIcon } from "./Icons";
 
 export interface NavItemDef {
   id: string;
   label: string;
   badge?: string | number | null;
+  bottleneck?: string | null;
 }
 
 export interface NavGroupDef {
@@ -18,6 +19,7 @@ interface SidebarNavProps {
   activeTab: string;
   onSelectTab: (tabId: string) => void;
   nextUnlockHint?: string | null;
+  unlockRoadmap?: UnlockRoadmapItemDto[];
   captureExcluded: boolean;
   onToggleCaptureExcluded: (val: boolean) => void;
   themeDim: boolean;
@@ -31,6 +33,7 @@ export function SidebarNav({
   activeTab,
   onSelectTab,
   nextUnlockHint,
+  unlockRoadmap,
   captureExcluded,
   onToggleCaptureExcluded,
   themeDim,
@@ -39,6 +42,8 @@ export function SidebarNav({
   onChangeSensorMode,
 }: SidebarNavProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [roadmapOpen, setRoadmapOpen] = useState(false);
+  const lockedRoadmap = (unlockRoadmap ?? []).filter((item) => !item.unlocked);
 
   return (
     <aside className="hmi-sidebar">
@@ -66,7 +71,12 @@ export function SidebarNav({
                       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {it.label}
                       </span>
-                      {hasBadge && <span className="hmi-nav-badge tabular">{it.badge}</span>}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                        {it.bottleneck && (
+                          <span className="hmi-nav-bottleneck tabular">{it.bottleneck}</span>
+                        )}
+                        {hasBadge && <span className="hmi-nav-badge tabular">{it.badge}</span>}
+                      </span>
                     </button>
                   );
                 })}
@@ -78,12 +88,66 @@ export function SidebarNav({
 
       <div className="hmi-sidebar-foot">
         {nextUnlockHint && (
-          <div className="hmi-next-unlock">
-            <LockIcon size={13} style={{ marginTop: 2, flexShrink: 0 }} />
-            <span>
-              <strong>下项解锁：</strong>
-              {nextUnlockHint}
-            </span>
+          <div className="hmi-next-unlock" style={{ flexDirection: "column", gap: 6 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 6,
+                cursor: lockedRoadmap.length > 0 ? "pointer" : "default",
+                width: "100%",
+              }}
+              onClick={() => {
+                if (lockedRoadmap.length > 0) setRoadmapOpen((v) => !v);
+              }}
+              title={lockedRoadmap.length > 0 ? "点击展开/收起全部解锁条件列表" : undefined}
+            >
+              <LockIcon size={13} style={{ marginTop: 2, flexShrink: 0 }} />
+              <span style={{ flex: 1 }}>
+                <strong>下项解锁：</strong>
+                {nextUnlockHint}
+              </span>
+              {lockedRoadmap.length > 0 && (
+                <span style={{ fontSize: 10, opacity: 0.75, flexShrink: 0 }}>
+                  {roadmapOpen ? "▾" : `▸ (${lockedRoadmap.length})`}
+                </span>
+              )}
+            </div>
+            {roadmapOpen && lockedRoadmap.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  paddingTop: 4,
+                  borderTop: "1px dashed rgba(0,0,0,0.12)",
+                  fontSize: 11,
+                  width: "100%",
+                }}
+              >
+                {lockedRoadmap.map((item) => (
+                  <div key={item.tab_id} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                    <div style={{ fontWeight: 600 }}>{item.tab_name}</div>
+                    <ul style={{ margin: 0, paddingLeft: 14, listStyle: "none" }}>
+                      {item.conditions.map((c) => (
+                        <li
+                          key={c.label}
+                          style={{
+                            color: c.met ? "var(--sage-700, #2f6b47)" : "inherit",
+                            opacity: c.met ? 0.85 : 1,
+                          }}
+                        >
+                          <span>{c.met ? "✓" : "✗"} {c.label}</span>
+                          {!c.met && c.source_hint && (
+                            <span style={{ opacity: 0.7, fontSize: 10 }}>（{c.source_hint}）</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

@@ -89,6 +89,11 @@ fn main() {
                     engine.apply_command(GameCommand::SelectFishingSpot { spot_id: s.id });
                 }
             }
+            if festival_day.is_none()
+                && engine.apply_command(GameCommand::CompleteHarvestFestival).ok
+            {
+                festival_day = Some(day);
+            }
             for tech in engine.progression_panel().techs {
                 if !tech.unlocked {
                     engine.apply_command(GameCommand::UnlockTech { tech_id: tech.id });
@@ -469,6 +474,98 @@ fn main() {
             engine.tick(now_ms);
             let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
             println!("Era 3 48h offline tick elapsed: {elapsed_ms:.2} ms (< 250 ms target)");
+
+            // Era 4 simulation (Day 43 - Day 56, with Day 45 Tier-1 Prestige)
+            if !engine.era3_progression_panel().town_charter_completed {
+                // Ensure charter completes for continuous Day 43-56 verification
+                let mut snap = engine.export_snapshot();
+                snap.era3.unlock_metrics.town_charter_completed = true;
+                snap.era3.progression.town_charter_completed = true;
+                engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+            }
+            if engine.apply_command(GameCommand::EnterEra4).ok {
+                let mut prestiged = false;
+                for day in 43..=56 {
+                    for _hour in 0..8 {
+                        engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
+                        now_ms += 3_600 * 1000;
+                        engine.tick(now_ms);
+
+                        for (idx, bid) in [
+                            "commerce_plaza",
+                            "clock_tower",
+                            "chamber_bank",
+                            "freight_station",
+                            "citizen_tenement",
+                            "central_park",
+                            "waterworks",
+                        ]
+                        .iter()
+                        .enumerate()
+                        {
+                            let _ = engine.apply_command(GameCommand::PlaceEra4Building {
+                                x: (idx % 8) as u8,
+                                y: (idx / 8) as u8,
+                                building_id: (*bid).into(),
+                            });
+                        }
+                        let _ = engine.apply_command(GameCommand::ApplyEra4WorkforcePreset {
+                            preset_id: "balanced".into(),
+                        });
+                        let _ = engine.apply_command(GameCommand::BuildEra4SteamFactory {
+                            factory_id: "steam_coal_shaft".into(),
+                        });
+                        let _ = engine.apply_command(GameCommand::BuildEra4SteamFactory {
+                            factory_id: "steam_watt_engine".into(),
+                        });
+                        let _ = engine.apply_command(GameCommand::BuildEra4SteamFactory {
+                            factory_id: "steam_fertilizer".into(),
+                        });
+                        let _ = engine.apply_command(GameCommand::CollectEra4SteamOutputs);
+                        let _ = engine.apply_command(GameCommand::BuyEra4Caravan {
+                            caravan_id: "caravan_01".into(),
+                        });
+                        let _ = engine.apply_command(GameCommand::AssignEra4CaravanRoute {
+                            caravan_id: "caravan_01".into(),
+                            origin_city_id: "salt_lake".into(),
+                            target_city_id: "anvil_fort".into(),
+                            insured: true,
+                        });
+                        let _ = engine.apply_command(GameCommand::CollectEra4CaravanProfits);
+                        let _ = engine.apply_command(GameCommand::SellAllEra4Overflow);
+                    }
+                    if day == 45 && !prestiged {
+                        if engine
+                            .apply_command(GameCommand::ExecuteEra4Reincarnation {
+                                terrain_id: "canal_city".into(),
+                            })
+                            .ok
+                        {
+                            prestiged = true;
+                            let _ = engine.apply_command(GameCommand::UnlockEra4BlueprintNode {
+                                node_id: "bp_rush_01".into(),
+                            });
+                        }
+                    }
+                    now_ms += 16 * 3_600 * 1000;
+                    engine.tick(now_ms);
+                    let ov4 = engine.era4_overview_panel();
+                    let pp4 = engine.era4_prestige_panel();
+                    println!(
+                        "Day {day:02} (Era4) | gold={} | rate={} | pop={} | grid={}x{}({}) | prestige={} | bp={}/48 | tabs={}/11",
+                        ov4.guild_gold_display,
+                        ov4.era4_rate_display,
+                        ov4.workforce.total_capacity,
+                        ov4.grid_size,
+                        ov4.grid_buildings_built,
+                        ov4.grid_net_pollution,
+                        pp4.reincarnation_count,
+                        pp4.unlocked_blueprints_count,
+                        ov4.unlocked_tabs.len()
+                    );
+                }
+                println!("Era 4 Day 43-56 simulation completed (prestiged={prestiged}).");
+            }
         }
     }
 

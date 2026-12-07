@@ -579,23 +579,24 @@ impl Era3State {
         let mut tabs = vec![
             "wilderness".to_string(),
             "market_warehouse".to_string(),
+            "e3_compendium".to_string(),
         ];
 
-        // 3. 冶金窑炉与铁匠: 密林 & 青石探索度 >= 20% 且 村民上限 >= 40 且 新增通宝 >= 2,000
+        // 3. 冶金窑炉与铁匠: 密林 & 青石探索度 >= 20% 且 村民上限 >= 40 且 新增通宝 >= 20,000
         if legacy
             || (m.map01_explore_pct >= 20.0
                 && m.map02_explore_pct >= 20.0
                 && pop >= 40
-                && earned >= 2_000.0)
+                && earned >= 20_000.0)
         {
             tabs.push("metallurgy".to_string());
         }
 
-        // 4. 内河造船与航运: 冶金/窑炉 >= 30 批 且 民居达青砖瓦房(3阶) 且 新增通宝 >= 10,000
+        // 4. 内河造船与航运: 冶金/窑炉 >= 30 批 且 民居达青砖瓦房(3阶) 且 新增通宝 >= 100,000
         if legacy
             || (m.metallurgy_batches >= 30
                 && self.workforce.housing_level >= 3
-                && earned >= 10_000.0)
+                && earned >= 100_000.0)
         {
             tabs.push("shipping".to_string());
         }
@@ -605,15 +606,15 @@ impl Era3State {
             tabs.push("civic".to_string());
         }
 
-        // 6. 水力动能网: 铁匠锻造装备/升级件 >= 15 件 且 村落士气曾达 >= 130% 且 新增通宝 >= 60,000
+        // 6. 水力动能网: 铁匠锻造装备/升级件 >= 15 件 且 村落士气曾达 >= 130% 且 新增通宝 >= 450,000
         if legacy
-            || (m.smithy_gear_crafted >= 15 && m.peak_morale_pct >= 130.0 && earned >= 60_000.0)
+            || (m.smithy_gear_crafted >= 15 && m.peak_morale_pct >= 130.0 && earned >= 450_000.0)
         {
             tabs.push("hydro".to_string());
         }
 
-        // 7. 村落科技: 水力总输出 >= 100 kW 且 村民上限 >= 100 且 新增通宝 >= 120,000
-        if legacy || (m.hydro_total_kw >= 100 && pop >= 100 && earned >= 120_000.0) {
+        // 7. 村落科技: 水力总输出 >= 100 kW 且 村民上限 >= 100 且 新增通宝 >= 1,200,000
+        if legacy || (m.hydro_total_kw >= 100 && pop >= 100 && earned >= 1_200_000.0) {
             tabs.push("e3_tech".to_string());
         }
 
@@ -636,16 +637,7 @@ impl Era3State {
             tabs.push("militia".to_string());
         }
 
-        // 10. 线索图鉴: 点亮时代3图鉴 >= 80 格 且 通关野外清剿 >= 15 关 且 修复圣物 >= 3 件
-        if legacy
-            || (m.discovered_compendium_count >= 80
-                && m.combat_stage_cleared >= 15
-                && m.repaired_relics_count >= 3)
-        {
-            tabs.push("e3_compendium".to_string());
-        }
-
-        // 11. 政务台自动化: 村民上限 >= 250 且 通关野外清剿 >= 30 关 且 研发时代3科技 >= 60 项
+        // 10. 政务台自动化: 村民上限 >= 250 且 通关野外清剿 >= 30 关 且 研发时代3科技 >= 60 项
         if legacy
             || (pop >= 250 && m.combat_stage_cleared >= 30 && m.unlocked_techs_count >= 60)
         {
@@ -655,66 +647,223 @@ impl Era3State {
         tabs
     }
 
-    pub fn next_unlock_hint(&self) -> Option<String> {
+    pub fn unlock_roadmap(&self) -> Vec<crate::command::UnlockRoadmapItemDto> {
+        use crate::command::{UnlockConditionDto, UnlockRoadmapItemDto};
         if !self.unlocked {
-            return None;
+            return Vec::new();
         }
-        let tabs = self.unlocked_tabs();
         let earned = self.era3_total_town_coins_earned.to_f64_clamped();
         let earned_s = BigNumber::from_f64(earned).format_short();
         let pop = self.workforce.total_capacity;
         let m = &self.unlock_metrics;
+        let tabs = self.unlocked_tabs();
+        let has = |id: &str| tabs.iter().any(|t| t == id);
 
-        if !tabs.iter().any(|t| t == "metallurgy") {
-            Some(format!(
-                "需密林 {:.0}%/20% · 青石 {:.0}%/20% · 村民 {pop}/40 · 新增通宝 {earned_s}/2.0k 解锁「冶金窑炉与铁匠」",
-                m.map01_explore_pct, m.map02_explore_pct
-            ))
-        } else if !tabs.iter().any(|t| t == "shipping") {
-            Some(format!(
-                "需冶金窑炉 {}/30 批 · 民居 {}/3 阶 · 新增通宝 {earned_s}/10.0k 解锁「内河造船与航运」",
-                m.metallurgy_batches, self.workforce.housing_level
-            ))
-        } else if !tabs.iter().any(|t| t == "civic") {
-            Some(format!(
-                "需内河航线 {}/1 条 · 村民 {pop}/60 · 新增通宝 {earned_s}/25.0k 解锁「酒馆民生与医馆」",
-                m.active_shipping_routes
-            ))
-        } else if !tabs.iter().any(|t| t == "hydro") {
-            Some(format!(
-                "需铁匠装备 {}/15 件 · 峰值士气 {:.0}%/130% · 新增通宝 {earned_s}/60.0k 解锁「水力动能网」",
-                m.smithy_gear_crafted, m.peak_morale_pct
-            ))
-        } else if !tabs.iter().any(|t| t == "e3_tech") {
-            Some(format!(
-                "需水力 {}/100 kW · 村民 {pop}/100 · 新增通宝 {earned_s}/120.0k 解锁「村落科技」",
-                m.hydro_total_kw
-            ))
-        } else if !tabs.iter().any(|t| t == "research") {
-            Some(format!(
-                "需科技 {}/10 · 村民 {pop}/150 · 河谷 {:.0}%/60% · 竹海 {:.0}%/60% 解锁「学堂科研与考古」",
-                m.unlocked_techs_count, m.map03_explore_pct, m.map04_explore_pct
-            ))
-        } else if !tabs.iter().any(|t| t == "militia") {
-            Some(format!(
-                "需精铁能力锁({}) · 汤剂 {}/20 批 · 科技 {}/25 解锁「民兵清剿与村规」",
-                if m.iron_tools_unlocked { "已成" } else { "未成" },
-                m.clinic_tonics_brewed,
-                m.unlocked_techs_count
-            ))
-        } else if !tabs.iter().any(|t| t == "e3_compendium") {
-            Some(format!(
-                "需图鉴 {}/80 · 清剿 {}/15 关 · 修复圣物 {}/3 件 解锁「线索图鉴」",
-                m.discovered_compendium_count, m.combat_stage_cleared, m.repaired_relics_count
-            ))
-        } else if !tabs.iter().any(|t| t == "governance") {
-            Some(format!(
-                "需村民 {pop}/250 · 清剿 {}/30 关 · 科技 {}/60 解锁「政务台自动化」",
-                m.combat_stage_cleared, m.unlocked_techs_count
-            ))
-        } else {
-            None
+        vec![
+            UnlockRoadmapItemDto {
+                tab_id: "metallurgy".to_string(),
+                tab_name: "冶金窑炉与铁匠".to_string(),
+                unlocked: has("metallurgy"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("密林探索 {:.0}%/20%", m.map01_explore_pct),
+                        met: m.map01_explore_pct >= 20.0,
+                        source_hint: Some("在「荒野采集与渔猎」探索密林".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("青石探索 {:.0}%/20%", m.map02_explore_pct),
+                        met: m.map02_explore_pct >= 20.0,
+                        source_hint: Some("在「荒野采集与渔猎」探索青石".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("村民 {pop}/40"),
+                        met: pop >= 40,
+                        source_hint: Some("点击顶部人口栏扩建民居".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增通宝 {earned_s}/20k"),
+                        met: earned >= 20_000.0,
+                        source_hint: Some("在「市场仓库与奇货」出售产出".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "shipping".to_string(),
+                tab_name: "内河造船与航运".to_string(),
+                unlocked: has("shipping"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("冶金窑炉 {}/30 批", m.metallurgy_batches),
+                        met: m.metallurgy_batches >= 30,
+                        source_hint: Some("在「冶金窑炉与铁匠」冶炼金属".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("民居 {}/3 阶", self.workforce.housing_level),
+                        met: self.workforce.housing_level >= 3,
+                        source_hint: Some("点击顶部人口栏升至青砖瓦房".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增通宝 {earned_s}/100k"),
+                        met: earned >= 100_000.0,
+                        source_hint: Some("出售冶金产物或荒野山货".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "civic".to_string(),
+                tab_name: "酒馆民生与医馆".to_string(),
+                unlocked: has("civic"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("内河航线 {}/1 条", m.active_shipping_routes),
+                        met: m.active_shipping_routes >= 1,
+                        source_hint: Some("在「内河造船与航运」开通航线".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("村民 {pop}/60"),
+                        met: pop >= 60,
+                        source_hint: Some("点击顶部人口栏扩建民居".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增通宝 {earned_s}/25k"),
+                        met: earned >= 25_000.0,
+                        source_hint: Some("累计村镇通宝收入".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "hydro".to_string(),
+                tab_name: "水力动能网".to_string(),
+                unlocked: has("hydro"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("铁匠装备 {}/15 件", m.smithy_gear_crafted),
+                        met: m.smithy_gear_crafted >= 15,
+                        source_hint: Some("在「冶金窑炉与铁匠」锻造装备".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("峰值士气 {:.0}%/130%", m.peak_morale_pct),
+                        met: m.peak_morale_pct >= 130.0,
+                        source_hint: Some("在「酒馆民生与医馆」配餐提升士气".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增通宝 {earned_s}/450k"),
+                        met: earned >= 450_000.0,
+                        source_hint: Some("航运与市场贸易累计通宝".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "e3_tech".to_string(),
+                tab_name: "村落科技".to_string(),
+                unlocked: has("e3_tech"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("水力 {}/100 kW", m.hydro_total_kw),
+                        met: m.hydro_total_kw >= 100,
+                        source_hint: Some("在「水力动能网」建造水车提升功率".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("村民 {pop}/100"),
+                        met: pop >= 100,
+                        source_hint: Some("点击顶部人口栏扩建民居".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增通宝 {earned_s}/1.2M"),
+                        met: earned >= 1_200_000.0,
+                        source_hint: Some("累计村镇通宝收入".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "research".to_string(),
+                tab_name: "学堂科研与考古".to_string(),
+                unlocked: has("research"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("已研科技 {}/10", m.unlocked_techs_count),
+                        met: m.unlocked_techs_count >= 10,
+                        source_hint: Some("在「村落科技」研发 10 项科技".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("村民 {pop}/150"),
+                        met: pop >= 150,
+                        source_hint: Some("点击顶部人口栏扩建民居".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("翡翠河谷 {:.0}%/60%", m.map03_explore_pct),
+                        met: m.map03_explore_pct >= 60.0,
+                        source_hint: Some("在「荒野采集与渔猎」探索翡翠河谷".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("苍翠竹海 {:.0}%/60%", m.map04_explore_pct),
+                        met: m.map04_explore_pct >= 60.0,
+                        source_hint: Some("在「荒野采集与渔猎」探索苍翠竹海".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "militia".to_string(),
+                tab_name: "民兵清剿与村规".to_string(),
+                unlocked: has("militia"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: "精铁能力锁".to_string(),
+                        met: m.iron_tools_unlocked,
+                        source_hint: Some("在「冶金窑炉与铁匠」解锁精铁农具".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("医馆汤剂 {}/20 批", m.clinic_tonics_brewed),
+                        met: m.clinic_tonics_brewed >= 20,
+                        source_hint: Some("在「酒馆民生与医馆」熬制汤剂".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {}/25", m.unlocked_techs_count),
+                        met: m.unlocked_techs_count >= 25,
+                        source_hint: Some("在「村落科技」研发 25 项科技".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "governance".to_string(),
+                tab_name: "政务台自动化".to_string(),
+                unlocked: has("governance"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("村民 {pop}/250"),
+                        met: pop >= 250,
+                        source_hint: Some("点击顶部人口栏扩建民居".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("野外清剿 {}/30 关", m.combat_stage_cleared),
+                        met: m.combat_stage_cleared >= 30,
+                        source_hint: Some("在「民兵清剿与村规」推进清剿关卡".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {}/60", m.unlocked_techs_count),
+                        met: m.unlocked_techs_count >= 60,
+                        source_hint: Some("在「村落科技」研发 60 项科技".to_string()),
+                    },
+                ],
+            },
+        ]
+    }
+
+    pub fn next_unlock_hint(&self) -> Option<String> {
+        if !self.unlocked {
+            return None;
         }
+        self.unlock_roadmap()
+            .into_iter()
+            .find(|item| !item.unlocked)
+            .map(|item| {
+                let conds: Vec<String> = item
+                    .conditions
+                    .iter()
+                    .map(|c| format!("{} {}", c.label, if c.met { "✓" } else { "✗" }))
+                    .collect();
+                format!("需{} 解锁「{}」", conds.join(" · "), item.tab_name)
+            })
     }
 
     pub fn secondary_gates(&self) -> Era3SecondaryGates {
@@ -1520,7 +1669,7 @@ mod tests {
         s.unlocked = true;
         s.add_starting_town_coins(1_500.0);
 
-        assert_eq!(s.unlocked_tabs(), vec!["wilderness", "market_warehouse"]);
+        assert_eq!(s.unlocked_tabs(), vec!["wilderness", "market_warehouse", "e3_compendium"]);
         assert!(s.next_unlock_hint().is_some());
         assert_eq!(s.secondary_gates().merchant_tier, 0);
 
@@ -1530,10 +1679,19 @@ mod tests {
         s.workforce.total_capacity = 45;
         assert!(!s.unlocked_tabs().contains(&"metallurgy".to_string()));
 
-        // Once Era 3 earned coins >= 2,000, metallurgy unlocks
+        // Once Era 3 earned coins >= 20,000, metallurgy unlocks (2,000 is not enough)
         s.add_town_coins(2_000.0);
+        assert!(!s.unlocked_tabs().contains(&"metallurgy".to_string()));
+        s.add_town_coins(18_000.0);
         assert!(s.unlocked_tabs().contains(&"metallurgy".to_string()));
         assert!(!s.unlocked_tabs().contains(&"shipping".to_string()));
+
+        // Shipping requires metallurgy_batches >= 30 AND housing_level >= 3 AND earned >= 100,000
+        s.unlock_metrics.metallurgy_batches = 30;
+        s.workforce.housing_level = 3;
+        assert!(!s.unlocked_tabs().contains(&"shipping".to_string()));
+        s.add_town_coins(80_000.0);
+        assert!(s.unlocked_tabs().contains(&"shipping".to_string()));
     }
 
     #[test]
@@ -1588,7 +1746,8 @@ mod tests {
         assert_eq!(mil_dto.festivals.len(), 16);
         assert_eq!(s.governance.panel_dto().rules.len(), 60);
         let prog_dto = s.progression.panel_dto(&s.clues, 30, 0, 0, 0.0, 0, 0);
-        assert_eq!(prog_dto.techs.len(), 180);
+        assert_eq!(prog_dto.techs.len(), 5);
+        assert_eq!(prog_dto.total_techs_count, 180);
         assert_eq!(prog_dto.clues.len(), 6);
         assert_eq!(prog_dto.compendium_categories.len(), 7);
         assert_eq!(prog_dto.trials.len(), 3);

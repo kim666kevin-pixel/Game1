@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一亩农田 · PC 端 L1 / L2 / L3 统一 HMI 设计与交互原型</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-canvas: #F3F6F1;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #FAFBF9;
+      --bg-subtle: #EAEFE8;
+      --border-hairline: #DCE5D9;
+      --border-strong: #BECEBA;
+      --ink-primary: #18231B;
+      --ink-secondary: #485A4D;
+      --ink-muted: #75877B;
+      --sage-600: #2A7844;
+      --sage-700: #1F5E34;
+      --sage-50: #EBF6EE;
+      --sage-border: #B3D9BE;
+      --amber-600: #BD7611;
+      --amber-50: #FEF6E6;
+      --amber-border: #F0D298;
+      --blue-600: #2563A6;
+      --blue-50: #EAF3FD;
+      --blue-border: #B8D4F4;
+      --rose-600: #C22F36;
+      --rose-50: #FFF0F1;
+      --rose-border: #F4C0C3;
+      --glass-l1: rgba(250, 252, 249, 0.92);
+      --glass-l2: rgba(252, 253, 251, 0.96);
+      --shadow-l1: 0 4px 14px rgba(16, 36, 22, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --shadow-l2: 0 14px 34px -6px rgba(16, 36, 22, 0.18), 0 0 0 1px rgba(176, 198, 174, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    body.theme-dim {
+      --bg-canvas: #181D1A;
+      --bg-surface: #202622;
+      --bg-elevated: #252C28;
+      --bg-subtle: #2B342E;
+      --border-hairline: #323D36;
+      --border-strong: #445349;
+      --ink-primary: #E9F0EB;
+      --ink-secondary: #B2C2B7;
+      --ink-muted: #7D9184;
+      --sage-600: #3D9B5C;
+      --sage-700: #2F7D47;
+      --sage-50: rgba(61, 155, 92, 0.15);
+      --sage-border: rgba(61, 155, 92, 0.35);
+      --amber-600: #E2A23B;
+      --amber-50: rgba(226, 162, 59, 0.14);
+      --amber-border: rgba(226, 162, 59, 0.35);
+      --blue-600: #5B9FE3;
+      --blue-50: rgba(91, 159, 227, 0.14);
+      --blue-border: rgba(91, 159, 227, 0.35);
+      --rose-600: #E5646B;
+      --rose-50: rgba(229, 100, 107, 0.14);
+      --rose-border: rgba(229, 100, 107, 0.35);
+      --glass-l1: rgba(30, 36, 32, 0.92);
+      --glass-l2: rgba(32, 39, 34, 0.96);
+      --shadow-l1: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-l2: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(80, 100, 86, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-size: 13px;
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(16, 36, 22, 0.04);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+    }
+    .surface-card.interactive:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 6px 18px rgba(16, 36, 22, 0.07);
+    }
+    .pressable { transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease; }
+    .pressable:active:not(:disabled) { transform: scale(0.97); }
+
+    /* Desktop stage */
+    .desktop-stage {
+      background:
+        radial-gradient(ellipse at 18% 15%, rgba(42, 120, 68, 0.10), transparent 46%),
+        radial-gradient(ellipse at 85% 82%, rgba(37, 99, 166, 0.09), transparent 48%),
+        linear-gradient(140deg, #E7ECE8 0%, #DAE2DC 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    body.theme-dim .desktop-stage {
+      background:
+        radial-gradient(ellipse at 18% 15%, rgba(61, 155, 92, 0.14), transparent 46%),
+        radial-gradient(ellipse at 85% 82%, rgba(91, 159, 227, 0.10), transparent 48%),
+        linear-gradient(140deg, #141916 0%, #1C231F 100%);
+    }
+
+    /* L1 exact 300x28px */
+    .l1-bar-proto {
+      width: 300px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: var(--glass-l1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-l1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      line-height: 1;
+      user-select: none;
+      cursor: grab;
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .l1-bar-proto:active { cursor: grabbing; }
+    .l1-bar-proto:hover { border-color: var(--sage-600); }
+    .l1-bar-proto.alert-state { border-color: var(--amber-600); }
+
+    .l1-focus-hairline {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      transition: width 0.35s ease, background-color 0.3s ease;
+    }
+
+    @keyframes tickerFade {
+      0% { opacity: 0; transform: translateY(3px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .ticker-anim { animation: tickerFade 0.22s ease; }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    .pulse-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+
+    /* L2 exact 340x320px */
+    .l2-drawer-proto {
+      width: 340px;
+      height: 320px;
+      padding: 11px;
+      border-radius: 11px;
+      background: var(--glass-l2);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-l2);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11px;
+      animation: drawerPop 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes drawerPop {
+      0% { opacity: 0; transform: translateY(6px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Floating gain particle */
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.95); }
+      20% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -28px) scale(1.02); }
+    }
+    .float-gain {
+      position: fixed;
+      pointer-events: none;
+      z-index: 90;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sage-600);
+      text-shadow: 0 1px 6px rgba(255,255,255,0.9);
+      animation: floatUp 0.9s ease-out forwards;
+    }
+    body.theme-dim .float-gain { text-shadow: 0 1px 6px rgba(0,0,0,0.8); }
+
+    /* HelpTip */
+    .help-tip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .help-tip-btn {
+      width: 16px; height: 16px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--bg-subtle); color: var(--ink-secondary);
+      font-size: 10px; font-weight: 700; display: inline-flex;
+      align-items: center; justify-content: center; cursor: help;
+      transition: all 0.15s ease;
+    }
+    .help-tip-btn:hover { background: var(--sage-600); color: #fff; border-color: var(--sage-600); }
+    .help-tip-pop {
+      display: none; position: absolute; left: 50%; bottom: calc(100% + 7px);
+      transform: translateX(-50%); width: 236px; padding: 8px 10px;
+      background: #17211A; color: #F2F6F3; border-radius: 8px;
+      font-size: 11px; line-height: 1.5; font-weight: 400;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); z-index: 70; pointer-events: none;
+    }
+    .help-tip-wrap:hover .help-tip-pop,
+    .help-tip-wrap:focus-within .help-tip-pop { display: block; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    /* Keycap badge */
+    .kbd {
+      display: inline-flex; align-items: center; padding: 1px 5px;
+      border-radius: 4px; font-size: 10px; font-family: ui-monospace, monospace;
+      background: var(--bg-subtle); border: 1px solid var(--border-strong);
+      color: var(--ink-secondary); line-height: 1.3;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Showcase Switcher -->
+  <header class="sticky top-0 z-40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b" style="background:var(--bg-surface);border-color:var(--border-hairline)">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm" style="background:linear-gradient(135deg,#2A7844,#1F5E34)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="font-semibold text-sm leading-tight" style="color:var(--ink-primary)">一亩农田 · PC 端 L1 / L2 / L3 统一 HMI 原型</div>
+        <div class="text-[11px]" style="color:var(--ink-muted)">精雕微交互 · 实时 1s 演算 · 日间宣纸 / 暗灰护眼双主题</div>
+      </div>
+    </div>
+
+    <nav class="flex items-center gap-1 p-1 rounded-xl" style="background:var(--bg-subtle)" id="top-view-nav">
+      <button data-view="desktop" class="view-btn px-3 py-1.5 rounded-lg text-xs font-medium pressable">桌面 L1 + L2 实景</button>
+      <button data-view="l3" class="view-btn px-3 py-1.5 rounded-lg text-xs font-medium pressable">L3 统一控制台</button>
+      <button data-view="spec" class="view-btn px-3 py-1.5 rounded-lg text-xs font-medium pressable">HMI 规范与改造</button>
+    </nav>
+
+    <div class="flex items-center gap-2 text-xs">
+      <div class="inline-flex rounded-lg border overflow-hidden" style="border-color:var(--border-strong);background:var(--bg-surface)">
+        <button data-era="era1" class="era-switch-global px-2.5 py-1 text-xs font-medium transition">时代 1 农耕</button>
+        <button data-era="era2" class="era-switch-global px-2.5 py-1 text-xs font-medium transition">时代 2 庄园</button>
+        <button data-era="era3" class="era-switch-global px-2.5 py-1 text-xs font-medium transition">时代 3 村庄</button>
+        <button data-era="era4" class="era-switch-global px-2.5 py-1 text-xs font-medium transition">时代 4 城镇</button>
+        <button data-era="era5" class="era-switch-global px-2.5 py-1 text-xs font-medium transition">时代 5 邦国</button>
+      </div>
+      <button id="btn-theme-toggle" class="px-2.5 py-1 rounded-lg border text-xs font-medium pressable flex items-center gap-1.5" style="border-color:var(--border-strong);background:var(--bg-surface);color:var(--ink-secondary)" title="切换日间宣纸 / 暗灰护眼主题">
+        <span id="theme-icon"></span>
+        <span id="theme-label">护眼暗灰</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="global-toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-xl text-xs font-medium shadow-xl border transition-all flex items-center gap-2"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 max-w-[1340px] w-full mx-auto">
+
+    <!-- ==================== VIEW 1: DESKTOP L1 + L2 ==================== -->
+    <section id="view-desktop" class="space-y-4">
+      <!-- Interactive Simulation Controls -->
+      <div class="surface-card p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-medium" style="color:var(--ink-secondary)">模拟专注槽</span>
+            <input id="sim-focus-slider" type="range" min="0" max="100" value="84" class="w-28 accent-[#2A7844]" />
+            <span id="sim-focus-val" class="tabular font-semibold w-10" style="color:var(--amber-600)">84%</span>
+          </div>
+          <button id="btn-sim-boss" class="px-2.5 py-1 rounded-lg border text-xs font-medium pressable flex items-center gap-1.5" style="border-color:var(--border-strong);background:var(--bg-elevated);color:var(--ink-primary)">
+            <span>老板键隐身</span>
+            <span class="kbd">H</span>
+          </button>
+          <button id="btn-sim-opacity" class="px-2.5 py-1 rounded-lg border text-xs font-medium pressable" style="border-color:var(--border-strong);background:var(--bg-elevated);color:var(--ink-primary)">
+            Alt+单击透明度 <strong id="sim-opacity-label" class="tabular ml-0.5">100%</strong>
+          </button>
+          <button id="btn-sim-edge" class="px-2.5 py-1 rounded-lg border text-xs font-medium pressable" style="border-color:var(--border-strong);background:var(--bg-elevated);color:var(--ink-primary)">
+            切换停靠边缘: <strong id="sim-edge-label">右下角</strong>
+          </button>
+        </div>
+        <div class="text-[11px] flex items-center gap-2" style="color:var(--ink-muted)">
+          <span>悬停 L1 暂停轮播 · 拖拽 L1 自动吸边 · 点击 L2 动态直达 L3</span>
+          <span class="kbd">Esc</span>
+        </div>
+      </div>
+
+      <!-- Simulated Office Desktop Stage -->
+      <div id="desktop-stage" class="desktop-stage rounded-2xl border min-h-[520px] p-5 flex flex-col justify-between" style="border-color:var(--border-strong)">
+        <!-- Realistic Minimal Office Window Backdrop -->
+        <div class="max-w-lg rounded-xl p-5 pointer-events-none select-none border" style="background:rgba(255,255,255,0.52);border-color:rgba(255,255,255,0.65);backdrop-filter:blur(6px)">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+              <span class="text-[11px] text-slate-500 ml-2 font-medium">2026_Q4_架构评审纪要.md — 模拟办公桌面</span>
+            </div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-500">WS_EX_NOACTIVATE</span>
+          </div>
+          <div class="space-y-2.5">
+            <div class="h-3 bg-slate-300/60 rounded w-3/5"></div>
+            <div class="h-2.5 bg-slate-300/45 rounded w-full"></div>
+            <div class="h-2.5 bg-slate-300/45 rounded w-5/6"></div>
+            <div class="h-2.5 bg-slate-300/45 rounded w-2/3"></div>
+          </div>
+          <div class="mt-4 grid grid-cols-3 gap-2.5">
+            <div class="h-12 rounded-lg bg-slate-200/50 border border-slate-300/40"></div>
+            <div class="h-12 rounded-lg bg-slate-200/50 border border-slate-300/40"></div>
+            <div class="h-12 rounded-lg bg-slate-200/50 border border-slate-300/40"></div>
+          </div>
+        </div>
+
+        <!-- Boss Key Hidden Banner -->
+        <div id="boss-hidden-notice" class="hidden self-center px-4 py-2.5 rounded-xl text-xs shadow-xl flex items-center gap-2" style="background:#17211A;color:#F2F6F3">
+          <span>🔒 已触发全局老板键，L1 / L2 已秒隐至系统托盘。按 <span class="kbd" style="background:#2A382F;color:#fff;border-color:#44574A">H</span> 或点击上方按钮恢复。</span>
+        </div>
+
+        <!-- Anchored L1 + L2 Widget Stack (Auto-flips for Top vs Bottom Edge!) -->
+        <div id="desktop-widgets-wrap" class="flex flex-col items-end gap-2 transition-all duration-200" style="position:absolute;right:20px;bottom:20px;">
+          <div id="l2-drawer-box" class="l2-drawer-proto"></div>
+          <div id="l1-bar-box" class="l1-bar-proto" title="单击展开/收起 L2 | 双击进入 L3 | 悬停暂停轮播 | Alt+单击调透明度"></div>
+        </div>
+      </div>
+
+      <!-- Highlights of Polished Interaction Logic -->
+      <div class="grid md:grid-cols-3 gap-3.5 text-xs">
+        <div class="surface-card p-4">
+          <div class="font-semibold mb-1.5 flex items-center gap-1.5" style="color:var(--sage-600)">
+            <span>01 · 悬停暂停与边缘自适应</span>
+          </div>
+          <p style="color:var(--ink-secondary)">鼠标移入 L1 时自动暂停 3 秒轮播，阅读不跳字；停靠屏幕顶部时 L2 自动向下展开，停靠底部时向上展开，彻底避免超出屏幕。</p>
+        </div>
+        <div class="surface-card p-4">
+          <div class="font-semibold mb-1.5 flex items-center gap-1.5" style="color:var(--amber-600)">
+            <span>02 · L2 动态直达 L3 深链</span>
+          </div>
+          <p style="color:var(--ink-secondary)">点击 L2 任意一条事件日志（如酒窖传世出窖、漂流瓶到手），自动打开 L3 并精准定位到对应业务页签，缩短跨层操作路径。</p>
+        </div>
+        <div class="surface-card p-4">
+          <div class="font-semibold mb-1.5 flex items-center gap-1.5" style="color:var(--blue-600)">
+            <span>03 · 日间宣纸 / 护眼暗灰双主题</span>
+          </div>
+          <p style="color:var(--ink-secondary)">纯 CSS 变量驱动一键切换日间暖白与深色 IDE 同频暗灰主题，配合自定义线性 SVG 图标与等宽防抖数字，办公场景更耐看。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: L3 UNIFIED CONSOLE ==================== -->
+    <section id="view-l3" class="hidden">
+      <div class="surface-card overflow-hidden flex flex-col min-h-[690px]" style="border-color:var(--border-strong)">
+
+        <!-- Unified Sticky Top Command Bar (52px) -->
+        <div id="l3-topbar" class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+          <!-- Rendered dynamically with anchored popovers inside triggers -->
+        </div>
+
+        <!-- Body: Left Grouped Rail + Main Workspace -->
+        <div class="flex flex-1 min-h-0 flex-col md:flex-row">
+          <!-- Left Navigation Rail (208px) -->
+          <aside class="w-full md:w-[210px] shrink-0 border-b md:border-b-0 md:border-r flex flex-col justify-between p-2.5 gap-3" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div id="l3-sidebar-nav" class="space-y-3 overflow-y-auto"></div>
+
+            <div class="space-y-2 pt-2 border-t" style="border-color:var(--border-hairline)">
+              <div id="l3-next-unlock" class="px-2.5 py-2 rounded-xl text-[11px] border" style="background:var(--amber-50);border-color:var(--amber-border);color:var(--amber-600)"></div>
+              <div>
+                <button id="btn-toggle-settings" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition" style="color:var(--ink-secondary)">
+                  <span class="flex items-center gap-1.5" id="settings-label-wrap"></span>
+                  <span id="settings-chevron">▸</span>
+                </button>
+                <div id="settings-drawer" class="hidden mt-1.5 px-2.5 py-2.5 rounded-xl border space-y-2.5 text-[11px]" style="background:var(--bg-surface);border-color:var(--border-hairline)">
+                  <label class="flex items-center justify-between gap-2 cursor-pointer">
+                    <span style="color:var(--ink-secondary)">防截屏/投屏隐形</span>
+                    <input id="opt-anti-capture" type="checkbox" checked class="accent-[#2A7844]" />
+                  </label>
+                  <label class="flex items-center justify-between gap-2 cursor-pointer">
+                    <span style="color:var(--ink-secondary)">护眼暗灰主题</span>
+                    <input id="opt-dim-theme" type="checkbox" class="accent-[#2A7844]" />
+                  </label>
+                  <label class="flex items-center justify-between gap-2">
+                    <span style="color:var(--ink-secondary)">专注采集</span>
+                    <select id="opt-focus-mode" class="border rounded-md px-1.5 py-0.5 text-[11px]" style="border-color:var(--border-strong);background:var(--bg-elevated);color:var(--ink-primary)">
+                      <option value="idle">零钩子活跃度</option>
+                      <option value="raw">Raw Input</option>
+                      <option value="time">纯时间挂机</option>
+                    </select>
+                  </label>
+                  <div class="pt-1.5 border-t text-[10px]" style="border-color:var(--border-hairline);color:var(--ink-muted)">
+                    自动原子存档：saves/（每 60s 无感落盘）
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Module Workspace -->
+          <div id="l3-workspace" class="flex-1 p-4 md:p-5 overflow-y-auto space-y-4" style="background:var(--bg-canvas)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: HMI SPEC & CODE REFACTOR ==================== -->
+    <section id="view-spec" class="hidden space-y-4">
+      <div class="surface-card p-5">
+        <h2 class="text-base font-bold mb-1" style="color:var(--ink-primary)">一、交互打磨升级清单（相对 v0.3.1 现网代码）</h2>
+        <p class="text-xs mb-4" style="color:var(--ink-secondary)">围绕「1 秒扫读（L1）→ 3 秒高频收菜（L2）→ 零负担深度统筹（L3）」闭环，补齐 6 项关键交互体验：</p>
+        <div class="grid md:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div class="font-semibold mb-1" style="color:var(--sage-600)">1. L1 悬停暂停 + 180ms 防抖</div>
+            <p style="color:var(--ink-secondary)">悬停自动暂停 3 秒轮播方便阅读；单击 180ms 防抖避免双击打开 L3 时闪烁 L2；底部 2px 专注细条零占高反馈心流状态。</p>
+          </div>
+          <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div class="font-semibold mb-1" style="color:var(--sage-600)">2. L2 边缘自动翻转 + 事件深链</div>
+            <p style="color:var(--ink-secondary)">根据 L1 停靠顶部或底部自动决定 L2 向下或向上弹出；按钮带副文案（消耗/待收估值）；点击动态条目直接跳至 L3 对应页签。</p>
+          </div>
+          <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div class="font-semibold mb-1" style="color:var(--sage-600)">3. L3 顶栏就地锚定弹层</div>
+            <p style="color:var(--ink-secondary)">专注精力 4 技能与 WorkforcePool 总览弹层直接锚定在触发胶囊正下方，并支持「空闲人力直达缺员模块」与一键扩建宿舍。</p>
+          </div>
+          <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div class="font-semibold mb-1" style="color:var(--amber-600)">4. 线性 SVG 图标 + 双主题令牌</div>
+            <p style="color:var(--ink-secondary)">用统一 14–16px 几何线性 SVG 取代杂乱 Emoji；提供日间宣纸 + 护眼暗灰两套 CSS 变量，完美融入深色 IDE 办公环境。</p>
+          </div>
+          <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div class="font-semibold mb-1" style="color:var(--blue-600)">5. 微动画正反馈（飘字 + 竞价）</div>
+            <p style="color:var(--ink-secondary)">收获、出窖、售卖附带轻量飘字收益反馈；私密拍卖支持 3 轮 AI 富豪实时竞价文本滚动，保留零美术下的高爽感。</p>
+          </div>
+          <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            <div class="font-semibold mb-1" style="color:var(--blue-600)">6. 零破坏对接 Game1 后端</div>
+            <p style="color:var(--ink-secondary)">完全兼容现有 Rust Core 与 Tauri IPC；抽取 <code class="px-1 rounded" style="background:var(--bg-subtle)">src/components/hmi/</code> 公共目录后，时代 3–6 可直接复用同一外壳。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cross-Era Matrix -->
+      <div class="surface-card p-5 overflow-x-auto">
+        <h2 class="text-base font-bold mb-3" style="color:var(--ink-primary)">二、跨时代同构映射表（一套 HMI 壳直通时代 1–6）</h2>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b" style="border-color:var(--border-hairline);background:var(--bg-elevated);color:var(--ink-secondary)">
+              <th class="py-2.5 px-3">时代</th>
+              <th class="py-2.5 px-3">唯一通用货币</th>
+              <th class="py-2.5 px-3">WorkforcePool 命名</th>
+              <th class="py-2.5 px-3">专注溢出精力（顶栏弹层）</th>
+              <th class="py-2.5 px-3">左侧 3 分组导航收纳</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border-hairline);color:var(--ink-primary)">
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">时代 1 · 荒野农耕</td>
+              <td class="py-2.5 px-3">铜钱</td>
+              <td class="py-2.5 px-3">人口 (1→12)</td>
+              <td class="py-2.5 px-3">农忙精力 (100)</td>
+              <td class="py-2.5 px-3">核心产线 · 经营与事件 · 成长与收藏（9 页签）</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">时代 2 · 自给家园</td>
+              <td class="py-2.5 px-3">庄园银币</td>
+              <td class="py-2.5 px-3">庄园雇工 (12→36)</td>
+              <td class="py-2.5 px-3">匠心催化 (150)</td>
+              <td class="py-2.5 px-3">核心产线 · 经营与事件（含庄园总仓与市集）· 成长与收藏（12 页签）</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">时代 3 · 繁荣村庄</td>
+              <td class="py-2.5 px-3">村镇通宝</td>
+              <td class="py-2.5 px-3">村民 (30→500+)</td>
+              <td class="py-2.5 px-3">集体干劲 (200)</td>
+              <td class="py-2.5 px-3">核心产线 · 经营与治理（含村落大仓与大集市）· 成长与收藏（11 页签）</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">时代 4–6 · 城镇/邦国/文明</td>
+              <td class="py-2.5 px-3">金币→金镑→信用点</td>
+              <td class="py-2.5 px-3">市民→编制→算力线程</td>
+              <td class="py-2.5 px-3">超频→执行力→奇点脉冲</td>
+              <td class="py-2.5 px-3">产线与空间 · 金融外交与脚本 · 奇观转生与图鉴</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== CRISP INLINE SVG ICON SYSTEM ====================
+    const ICONS = {
+      sprout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>`,
+      home: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+      coin: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M9.5 10.5c0-1 1.1-1.5 2.5-1.5s2.5.5 2.5 1.5-1.1 1.5-2.5 1.5-2.5.5-2.5 1.5 1.1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/></svg>`,
+      users: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      spark: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
+      hourglass: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"/><path d="M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg>`,
+      drop: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 5.6 9.1a8 8 0 1 0 12.8 0Z"/></svg>`,
+      fish: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12c.9-3.5 4.9-6 8.5-6 3.5 0 6 2.5 7 6-1 3.5-3.5 6-7 6-3.6 0-7.6-2.5-8.5-6Z"/><path d="M6.5 12 2 8.5v7Z"/><circle cx="17" cy="11" r="1"/></svg>`,
+      settings: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`,
+      sun: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+      moon: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+      star: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+      lock: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      village: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-4 5 4v12"/><path d="M15 21v-8l4-3 2 1.5V21"/><path d="M9 21v-4h2v4"/></svg>`,
+      bolt: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+      shield: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+      city: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="6" height="13"/><rect x="9" y="3" width="6" height="18"/><rect x="15" y="11" width="6" height="10"/><path d="M12 7h.01"/><path d="M12 11h.01"/><path d="M12 15h.01"/></svg>`,
+      bank: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M6 10v11"/><path d="M10 10v11"/><path d="M14 10v11"/><path d="M18 10v11"/></svg>`,
+      cpu: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3"/><path d="M15 2v3"/><path d="M9 19v3"/><path d="M15 19v3"/><path d="M2 9h3"/><path d="M2 15h3"/><path d="M19 9h3"/><path d="M19 15h3"/></svg>`,
+      crown: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`,
+      trend: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`,
+      arrowUpRight: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`
+    };
+
+    // ==================== STATE ====================
+    const state = {
+      view: "desktop",
+      era: "era2",
+      themeDim: false,
+      l2Open: true,
+      bossHidden: false,
+      l1HoverPaused: false,
+      dockEdge: "bottom-right", // "bottom-right" | "top-right"
+      opacityIdx: 0,
+      opacities: [1.0, 0.86, 0.68, 0.48],
+      focusPct: 84,
+      tickerFrame: 0,
+      settingsOpen: false,
+      energyPopoverOpen: false,
+      wfPopoverOpen: false,
+      sandglassSecs: 1420,
+      auctionLive: null, // { round: 1..3, bid: number, log: string[] }
+
+      e1: {
+        activeTab: "farming",
+        coins: 18420,
+        rateNum: 412,
+        season: "芒种",
+        weather: "小雨",
+        energy: 68,
+        energyMax: 100,
+        overdriveMins: 0,
+        wfCap: 6,
+        wfHousing: "木屋工棚",
+        wfNextCost: 4500,
+        wfNextCap: 8,
+        alloc: { farming: 2, fishing: 2, foraging: 1 },
+        plots: [
+          { id: 1, name: "1号黑钙沃土", crop: "小麦", seed: 14, prog: 100, pending: 3, moisture: 95 },
+          { id: 2, name: "2号向阳坡", crop: "草莓", seed: 6, prog: 72, pending: 1, moisture: 95 },
+          { id: 3, name: "3号低洼湿地", crop: "晚稻", seed: 11, prog: 100, pending: 2, moisture: 95 },
+          { id: 4, name: "4号普通熟地", crop: "小萝卜", seed: 99, prog: 44, pending: 0, moisture: 95 }
+        ],
+        fishingSpot: "柳荫深潭",
+        fishingProg: 62,
+        baitOn: true,
+        bottles: 2,
+        warehouseUsed: 148,
+        warehouseCap: 240,
+        marketItems: [
+          { id: "radish", name: "小萝卜", qty: 42, basePrice: 8, sat: 100 },
+          { id: "wheat", name: "小麦", qty: 68, basePrice: 24, sat: 70 },
+          { id: "strawberry", name: "草莓", qty: 18, basePrice: 95, sat: 100 },
+          { id: "carp", name: "鳜鱼", qty: 12, basePrice: 140, sat: 50 }
+        ],
+        clues: 3,
+        compendium: [
+          { id: "c1", name: "黄金鲤鱼王", cat: "溪畔垂钓", state: "fog", hint: "暴雨天在「雨夜激流」挂玉米窝料钓起" },
+          { id: "c2", name: "黑松露", cat: "荒野采集", state: "hint", hint: "派驻人口探索「深林腐殖地」概率产出" },
+          { id: "c3", name: "冰晶鱼", cat: "溪畔垂钓", state: "fog", hint: "浓雾或冬季在「雾锁寒江」钓起" },
+          { id: "c4", name: "霜打甜红薯", cat: "农田作物", state: "lit", hint: "霜冻天气收获红薯触发糖化暴击" }
+        ],
+        events: [
+          { type: "gold", tab: "fishing", text: "寻宝犬「大黄」衔回 1 只溪流漂流瓶" },
+          { type: "sage", tab: "farming", text: "3号低洼湿地触发 5 轮生态轮作连击 (×3.0)" },
+          { type: "blue", tab: "farming", text: "节气切换至「芒种」，收割暴击率 +30%" },
+          { type: "sage", tab: "fishing", text: "柳荫深潭自动钓起「珍珠蚌 ×1」" },
+          { type: "muted", tab: "farming", text: "自动存档已完成（saves/auto_01.json）" }
+        ]
+      },
+
+      e2: {
+        activeTab: "livestock",
+        silver: 48620,
+        rateNum: 684,
+        nobility: "子爵庄园",
+        rep: 420,
+        energy: 95,
+        energyMax: 150,
+        overdriveMins: 0,
+        wfCap: 24,
+        wfHousing: "石砌雇工宿舍",
+        wfNextCost: 18000,
+        wfNextCap: 30,
+        alloc: { pasture: 6, workshops: 5, cellar: 3, kitchen: 2, crafts: 2, greenhouse: 2 },
+        feedRatio: 50,
+        cellarRatio: 30,
+        marketRatio: 20,
+        barns: [
+          { id: "poultry", name: "1 阶木栅禽舍", tier: "禽类 · 散养土鸡/鹌鹑", feed: "催蛋虫粉料", output: "鲜蛋/羽", pending: 28, rate: "45s/轮" },
+          { id: "sheep", name: "2 阶防风砖棚", tier: "中小畜 · 细毛羊/黑毛山猪", feed: "松露诱食料", output: "羊毛/松露", pending: 14, rate: "4m/轮" },
+          { id: "cow", name: "3 阶恒温牧舍", tier: "大牲畜 · 泽西高脂奶牛", feed: "高脂催奶料", output: "高脂鲜奶", pending: 9, rate: "9m/轮" }
+        ],
+        barrels: [
+          { id: "b1", name: "冰葡萄冰酒", cask: "冰晶石瓮", hours: 168, stage: "7 阶 · 传世孤品", mult: "1200x", ready: true },
+          { id: "b2", name: "帕玛森硬酪", cask: "法国橡木桶", hours: 52, stage: "5 阶 · 三年珍酿", mult: "100x", ready: true },
+          { id: "b3", name: "桂花陈酿", cask: "古法陶坛", hours: 14, stage: "3 阶 · 百日陈", mult: "10x", ready: false }
+        ],
+        salonReady: true,
+        auctionReady: true,
+        nobleOrders: [
+          { id: "o1", title: "伯爵狩猎庆功宴", req: "红酒炖牛肉 ×2 + 三年珍酿 ×1", reward: "银币 18.5k · 口碑 +45", ready: true },
+          { id: "o2", title: "公爵夫人香氛舞会", req: "《晨露田园》香水 ×3", reward: "银币 26.0k · 口碑 +60", ready: false }
+        ],
+        warehouseFilter: "all",
+        warehouseAutoLock: true,
+        coldStorageTier: 3,
+        coldStorageName: "恒温冰窖",
+        coldStorageBonusPct: 80,
+        coldStorageNextCost: 65000,
+        warehouseItems: [
+          { id: "w_milk", name: "高脂鲜奶", cat: "pasture", catLabel: "牧场物产", qty: 46, basePrice: 38, sat: 100, cold: true, lockedFor: "加工坊", advice: "可直卖溢出品" },
+          { id: "w_truffle", name: "黑松露", cat: "pasture", catLabel: "牧场物产", qty: 14, basePrice: 220, sat: 85, cold: true, lockedFor: "", advice: "建议留灶台/贵族单" },
+          { id: "w_flour", name: "精白面粉", cat: "workshops", catLabel: "四系加工", qty: 120, basePrice: 26, sat: 50, cold: false, lockedFor: "", advice: "已滞销，建议转加工" },
+          { id: "w_cheese", name: "帕玛森硬酪 (三年)", cat: "cellar", catLabel: "酒窖陈酿", qty: 3, basePrice: 2400, sat: 100, cold: false, lockedFor: "贵族大单", advice: "建议留拍卖/贵族单" },
+          { id: "w_silk", name: "彩染苏绣锦缎", cat: "crafts", catLabel: "工艺品", qty: 9, basePrice: 680, sat: 100, cold: false, lockedFor: "", advice: "非食品免饱和衰减" },
+          { id: "w_coffee", name: "阿拉比卡咖啡豆", cat: "greenhouse", catLabel: "温室蜂香", qty: 32, basePrice: 145, sat: 100, cold: true, lockedFor: "茶饮套餐", advice: "冰鲜 +80% 溢价" }
+        ],
+        clues: 2,
+        compendium: [
+          { id: "e2c1", name: "乌骨金羽鸡（闪光）", cat: "百兽血统", state: "fog", hint: "2 只 Lv.10 散养土鸡配种，注入匠心催化翻倍概率" },
+          { id: "e2c2", name: "传世冰酒（168h）", cat: "地下酒窖", state: "lit", hint: "冰窖冻葡萄入冰晶石瓮满 168 小时" },
+          { id: "e2c3", name: "蓝眼雪羊驼（闪光）", cat: "百兽血统", state: "fog", hint: "防风砖棚羊驼三代育种概率突变" },
+          { id: "e2c4", name: "《庄园之魂》沙龙香水", cat: "香氛蒸馏", state: "hint", hint: "温室墨兰 + 玫瑰精油蒸馏调配" }
+        ],
+        events: [
+          { type: "gold", tab: "cellar", text: "地下酒窖「冰葡萄冰酒」晋升 7 阶传世孤品 (1200x)！" },
+          { type: "gold", tab: "commerce", text: "私密藏品拍卖与品鉴沙龙已就绪，点击直达开启" },
+          { type: "sage", tab: "trusteeship", text: "牧场厩肥自动回流，时代 1 农田肥力锁定 100%" },
+          { type: "blue", tab: "cellar", text: "老酿酒师按规则保留传世档，自动分轨出窖 2 桶" },
+          { type: "muted", tab: "livestock", text: "自动存档已完成（saves/auto_01.json）" }
+        ]
+      },
+
+      e3: {
+        activeTab: "wilderness",
+        townCoins: 184500,
+        rateNum: 4280,
+        morale: 165,
+        science: 3820,
+        energy: 145,
+        energyMax: 200,
+        overdriveMins: 0,
+        wfCap: 320,
+        wfHousing: "四合农院",
+        wfNextCost: 95000,
+        wfNextCap: 400,
+        alloc: { wilderness: 95, metallurgy: 60, hydro: 20, shipping: 25, tavern: 30, academy: 35, militia: 40 },
+        maps: [
+          { id: "m1", name: "01 幽静密林", prog: 100, pending: 42, drop: "硬木 / 兽皮", locked: false },
+          { id: "m2", name: "02 青石矿脉", prog: 100, pending: 38, drop: "铜矿 / 赤铁矿", locked: false },
+          { id: "m3", name: "06 乱石深谷", prog: 74, pending: 19, drop: "锡矿 / 水晶簇", locked: false },
+          { id: "m4", name: "07 古老遗迹", prog: 48, pending: 8, drop: "文明残片 / 圣物碎片", locked: false }
+        ],
+        hydroSeason: "spring", // spring 150%, autumn 100%, winter 60%
+        hydroBaseKw: 640,
+        hydroDemandKw: 580,
+        flywheelPct: 86,
+        warehouseFilter: "all",
+        warehouseAutoLock: true,
+        blindBoxReady: 3,
+        warehouseItems: [
+          { id: "e3w1", name: "赤铁原矿", cat: "wild", catLabel: "野外矿木", qty: 340, basePrice: 18, sat: 100, lockedFor: "冶金熔炉", advice: "熔炉精炼刚需" },
+          { id: "e3w2", name: "百炼精钢锭", cat: "metal", catLabel: "冶金建材", qty: 45, basePrice: 280, sat: 100, lockedFor: "铁匠铺", advice: "建议留锻造民兵装" },
+          { id: "e3w3", name: "青花瓷瓶", cat: "metal", catLabel: "冶金建材", qty: 28, basePrice: 420, sat: 85, lockedFor: "", advice: "大集市高溢价畅销" },
+          { id: "e3w4", name: "大河巨鲟鱼", cat: "river", catLabel: "大河渔获", qty: 16, basePrice: 560, sat: 50, lockedFor: "", advice: "已滞销，建议停卖回暖" },
+          { id: "e3w5", name: "沉船青铜古器", cat: "relic", catLabel: "古物珍品", qty: 4, basePrice: 1800, sat: 100, lockedFor: "", advice: "游商高价直收" }
+        ],
+        militiaStage: 24,
+        militiaProg: 68,
+        militiaLootReady: 5,
+        lawPreset: "science", // science | build | combat
+        clues: 3,
+        compendium: [
+          { id: "e3c1", name: "天工巧匠圣物（套装）", cat: "远古考古", state: "hint", hint: "古老遗迹挖出残片并于文物修复室拼齐 6 件" },
+          { id: "e3c2", name: "极地雪莲", cat: "寒风山麓", state: "fog", hint: "通关野外清剿第 20 关并探索寒风山麓产出" },
+          { id: "e3c3", name: "双层景致画舫", cat: "内河造船", state: "lit", hint: "造船坞最高阶船只，巡航提供全村士气 +15%" },
+          { id: "e3c4", name: "建镇勋章", cat: "民兵清剿", state: "fog", hint: "首通第 40 关遗迹守护石傀掉落" }
+        ],
+        events: [
+          { type: "gold", tab: "warehouse", text: "乡村大集市开市：神秘古董贩抵达，上架 3 个奇货盲盒" },
+          { type: "gold", tab: "militia", text: "民兵军团突破第 24 关「沼泽黑风寨」，缴获 5 份战利品" },
+          { type: "blue", tab: "hydro", text: "春夏丰水期水力动能 +50%，巨型飞轮蓄能池充能至 86%" },
+          { type: "sage", tab: "wilderness", text: "古老遗迹考古队发掘出 2 块文明残片" },
+          { type: "muted", tab: "wilderness", text: "自动存档已完成（saves/auto_01.json）" }
+        ]
+      },
+
+      e4: {
+        activeTab: "steam",
+        guildGold: 842000,
+        rateNum: 28600,
+        culture: 14200,
+        legacyPts: 185,
+        morale: 265,
+        energy: 190,
+        energyMax: 250,
+        overdriveMins: 0,
+        wfCap: 4000,
+        wfHousing: "高级公寓",
+        wfNextCost: 420000,
+        wfNextCap: 5000,
+        alloc: { steam: 1200, trade: 620, print: 480, civic: 520, legion: 600 },
+        boilerMode: "overclock",
+        steamPending: 84,
+        warehouseFilter: "all",
+        warehouseAutoLock: true,
+        arbitrageReady: true,
+        warehouseItems: [
+          { id: "e4w1", name: "高压蒸汽轴承", cat: "steam", catLabel: "蒸汽重工", qty: 96, basePrice: 480, sat: 100, lockedFor: "行会委托", advice: "蒸汽行会高价刚需" },
+          { id: "e4w2", name: "皇家怀表（精钢）", cat: "luxury", catLabel: "精密奢品", qty: 18, basePrice: 3200, sat: 100, lockedFor: "", advice: "丝绸港套利溢价 ×2.1" },
+          { id: "e4w3", name: "精炼焦炭块", cat: "steam", catLabel: "蒸汽重工", qty: 420, basePrice: 45, sat: 50, lockedFor: "", advice: "已滞销，建议自用供锅炉" },
+          { id: "e4w4", name: "光学天文望远镜", cat: "luxury", catLabel: "精密奢品", qty: 9, basePrice: 5400, sat: 85, lockedFor: "学士城契约", advice: "城邦契约免降价" },
+          { id: "e4w5", name: "异域香料包", cat: "trade", catLabel: "跨城特产", qty: 65, basePrice: 620, sat: 100, lockedFor: "", advice: "直卖或转精密加工" }
+        ],
+        vaults: [
+          { id: "v12", name: "12h 过夜定期金库", rate: "2.2x", principal: "120k", accrued: 26400, ready: true },
+          { id: "v24", name: "24h 隔日复利金库", rate: "3.8x", principal: "200k", accrued: 76000, ready: true },
+          { id: "v48", name: "48h 周末核爆金库", rate: "6.5x", principal: "350k", accrued: 142000, ready: false }
+        ],
+        scripts: [
+          { id: "sc1", name: "锅炉过压自动泄压", expr: "IF 压力 > 150% THEN 切回标准稳态", on: true, hits: 14 },
+          { id: "sc2", name: "八城三角高抛低吸", expr: "IF 丝绸港怀表溢价 ≥ 180% THEN 满载发车", on: true, hits: 38 },
+          { id: "sc3", name: "夜间报社自动切科研", expr: "IF 离线 > 30m THEN 报社切「科技专刊」", on: false, hits: 9 }
+        ],
+        expeditionStage: 42,
+        expeditionProg: 74,
+        expeditionLoot: 4,
+        selectedTerrain: "canal",
+        clues: 4,
+        compendium: [
+          { id: "e4c1", name: "皇家典藏礼盒（跨时代秘方）", cat: "行会秘方", state: "hint", hint: "时代 2 传世孤品酒 + 时代 4 水晶瓶于酿造行会 6 级合成" },
+          { id: "e4c2", name: "瓦特高压复式蒸汽机", cat: "蒸汽重工", state: "lit", hint: "解锁高压蒸汽科技并建成蒸汽总厂" },
+          { id: "e4c3", name: "立国玉玺残片", cat: "60关远征", state: "fog", hint: "首通第 60 关「边境钢铁佣兵团」掉落" },
+          { id: "e4c4", name: "《资本双雄》名士羁绊", cat: "历史名士", state: "fog", hint: "同时礼聘大银行家与海运巨擘并驻扎商会银行" }
+        ],
+        events: [
+          { type: "gold", tab: "bank", text: "商会银行 12h 与 24h 定期金库到期，可领取 102.4k 复利！" },
+          { type: "gold", tab: "warehouse", text: "丝绸港触发精密钟表紧缺波峰（×2.1 溢价），可立即发车套利" },
+          { type: "blue", tab: "scripts", text: "IF-THEN 脚本「八城三角高抛低吸」已自动完成 38 笔套利" },
+          { type: "sage", tab: "steam", text: "高压锅炉安全超频中（140%），自动泄压阀正常护航" },
+          { type: "muted", tab: "steam", text: "自动存档已完成（saves/auto_01.json）" }
+        ]
+      },
+
+      e5: {
+        activeTab: "provinces",
+        pounds: 2480000,
+        rateNum: 185000,
+        softPower: 42600,
+        regime: "industrial", // merchant | industrial | republic | iron
+        energy: 220,
+        energyMax: 300,
+        overdriveMins: 0,
+        wfCap: 800,
+        wfHousing: "跨省铁路新城",
+        wfNextCost: 980000,
+        wfNextCap: 1000,
+        alloc: { provinces: 240, heavy: 160, railway: 70, spy: 30, fleet: 60, frontier: 80, wonder: 40 },
+        provinces: [
+          { id: "p1", name: "01 丰饶大平原", tier: 5, spec: "黑土超级粮仓 (×5)", status: "稳态满产", pending: 140 },
+          { id: "p3", name: "03 黄金沙漠绿洲", tier: 4, spec: "原油 / 高纯硅砂", status: "输水渠已通", pending: 96 },
+          { id: "p4", name: "04 极地雪原", tier: 3, spec: "钨钛矿 · 极光科研 +80%", status: "破冰港防寒", pending: 64 },
+          { id: "p5", name: "05 火山群岛", tier: 3, spec: "稀土原矿 · 无限地热", status: "地热零污染", pending: 52 }
+        ],
+        warehouseFilter: "all",
+        warehouseAutoLock: true,
+        futuresProfitReady: 320000,
+        warehouseItems: [
+          { id: "e5w1", name: "精炼航空煤油", cat: "heavy", catLabel: "石化重工", qty: 280, basePrice: 1200, sat: 100, lockedFor: "远洋舰队", advice: "舰队与军工刚需" },
+          { id: "e5w2", name: "钨钛特种合金", cat: "heavy", catLabel: "石化重工", qty: 85, basePrice: 4600, sat: 100, lockedFor: "", advice: "高溢价现货直卖" },
+          { id: "e5w3", name: "天然硫化橡胶", cat: "prov", catLabel: "行省特产", qty: 510, basePrice: 320, sat: 50, lockedFor: "", advice: "现货滞销，建议转重工" },
+          { id: "e5w4", name: "深海沉船黄金冠", cat: "ocean", catLabel: "远洋奇珍", qty: 3, basePrice: 48000, sat: 100, lockedFor: "国家博物院", advice: "陈列产出软实力" }
+        ],
+        frontierStage: 68,
+        frontierProg: 54,
+        frontierLoot: 6,
+        wonders: [
+          { id: "w_garden", name: "《空中花园》", stage: 7, maxStage: 10, effect: "全农牧温室免疫灾害 · 轮作倍率翻倍" },
+          { id: "w_library", name: "《大图书馆》", stage: 5, maxStage: 10, effect: "16h 离线科研翻倍 · 每 24h 自动点亮 1 隐藏灵感" }
+        ],
+        clues: 4,
+        compendium: [
+          { id: "e5c1", name: "帝国统一徽章", cat: "百关边疆", state: "fog", hint: "首通第 100 关「深海海盗王舰队」掉落" },
+          { id: "e5c2", name: "《空中花园》奇观蓝图", cat: "世界奇观", state: "lit", hint: "建成 3 座国家大工程并研发《宏伟建筑学》" },
+          { id: "e5c3", name: "火山地热汽轮机", cat: "石化重工", state: "hint", hint: "开拓火山群岛后于重型机械厂组装，地热超煤电清零污染" },
+          { id: "e5c4", name: "迷雾禁海黄金舰", cat: "大航海", state: "fog", hint: "派遣铁甲战列舰队探索迷雾禁海奇遇岛" }
+        ],
+        events: [
+          { type: "gold", tab: "warehouse", text: "原油 5x 期货多单触及止盈线，可一键平仓落袋 +320k 金镑！" },
+          { type: "gold", tab: "frontier", text: "铁血边疆推进至第 68/100 关「火山铁甲壁垒」，6 份战利品待领" },
+          { type: "blue", tab: "wonders", text: "世界奇观《空中花园》已推进至第 7/10 阶段" },
+          { type: "sage", tab: "provinces", text: "极地雪原【极光科研 +80%】生效，行省总督 AI 正常托管" },
+          { type: "muted", tab: "provinces", text: "自动存档已完成（saves/auto_01.json）" }
+        ]
+      }
+    };
+
+    // ==================== HELPERS ====================
+    let toastTimer = null;
+    function showToast(msg, ok = true) {
+      const el = document.getElementById("global-toast");
+      el.innerHTML = `<span style="font-weight:700">${ok ? "✓" : "⚠"}</span><span>${msg}</span>`;
+      el.style.background = ok ? "var(--sage-50)" : "var(--rose-50)";
+      el.style.color = ok ? "var(--sage-700)" : "var(--rose-600)";
+      el.style.borderColor = ok ? "var(--sage-border)" : "var(--rose-border)";
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function spawnFloatGain(text, evt) {
+      const el = document.createElement("div");
+      el.className = "float-gain tabular";
+      el.textContent = text;
+      const x = evt && evt.clientX ? evt.clientX : window.innerWidth / 2;
+      const y = evt && evt.clientY ? evt.clientY : window.innerHeight / 2;
+      el.style.left = x + "px";
+      el.style.top = (y - 10) + "px";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 920);
+    }
+
+    function fmt(n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+      return String(Math.floor(n));
+    }
+
+    function sumAlloc(obj) { return Object.values(obj).reduce((a, b) => a + b, 0); }
+
+    function helpTip(text) {
+      return `<span class="help-tip-wrap"><button type="button" class="help-tip-btn" aria-label="规则说明">?</button><span class="help-tip-pop">${text}</span></span>`;
+    }
+
+    function focusColor(pct) {
+      if (pct >= 70) return "var(--amber-600)";
+      if (pct >= 30) return "var(--sage-600)";
+      return "var(--ink-muted)";
+    }
+
+    function focusTierLabel(pct) {
+      if (pct >= 70) return "2.5x 心流";
+      if (pct >= 30) return "1.5x 专注";
+      return "1.0x 挂机";
+    }
+
+    function pushEvent(eraKey, type, tab, text) {
+      state[eraKey].events.unshift({ type, tab, text });
+      if (state[eraKey].events.length > 8) state[eraKey].events.pop();
+    }
+
+    // ==================== RENDER L1 & L2 ====================
+    function getEraData() {
+      return state.era === "era5" ? state.e5 : state.era === "era4" ? state.e4 : state.era === "era3" ? state.e3 : state.era === "era2" ? state.e2 : state.e1;
+    }
+
+    function renderDesktop() {
+      const isE2 = state.era === "era2";
+      const isE3 = state.era === "era3";
+      const isE4 = state.era === "era4";
+      const isE5 = state.era === "era5";
+      const d = getEraData();
+      const allocTotal = sumAlloc(d.alloc);
+      const idle = d.wfCap - allocTotal;
+      const focusPct = state.focusPct;
+
+      document.getElementById("boss-hidden-notice").classList.toggle("hidden", !state.bossHidden);
+      const wrap = document.getElementById("desktop-widgets-wrap");
+      wrap.classList.toggle("hidden", state.bossHidden);
+
+      // Edge-aware dock positioning & L2 auto-flip
+      const l1 = document.getElementById("l1-bar-box");
+      const l2 = document.getElementById("l2-drawer-box");
+      if (state.dockEdge === "top-right") {
+        wrap.style.top = "20px";
+        wrap.style.bottom = "auto";
+        wrap.style.flexDirection = "column-reverse"; // L1 on top, L2 flips downward!
+      } else {
+        wrap.style.top = "auto";
+        wrap.style.bottom = "20px";
+        wrap.style.flexDirection = "column"; // L2 above, L1 on bottom
+      }
+      document.getElementById("sim-edge-label").textContent = state.dockEdge === "top-right" ? "右上角（L2 向下翻）" : "右下角（L2 向上翻）";
+
+      // L1 Bar
+      l1.style.opacity = String(state.opacities[state.opacityIdx]);
+      const hasAlert = isE5
+        ? (d.futuresProfitReady > 0 || d.frontierLoot > 0 || idle > 0)
+        : isE4
+        ? (d.arbitrageReady || d.vaults.some(v => v.ready) || d.expeditionLoot > 0 || idle > 0)
+        : isE3
+        ? (d.blindBoxReady > 0 || d.militiaLootReady > 0 || idle > 0)
+        : isE2
+          ? (d.salonReady || d.auctionReady || d.barrels.some(b => b.ready) || idle > 0)
+          : (d.plots.some(p => p.pending > 0) || d.bottles > 0 || idle > 0);
+      l1.classList.toggle("alert-state", hasAlert);
+
+      const leftHtml = isE5
+        ? `<span class="inline-flex items-center gap-1.5 font-semibold truncate tabular" style="color:var(--ink-primary)"><span style="color:var(--sage-600)">${ICONS.crown}</span><span>邦国 · ${fmt(d.pounds)}</span></span>`
+        : isE4
+        ? `<span class="inline-flex items-center gap-1.5 font-semibold truncate tabular" style="color:var(--ink-primary)"><span style="color:var(--sage-600)">${ICONS.city}</span><span>商埠 · ${fmt(d.guildGold)}</span></span>`
+        : isE3
+        ? `<span class="inline-flex items-center gap-1.5 font-semibold truncate tabular" style="color:var(--ink-primary)"><span style="color:var(--sage-600)">${ICONS.village}</span><span>村落 · ${fmt(d.townCoins)}</span></span>`
+        : isE2
+          ? `<span class="inline-flex items-center gap-1.5 font-semibold truncate tabular" style="color:var(--ink-primary)"><span style="color:var(--sage-600)">${ICONS.home}</span><span>庄园 · ${fmt(d.silver)}</span></span>`
+          : `<span class="inline-flex items-center gap-1.5 font-semibold truncate tabular" style="color:var(--ink-primary)"><span style="color:var(--sage-600)">${ICONS.sprout}</span><span>${d.season} · ${fmt(d.coins)}</span></span>`;
+
+      const frames = isE5
+        ? [
+            { text: d.futuresProfitReady > 0 ? `期货止盈 +${fmt(d.futuresProfitReady)}` : `产速 ${fmt(d.rateNum)}/s`, alert: d.futuresProfitReady > 0 },
+            { text: d.frontierLoot > 0 ? `边疆战利 (${d.frontierLoot}) · ${d.frontierStage}关` : `边疆第 ${d.frontierStage}/100 关`, alert: d.frontierLoot > 0 },
+            { text: idle > 0 ? `空闲编制 (${idle})` : `软实力 ${fmt(d.softPower)}`, alert: idle > 0 },
+            { text: `奇观 ${d.wonders[0].stage}/10 · 执行力 ${d.energy}`, alert: focusPct >= 80 }
+          ]
+        : isE4
+        ? [
+            { text: d.vaults.some(v => v.ready) ? `银行复利到期 (${d.vaults.filter(v => v.ready).length})` : `产速 ${fmt(d.rateNum)}/s`, alert: d.vaults.some(v => v.ready) },
+            { text: d.arbitrageReady ? "丝绸港套利波峰 ×2.1" : `远征第 ${d.expeditionStage}/60 关`, alert: d.arbitrageReady },
+            { text: idle > 0 ? `空闲市民 (${idle})` : `士气 ${d.morale}% · 文化 ${fmt(d.culture)}`, alert: idle > 0 },
+            { text: `锅炉 ${d.boilerMode === 'limit' ? '160%' : d.boilerMode === 'overclock' ? '140%' : '100%'} · 商机 ${d.energy}`, alert: focusPct >= 80 }
+          ]
+        : isE3
+        ? [
+            { text: d.blindBoxReady > 0 ? `游商盲盒 (${d.blindBoxReady})` : `产速 ${fmt(d.rateNum)}/s`, alert: d.blindBoxReady > 0 },
+            { text: d.militiaLootReady > 0 ? `清剿战利 (${d.militiaLootReady}) · ${d.militiaStage}关` : `清剿第 ${d.militiaStage}/40 关`, alert: d.militiaLootReady > 0 },
+            { text: idle > 0 ? `空闲村民 (${idle})` : `士气 ${d.morale}% · 科研 ${fmt(d.science)}`, alert: idle > 0 },
+            { text: `水力 ${Math.round(d.hydroBaseKw * (d.hydroSeason === 'spring' ? 1.5 : d.hydroSeason === 'winter' ? 0.6 : 1))}kW · 干劲 ${d.energy}`, alert: focusPct >= 80 }
+          ]
+        : isE2
+        ? [
+            { text: d.barrels.some(b => b.ready) ? `酒窖可出窖 (${d.barrels.filter(b => b.ready).length})` : `产速 ${d.rateNum}/s`, alert: d.barrels.some(b => b.ready) },
+            { text: d.auctionReady ? "拍卖/沙龙就绪" : `${d.nobility} · 口碑 ${d.rep}`, alert: d.auctionReady },
+            { text: idle > 0 ? `空闲雇工 (${idle})` : `雇工 ${allocTotal}/${d.wfCap}`, alert: idle > 0 },
+            { text: `专注 ${focusPct}% · 匠心 ${d.energy}`, alert: focusPct >= 80 }
+          ]
+        : [
+            { text: `待收 ${d.plots.reduce((s, p) => s + p.pending, 0)} · ${d.rateNum}/s`, alert: d.plots.some(p => p.pending > 0) },
+            { text: `仓库 ${d.warehouseUsed}/${d.warehouseCap}`, alert: false },
+            { text: d.bottles > 0 ? `漂流瓶 (${d.bottles}) · ${d.fishingSpot}` : `垂钓 · ${d.fishingSpot}`, alert: d.bottles > 0 },
+            { text: idle > 0 ? `空闲人口 (${idle})` : `专注 ${focusPct}% · ${focusTierLabel(focusPct)}`, alert: idle > 0 }
+          ];
+
+      const cur = frames[state.tickerFrame % 4];
+      const dots = [0, 1, 2, 3].map(i =>
+        `<span style="width:4px;height:4px;border-radius:50%;display:inline-block;background:${i === state.tickerFrame % 4 ? (cur.alert ? 'var(--amber-600)' : 'var(--sage-600)') : 'var(--border-strong)'}"></span>`
+      ).join("");
+
+      l1.innerHTML = `
+        ${leftHtml}
+        <span class="inline-flex items-center gap-1.5 shrink-0 tabular ticker-anim" style="color:${cur.alert ? 'var(--amber-600)' : 'var(--ink-secondary)'};font-weight:${cur.alert ? 600 : 500}">
+          ${cur.alert ? '<span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background:var(--amber-600)"></span>' : ''}
+          <span>${cur.text}</span>
+          <span class="inline-flex items-center gap-[2px] ml-0.5">${dots}</span>
+        </span>
+        <div class="l1-focus-hairline" style="width:${focusPct}%;background:${focusColor(focusPct)}"></div>
+      `;
+
+      // L2 Drawer
+      l2.classList.toggle("hidden", !state.l2Open);
+      const quickActions = isE5
+        ? [
+            { id: "e5_collect", label: "收行省/重工", sub: d.provinces.reduce((a, p) => a + p.pending, 0) + " 件待收", primary: d.provinces.some(p => p.pending > 0), enabled: d.provinces.some(p => p.pending > 0) },
+            { id: "e5_futures", label: "期货止盈", sub: d.futuresProfitReady > 0 ? "+" + fmt(d.futuresProfitReady) : "持仓监控", primary: d.futuresProfitReady > 0, enabled: d.futuresProfitReady > 0 },
+            { id: "e5_loot", label: "领舰队/边疆", sub: d.frontierLoot + " 份战利", primary: d.frontierLoot > 0, enabled: d.frontierLoot > 0 },
+            { id: "e5_sell_overflow", label: "卖溢出品", sub: "跳过滞销/锁留", primary: false, enabled: d.warehouseItems.some(i => i.qty > 0 && i.sat > 50 && !(d.warehouseAutoLock && i.lockedFor)) },
+            { id: "e5_wonder_boost", label: "奇观督办", sub: "-40 执行力", primary: false, enabled: d.energy >= 40 },
+            { id: "sandglass", label: "沙漏加速", sub: "推进 5m", primary: false, enabled: state.sandglassSecs >= 60 }
+          ]
+        : isE4
+        ? [
+            { id: "e4_collect", label: "收工厂/商队", sub: d.steamPending + " 件待收", primary: d.steamPending > 0, enabled: d.steamPending > 0 },
+            { id: "e4_bank_claim", label: "领银行复利", sub: d.vaults.filter(v => v.ready).length + " 笔到期", primary: d.vaults.some(v => v.ready), enabled: d.vaults.some(v => v.ready) },
+            { id: "e4_arbitrage", label: "商队套利", sub: d.arbitrageReady ? "波峰 ×2.1" : "在途中", primary: d.arbitrageReady, enabled: d.arbitrageReady },
+            { id: "e4_sell_overflow", label: "卖溢出品", sub: "跳过滞销/锁留", primary: false, enabled: d.warehouseItems.some(i => i.qty > 0 && i.sat > 50 && !(d.warehouseAutoLock && i.lockedFor)) },
+            { id: "e4_overdrive", label: "安全超频", sub: "-35 商机", primary: false, enabled: d.energy >= 35 },
+            { id: "sandglass", label: "沙漏加速", sub: "推进 5m", primary: false, enabled: state.sandglassSecs >= 60 }
+          ]
+        : isE3
+        ? [
+            { id: "e3_collect", label: "收矿/作坊", sub: d.maps.reduce((a, m) => a + m.pending, 0) + " 件待收", primary: d.maps.some(m => m.pending > 0), enabled: d.maps.some(m => m.pending > 0) },
+            { id: "e3_blindbox", label: "开游商盲盒", sub: d.blindBoxReady + " 个可开", primary: d.blindBoxReady > 0, enabled: d.blindBoxReady > 0 },
+            { id: "e3_loot", label: "领清剿战利", sub: d.militiaLootReady + " 份战利", primary: d.militiaLootReady > 0, enabled: d.militiaLootReady > 0 },
+            { id: "e3_sell_overflow", label: "卖溢出品", sub: "跳过滞销/锁留", primary: false, enabled: d.warehouseItems.some(i => i.qty > 0 && i.sat > 50 && !(d.warehouseAutoLock && i.lockedFor)) },
+            { id: "e3_overdrive", label: "全村大干", sub: "-30 干劲", primary: false, enabled: d.energy >= 30 },
+            { id: "sandglass", label: "沙漏加速", sub: "推进 5m", primary: false, enabled: state.sandglassSecs >= 60 }
+          ]
+        : isE2
+        ? [
+            { id: "e2_harvest", label: "收牧/工坊", sub: d.barns.reduce((s, b) => s + b.pending, 0) + " 件待收", primary: d.barns.reduce((s, b) => s + b.pending, 0) > 0, enabled: d.barns.reduce((s, b) => s + b.pending, 0) > 0 },
+            { id: "e2_uncork", label: "酒窖出窖", sub: d.barrels.filter(b => b.ready).length + " 桶就绪", primary: d.barrels.some(b => b.ready), enabled: d.barrels.some(b => b.ready) },
+            { id: "e2_auction", label: "私密拍卖", sub: d.auctionReady ? "可开拍" : "冷却中", primary: d.auctionReady, enabled: d.auctionReady },
+            { id: "e2_sell_overflow", label: "卖溢出品", sub: "跳过滞销/锁留", primary: false, enabled: d.warehouseItems.some(i => i.qty > 0 && i.sat > 50 && !(d.warehouseAutoLock && i.lockedFor)) },
+            { id: "e2_overdrive", label: "工坊超频", sub: "-25 匠心", primary: false, enabled: d.energy >= 25 },
+            { id: "sandglass", label: "沙漏加速", sub: "推进 5m", primary: false, enabled: state.sandglassSecs >= 60 }
+          ]
+        : [
+            { id: "e1_harvest", label: "一键收获", sub: d.plots.reduce((s, p) => s + p.pending, 0) + " 轮待收", primary: d.plots.some(p => p.pending > 0), enabled: d.plots.some(p => p.pending > 0) },
+            { id: "e1_water", label: "一键灌溉", sub: "免费免人", primary: false, enabled: true },
+            { id: "e1_sell", label: "出售仓库", sub: `${d.warehouseUsed} 件`, primary: d.warehouseUsed > 100, enabled: d.warehouseUsed > 0 },
+            { id: "e1_bottle", label: "拆漂流瓶", sub: d.bottles + " 只可拆", primary: d.bottles > 0, enabled: d.bottles > 0 },
+            { id: "e1_overdrive", label: "专注过载", sub: "-20 精力", primary: false, enabled: d.energy >= 20 },
+            { id: "sandglass", label: "沙漏加速", sub: "推进 5m", primary: false, enabled: state.sandglassSecs >= 60 }
+          ];
+
+      const dotMap = { gold: "var(--amber-600)", sage: "var(--sage-600)", blue: "var(--blue-600)", muted: "var(--ink-muted)" };
+
+      l2.innerHTML = `
+        <div class="flex items-center justify-between pb-1.5 border-b shrink-0" style="border-color:var(--border-hairline)">
+          <span class="font-semibold flex items-center gap-1.5" style="color:var(--ink-primary)">
+            <span style="color:var(--sage-600)">${isE5 ? ICONS.crown : isE4 ? ICONS.city : isE3 ? ICONS.village : isE2 ? ICONS.home : ICONS.sprout}</span>
+            <span>${isE5 ? `铁血邦国 · 软实力 ${fmt(d.softPower)}` : isE4 ? `商业城镇 · 士气 ${d.morale}%` : isE3 ? `繁荣村庄 · 士气 ${d.morale}%` : isE2 ? `自给家园 · ${d.nobility}` : `一亩农田 · ${d.season}`}</span>
+          </span>
+          <span class="tabular font-semibold" style="color:var(--sage-600)">${fmt(d.rateNum)}/s · ${isE5 ? fmt(d.pounds) + ' 金镑' : isE4 ? fmt(d.guildGold) + ' 金币' : isE3 ? fmt(d.townCoins) + ' 通宝' : isE2 ? fmt(d.silver) + ' 银' : fmt(d.coins) + ' 铜'}</span>
+        </div>
+
+        <!-- Micro Status Bar -->
+        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg border text-[10px] shrink-0 tabular" style="background:var(--bg-subtle);border-color:var(--border-hairline)">
+          <span class="inline-flex items-center gap-1" style="color:${idle > 0 ? 'var(--amber-600)' : 'var(--ink-secondary)'};font-weight:${idle > 0 ? 600 : 500}">
+            ${ICONS.users} ${isE5 ? '编制' : isE4 ? '市民' : isE3 ? '村民' : isE2 ? '雇工' : '人口'} ${allocTotal}/${d.wfCap}${idle > 0 ? ` (闲${idle})` : ''}
+          </span>
+          <span class="inline-flex items-center gap-1" style="color:var(--ink-secondary)">${ICONS.spark} ${d.energy}/${d.energyMax}</span>
+          <span class="inline-flex items-center gap-1" style="color:var(--blue-600)">${ICONS.hourglass} ${Math.floor(state.sandglassSecs / 60)}m</span>
+        </div>
+
+        <!-- 3x2 Ergonomic Action Grid with Sub-labels -->
+        <div class="grid grid-cols-3 gap-1.5 shrink-0">
+          ${quickActions.map(a => `
+            <button data-l2-act="${a.id}" ${a.enabled ? '' : 'disabled'}
+              class="l2-act-btn pressable px-1.5 py-1.5 rounded-lg text-center border flex flex-col items-center justify-center leading-tight"
+              style="${
+                !a.enabled
+                  ? 'background:var(--bg-subtle);color:var(--ink-muted);border-color:var(--border-hairline);cursor:not-allowed;opacity:0.65'
+                  : a.primary
+                    ? 'background:linear-gradient(180deg,var(--sage-600),var(--sage-700));color:#fff;border-color:var(--sage-700);box-shadow:0 2px 6px rgba(42,120,68,0.22)'
+                    : 'background:var(--bg-surface);color:var(--ink-primary);border-color:var(--border-strong)'
+              }">
+              <span class="text-[11px] font-semibold truncate w-full">${a.label}</span>
+              <span class="text-[9.5px] mt-0.5 tabular truncate w-full" style="opacity:${a.primary ? 0.88 : 0.72}">${a.sub}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <!-- Actionable 5-Line Feed (Click to Deep-Link L3 Tab!) -->
+        <div class="flex-1 min-h-0 overflow-y-auto rounded-lg border p-1.5 space-y-0.5" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+          ${d.events.slice(0, 5).map(ev => `
+            <button data-ev-tab="${ev.tab}" class="l2-ev-link w-full flex items-center gap-1.5 px-1.5 py-0.5 rounded text-left text-[11px] hover:bg-black/5 transition truncate" style="color:var(--ink-primary)" title="点击直达 L3 对应模块">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${dotMap[ev.type]}"></span>
+              <span class="truncate flex-1">${ev.text}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between pt-1 border-t text-[10px] shrink-0" style="border-color:var(--border-hairline)">
+          <span class="truncate pr-2" style="color:var(--sage-600)">
+            ${isE5 ? '下项：通关 100 关边疆开启「电气化跃迁」' : isE4 ? '下项：远征 60 关解锁「立国玉玺大考」' : isE3 ? '下项：清剿 30 关解锁「政务台自动化」' : isE2 ? '下项：口碑 500 解锁「宅院羁绊」' : '下项：铜鱼竿解锁「瀑布水潭」'}
+          </span>
+          <button id="btn-l2-to-l3" class="shrink-0 inline-flex items-center gap-0.5 font-semibold hover:underline" style="color:var(--blue-600)">
+            <span>控制台</span>${ICONS.arrowUpRight}
+          </button>
+        </div>
+      `;
+
+      l2.querySelectorAll(".l2-act-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => handleAction(btn.dataset.l2Act, e));
+      });
+      l2.querySelectorAll(".l2-ev-link").forEach(btn => {
+        btn.addEventListener("click", () => {
+          d.activeTab = btn.dataset.evTab;
+          switchTopView("l3");
+          showToast("已通过事件直达对应业务页签");
+        });
+      });
+      const toL3 = document.getElementById("btn-l2-to-l3");
+      if (toL3) toL3.addEventListener("click", () => switchTopView("l3"));
+    }
+
+    // ==================== ACTION HANDLER ====================
+    function handleAction(id, evt) {
+      if (id === "e1_harvest") {
+        const count = state.e1.plots.reduce((s, p) => s + p.pending, 0);
+        if (count <= 0) return;
+        const gain = count * 65;
+        state.e1.plots.forEach(p => { p.pending = 0; p.prog = 15; });
+        state.e1.warehouseUsed = Math.min(state.e1.warehouseCap, state.e1.warehouseUsed + count * 4);
+        state.e1.coins += gain;
+        pushEvent("e1", "sage", "farming", `一键收获 ${count} 块农田，铜钱 +${gain}`);
+        spawnFloatGain(`+${gain} 铜钱`, evt);
+        showToast(`已收获 ${count} 轮作物`);
+      } else if (id === "e1_water") {
+        state.e1.plots.forEach(p => p.moisture = 100);
+        pushEvent("e1", "blue", "farming", "手动一键灌溉，全农田湿度恢复 100%（免人口）");
+        showToast("全农田湿度已补满 100%");
+      } else if (id === "e1_sell") {
+        const earned = state.e1.warehouseUsed * 18;
+        state.e1.coins += earned;
+        state.e1.warehouseUsed = 0;
+        pushEvent("e1", "sage", "inventory", `集市一键出售，结算铜钱 +${fmt(earned)}`);
+        spawnFloatGain(`+${fmt(earned)} 铜钱`, evt);
+        showToast(`仓库已结算，铜钱 +${fmt(earned)}`);
+      } else if (id === "e1_bottle") {
+        state.e1.bottles = Math.max(0, state.e1.bottles - 1);
+        state.e1.clues += 1;
+        state.e1.coins += 320;
+        pushEvent("e1", "gold", "tech_comp", "拆封漂流瓶：获得线索纸条 ×1 + 铜钱 320");
+        spawnFloatGain("+1 线索纸条", evt);
+        showToast("拆封漂流瓶：获得 1 张图鉴线索纸条！");
+      } else if (id === "e1_overdrive") {
+        state.e1.energy -= 20;
+        state.e1.overdriveMins = 10;
+        pushEvent("e1", "gold", "farming", "开启 10 分钟【农忙狂风】，全产速再翻倍！");
+        showToast("已开启专注过载（10 分钟）");
+      } else if (id === "e2_harvest") {
+        const total = state.e2.barns.reduce((s, b) => s + b.pending, 0);
+        if (total <= 0) return;
+        const gain = total * 85;
+        state.e2.barns.forEach(b => b.pending = 0);
+        state.e2.silver += gain;
+        pushEvent("e2", "sage", "livestock", `收取牧场与工坊产出 ${total} 件，+${fmt(gain)} 银币`);
+        spawnFloatGain(`+${fmt(gain)} 银币`, evt);
+        showToast(`已收取 ${total} 件庄园产出`);
+      } else if (id === "e2_uncork") {
+        const ready = state.e2.barrels.filter(b => b.ready);
+        if (!ready.length) return;
+        const gain = ready.length * 14500;
+        ready.forEach(b => { b.ready = false; b.hours = 1; b.stage = "1 阶 · 新酿"; b.mult = "1x"; });
+        state.e2.silver += gain;
+        pushEvent("e2", "gold", "cellar", `地下酒窖出窖 ${ready.length} 桶陈酿，+${fmt(gain)} 银币`);
+        spawnFloatGain(`+${fmt(gain)} 银币`, evt);
+        showToast(`出窖 ${ready.length} 桶陈酿，收益 +${fmt(gain)} 银币`);
+      } else if (id === "e2_auction") {
+        startLiveAuction();
+        return;
+      } else if (id === "e2_salon") {
+        state.e2.salonReady = false;
+        state.e2.rep += 40;
+        pushEvent("e2", "gold", "commerce", "品鉴沙龙获 SSS 评级！开启 2h 全订单 ×2");
+        spawnFloatGain("SSS · 口碑 +40", evt);
+        showToast("品鉴沙龙 SSS 评级！口碑 +40");
+      } else if (id === "e2_sell_overflow") {
+        let gain = 0;
+        let soldKinds = 0;
+        state.e2.warehouseItems.forEach(it => {
+          if (it.qty > 0 && it.sat > 50 && !(state.e2.warehouseAutoLock && it.lockedFor)) {
+            const mult = (it.sat / 100) * (it.cold ? (1 + state.e2.coldStorageBonusPct / 100) : 1);
+            gain += Math.round(it.qty * it.basePrice * mult);
+            it.qty = 0;
+            soldKinds += 1;
+          }
+        });
+        if (gain > 0) {
+          state.e2.silver += gain;
+          pushEvent("e2", "sage", "warehouse", `庄园总仓一键售出 ${soldKinds} 类溢出品，+${fmt(gain)} 银币`);
+          spawnFloatGain(`+${fmt(gain)} 银币`, evt);
+          showToast(`已出售 ${soldKinds} 类非滞销溢出品，获得 ${fmt(gain)} 银币`);
+        } else {
+          showToast("暂无可直卖的非滞销溢出品（锁留品已自动保护）", false);
+        }
+      } else if (id === "e2_overdrive") {
+        state.e2.energy -= 25;
+        state.e2.overdriveMins = 15;
+        pushEvent("e2", "gold", "livestock", "开启 15 分钟【全庄园匠心超频】！");
+        showToast("已开启工坊超频（15 分钟）");
+      } else if (id === "e3_collect") {
+        const total = state.e3.maps.reduce((a, m) => a + m.pending, 0);
+        if (total <= 0) return;
+        const gain = total * 120;
+        state.e3.maps.forEach(m => m.pending = 0);
+        state.e3.townCoins += gain;
+        pushEvent("e3", "sage", "wilderness", `一键收取 8 大野外地图产出 ${total} 件，+${fmt(gain)} 通宝`);
+        spawnFloatGain(`+${fmt(gain)} 通宝`, evt);
+        showToast(`已收取 ${total} 件野外矿木古物`);
+      } else if (id === "e3_blindbox") {
+        if (state.e3.blindBoxReady <= 0) return;
+        state.e3.blindBoxReady -= 1;
+        state.e3.clues += 1;
+        state.e3.townCoins += 18500;
+        pushEvent("e3", "gold", "warehouse", "开游商奇货盲盒：爆出《游商见闻录》线索 + 18.5k 通宝！");
+        spawnFloatGain("+1 线索 · +18.5k", evt);
+        showToast("开出紫色奇货与 1 份图鉴线索！");
+      } else if (id === "e3_loot") {
+        if (state.e3.militiaLootReady <= 0) return;
+        const n = state.e3.militiaLootReady;
+        state.e3.militiaLootReady = 0;
+        state.e3.townCoins += n * 6500;
+        state.e3.science += n * 180;
+        pushEvent("e3", "gold", "militia", `领取 ${n} 份清剿战利品，通宝 +${fmt(n * 6500)}，科研 +${n * 180}`);
+        spawnFloatGain(`+${fmt(n * 6500)} 通宝`, evt);
+        showToast(`已领取 ${n} 份边疆清剿战利品！`);
+      } else if (id === "e3_sell_overflow") {
+        let gain = 0, kinds = 0;
+        state.e3.warehouseItems.forEach(it => {
+          if (it.qty > 0 && it.sat > 50 && !(state.e3.warehouseAutoLock && it.lockedFor)) {
+            gain += Math.round(it.qty * it.basePrice * (it.sat / 100));
+            it.qty = 0;
+            kinds += 1;
+          }
+        });
+        if (gain > 0) {
+          state.e3.townCoins += gain;
+          pushEvent("e3", "sage", "warehouse", `村落大仓一键出售 ${kinds} 类溢出品，+${fmt(gain)} 通宝`);
+          spawnFloatGain(`+${fmt(gain)} 通宝`, evt);
+          showToast(`已出售 ${kinds} 类溢出品，获得 ${fmt(gain)} 通宝`);
+        } else {
+          showToast("暂无可直卖的非滞销溢出品（锁留原料已保护）", false);
+        }
+      } else if (id === "e3_overdrive") {
+        state.e3.energy -= 30;
+        state.e3.overdriveMins = 15;
+        pushEvent("e3", "gold", "wilderness", "开启 15 分钟【全村大干快上】，全村产速与水力动能翻倍！");
+        showToast("已开启全村大干快上（15 分钟）");
+      } else if (id === "e4_collect") {
+        if (state.e4.steamPending <= 0) return;
+        const gain = state.e4.steamPending * 650;
+        const n = state.e4.steamPending;
+        state.e4.steamPending = 0;
+        state.e4.guildGold += gain;
+        pushEvent("e4", "sage", "steam", `收取蒸汽工厂与商队产出 ${n} 件，+${fmt(gain)} 金币`);
+        spawnFloatGain(`+${fmt(gain)} 金币`, evt);
+        showToast(`已收取 ${n} 件蒸汽与精密产出`);
+      } else if (id === "e4_bank_claim") {
+        const ready = state.e4.vaults.filter(v => v.ready);
+        if (!ready.length) return;
+        const gain = ready.reduce((a, v) => a + v.accrued, 0);
+        ready.forEach(v => { v.ready = false; v.accrued = 0; });
+        state.e4.guildGold += gain;
+        pushEvent("e4", "gold", "bank", `领取 ${ready.length} 笔到期定期金库复利，+${fmt(gain)} 金币`);
+        spawnFloatGain(`+${fmt(gain)} 复利`, evt);
+        showToast(`银行复利已到账：+${fmt(gain)} 金币`);
+      } else if (id === "e4_arbitrage") {
+        if (!state.e4.arbitrageReady) return;
+        state.e4.arbitrageReady = false;
+        const gain = 68400;
+        state.e4.guildGold += gain;
+        pushEvent("e4", "gold", "warehouse", "八城商队完成丝绸港三角套利（免饱和降价），净赚 68.4k 金币！");
+        spawnFloatGain("+68.4k 套利", evt);
+        showToast("城邦三角套利完成，净赚 68.4k 金币！");
+      } else if (id === "e4_sell_overflow") {
+        let gain = 0, kinds = 0;
+        state.e4.warehouseItems.forEach(it => {
+          if (it.qty > 0 && it.sat > 50 && !(state.e4.warehouseAutoLock && it.lockedFor)) {
+            gain += Math.round(it.qty * it.basePrice * (it.sat / 100));
+            it.qty = 0;
+            kinds += 1;
+          }
+        });
+        if (gain > 0) {
+          state.e4.guildGold += gain;
+          pushEvent("e4", "sage", "warehouse", `商埠总仓一键售出 ${kinds} 类溢出品，+${fmt(gain)} 金币`);
+          spawnFloatGain(`+${fmt(gain)} 金币`, evt);
+          showToast(`已出售 ${kinds} 类非滞销溢出品，获得 ${fmt(gain)} 金币`);
+        } else {
+          showToast("暂无可直卖的非滞销溢出品（行会/契约锁留品已保护）", false);
+        }
+      } else if (id === "e4_overdrive") {
+        state.e4.energy -= 35;
+        state.e4.overdriveMins = 15;
+        pushEvent("e4", "gold", "steam", "开启 15 分钟【全城蒸汽安全超频】，零过压且产速再翻倍！");
+        showToast("已开启全城蒸汽安全超频（15 分钟）");
+      } else if (id === "e5_collect") {
+        const total = state.e5.provinces.reduce((a, p) => a + p.pending, 0);
+        if (total <= 0) return;
+        const gain = total * 1800;
+        state.e5.provinces.forEach(p => p.pending = 0);
+        state.e5.pounds += gain;
+        pushEvent("e5", "sage", "provinces", `收取六大生态行省与重工产出 ${total} 件，+${fmt(gain)} 金镑`);
+        spawnFloatGain(`+${fmt(gain)} 金镑`, evt);
+        showToast(`已收取 ${total} 件行省与重工产出`);
+      } else if (id === "e5_futures") {
+        if (state.e5.futuresProfitReady <= 0) return;
+        const gain = state.e5.futuresProfitReady;
+        state.e5.futuresProfitReady = 0;
+        state.e5.pounds += gain;
+        pushEvent("e5", "gold", "warehouse", `大宗期货 5x 多单平仓止盈，净赚 +${fmt(gain)} 金镑！`);
+        spawnFloatGain(`+${fmt(gain)} 期货`, evt);
+        showToast(`期货平仓落袋 +${fmt(gain)} 金镑！`);
+      } else if (id === "e5_loot") {
+        if (state.e5.frontierLoot <= 0) return;
+        const n = state.e5.frontierLoot;
+        state.e5.frontierLoot = 0;
+        state.e5.pounds += n * 55000;
+        state.e5.softPower += n * 850;
+        pushEvent("e5", "gold", "frontier", `领取 ${n} 份边疆与远洋战利品，金镑 +${fmt(n * 55000)}`);
+        spawnFloatGain(`+${fmt(n * 55000)} 金镑`, evt);
+        showToast(`已领取 ${n} 份边疆与远洋战利品！`);
+      } else if (id === "e5_sell_overflow") {
+        let gain = 0, kinds = 0;
+        state.e5.warehouseItems.forEach(it => {
+          if (it.qty > 0 && it.sat > 50 && !(state.e5.warehouseAutoLock && it.lockedFor)) {
+            gain += Math.round(it.qty * it.basePrice * (it.sat / 100));
+            it.qty = 0;
+            kinds += 1;
+          }
+        });
+        if (gain > 0) {
+          state.e5.pounds += gain;
+          pushEvent("e5", "sage", "warehouse", `帝国大仓一键售出 ${kinds} 类溢出品，+${fmt(gain)} 金镑`);
+          spawnFloatGain(`+${fmt(gain)} 金镑`, evt);
+          showToast(`已出售 ${kinds} 类溢出品，获得 ${fmt(gain)} 金镑`);
+        } else {
+          showToast("暂无可直卖的非滞销溢出品（博物院/舰队锁留已保护）", false);
+        }
+      } else if (id === "e5_wonder_boost") {
+        state.e5.energy -= 40;
+        state.e5.wonders.forEach(w => { if (w.stage < w.maxStage) w.stage += 1; });
+        pushEvent("e5", "gold", "wonders", "消耗 40 点行政执行力，全奇观与国家大工程紧急推进 1 阶！");
+        spawnFloatGain("奇观推进 +1阶！", evt);
+        showToast("已紧急督办全奇观进度推进！");
+      } else if (id === "sandglass") {
+        state.sandglassSecs = Math.max(0, state.sandglassSecs - 300);
+        if (state.era === "era5") {
+          state.e5.pounds += 650000;
+          spawnFloatGain("+650k 金镑", evt);
+        } else if (state.era === "era4") {
+          state.e4.guildGold += 140000;
+          spawnFloatGain("+140k 金币", evt);
+        } else if (state.era === "era3") {
+          state.e3.townCoins += 24000;
+          spawnFloatGain("+24.0k 通宝", evt);
+        } else if (state.era === "era2") {
+          state.e2.silver += 3400;
+          spawnFloatGain("+3.4k 银币", evt);
+        } else {
+          state.e1.coins += 1800;
+          spawnFloatGain("+1.8k 铜钱", evt);
+        }
+        pushEvent(state.era, "blue", state[state.era].activeTab, "消耗 5 分钟离线时间沙漏，瞬间推进全线产出");
+        showToast("时间沙漏已推进 5 分钟！");
+      }
+      renderAll();
+    }
+
+    function startLiveAuction() {
+      if (!state.e2.auctionReady || state.auctionLive) return;
+      state.e2.auctionReady = false;
+      state.auctionLive = { round: 1, bid: 6800, log: ["第 1 轮：王室管家举牌 6,800 银币"] };
+      pushEvent("e2", "gold", "commerce", "私密拍卖开拍！AI 富豪正在竞价...");
+      showToast("私密藏品拍卖已开拍！");
+      renderAll();
+
+      setTimeout(() => {
+        if (!state.auctionLive) return;
+        state.auctionLive.round = 2;
+        state.auctionLive.bid = 15200;
+        state.auctionLive.log.push("第 2 轮：丝绸大商加价至 15,200 银币！");
+        renderAll();
+      }, 1100);
+
+      setTimeout(() => {
+        if (!state.auctionLive) return;
+        state.auctionLive.round = 3;
+        state.auctionLive.bid = 28600;
+        state.auctionLive.log.push("落槌！宿敌富豪互抬 4.2 倍，成交 28,600 银币！");
+        state.e2.silver += 28600;
+        state.e2.rep += 35;
+        pushEvent("e2", "gold", "commerce", "拍卖落槌！成交 28.6k 银币，口碑 +35");
+        showToast("拍卖落槌！成交 28.6k 银币，口碑 +35");
+        renderAll();
+        setTimeout(() => { state.auctionLive = null; renderAll(); }, 3500);
+      }, 2300);
+    }
+
+    // ==================== RENDER L3 UNIFIED CONSOLE ====================
+    function renderL3() {
+      const isE2 = state.era === "era2";
+      const isE3 = state.era === "era3";
+      const isE4 = state.era === "era4";
+      const isE5 = state.era === "era5";
+      const d = getEraData();
+      const allocTotal = sumAlloc(d.alloc);
+      const idle = d.wfCap - allocTotal;
+      const focusPct = state.focusPct;
+
+      const topbar = document.getElementById("l3-topbar");
+      topbar.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Era Switcher -->
+          <div class="inline-flex rounded-xl p-0.5 border" style="background:var(--bg-subtle);border-color:var(--border-hairline)">
+            <button data-l3-era="era1" class="l3-era-btn px-2.5 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5"
+              style="${!isE2 ? 'background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 3px rgba(0,0,0,0.08);font-weight:600' : 'color:var(--ink-secondary)'}">
+              ${ICONS.sprout} 时代 1 农耕
+            </button>
+            <button data-l3-era="era2" class="l3-era-btn px-2.5 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5"
+              style="${isE2 ? 'background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 3px rgba(0,0,0,0.08);font-weight:600' : 'color:var(--ink-secondary)'}">
+              ${ICONS.home} 时代 2 庄园
+            </button>
+            <button data-l3-era="era3" class="l3-era-btn px-2.5 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5"
+              style="${isE3 ? 'background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 3px rgba(0,0,0,0.08);font-weight:600' : 'color:var(--ink-secondary)'}">
+              ${ICONS.village} 时代 3 村庄
+            </button>
+            <button data-l3-era="era4" class="l3-era-btn px-2.5 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5"
+              style="${isE4 ? 'background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 3px rgba(0,0,0,0.08);font-weight:600' : 'color:var(--ink-secondary)'}">
+              ${ICONS.city} 时代 4 城镇
+            </button>
+            <button data-l3-era="era5" class="l3-era-btn px-2.5 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1.5"
+              style="${isE5 ? 'background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 1px 3px rgba(0,0,0,0.08);font-weight:600' : 'color:var(--ink-secondary)'}">
+              ${ICONS.crown} 时代 5 邦国
+            </button>
+          </div>
+          <!-- Environment / Title Pill -->
+          <span class="px-2.5 py-1 rounded-lg border text-xs" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary)">
+            ${isE5 ? `政体 <strong style="color:var(--sage-600)">${d.regime === 'merchant' ? '重商联邦' : d.regime === 'republic' ? '启蒙共和' : d.regime === 'iron' ? '铁血强权' : '工业帝国'}</strong> · 软实力 <strong class="tabular" style="color:var(--blue-600)">${fmt(d.softPower)}</strong>` : isE4 ? `士气 <strong class="tabular" style="color:var(--sage-600)">${d.morale}%</strong> · 文化 <strong class="tabular" style="color:var(--blue-600)">${fmt(d.culture)}</strong> · 传承 <strong class="tabular" style="color:var(--amber-600)">${d.legacyPts}</strong>` : isE3 ? `士气 <strong class="tabular" style="color:var(--sage-600)">${d.morale}%</strong> · 科研 <strong class="tabular" style="color:var(--blue-600)">${fmt(d.science)}</strong>` : isE2 ? `${d.nobility} · 口碑 <strong class="tabular" style="color:var(--ink-primary)">${d.rep}</strong>` : `${d.season} · ${d.weather}`}
+          </span>
+        </div>
+
+        <!-- Unified Right Metrics & Anchored Popovers -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Currency KPI -->
+          <div class="px-3 py-1 rounded-xl border flex items-center gap-2 tabular" style="background:var(--sage-50);border-color:var(--sage-border)">
+            <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--sage-600)">${ICONS.coin} ${isE5 ? '金镑' : isE4 ? '金币' : isE3 ? '通宝' : isE2 ? '银币' : '铜钱'}</span>
+            <strong class="text-sm" style="color:var(--ink-primary)">${isE5 ? fmt(d.pounds) : isE4 ? fmt(d.guildGold) : isE3 ? fmt(d.townCoins) : isE2 ? fmt(d.silver) : fmt(d.coins)}</strong>
+            <span class="text-[11px] font-semibold" style="color:var(--sage-600)">+${d.rateNum}/s</span>
+          </div>
+
+          <!-- Energy Trigger + Anchored Popover -->
+          <div class="relative" id="energy-anchor">
+            <button id="btn-pop-energy" class="pressable px-2.5 py-1 rounded-xl border flex items-center gap-2 text-xs tabular"
+              style="background:var(--bg-surface);border-color:${focusPct >= 70 ? 'var(--amber-border)' : 'var(--border-hairline)'};color:var(--ink-primary)">
+              <span style="color:var(--amber-600)">${ICONS.spark}</span>
+              <span>${isE5 ? '执行力' : isE4 ? '商机' : isE3 ? '干劲' : isE2 ? '匠心' : '精力'} <strong>${d.energy}/${d.energyMax}</strong></span>
+              <span class="w-10 h-1.5 rounded-full overflow-hidden inline-block" style="background:var(--bg-subtle)">
+                <span class="block h-full rounded-full" style="width:${focusPct}%;background:${focusColor(focusPct)}"></span>
+              </span>
+              <span class="text-[10px]" style="color:var(--ink-muted)">▾</span>
+            </button>
+            <div id="popover-energy" class="${state.energyPopoverOpen ? '' : 'hidden'} absolute right-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border shadow-2xl p-3.5 text-xs" style="background:var(--bg-surface);border-color:var(--border-strong)"></div>
+          </div>
+
+          <!-- Workforce Trigger + Anchored Popover -->
+          <div class="relative" id="wf-anchor">
+            <button id="btn-pop-wf" class="pressable px-2.5 py-1 rounded-xl border flex items-center gap-1.5 text-xs tabular"
+              style="background:${idle > 0 ? 'var(--amber-50)' : 'var(--bg-surface)'};border-color:${idle > 0 ? 'var(--amber-border)' : 'var(--border-hairline)'};color:${idle > 0 ? 'var(--amber-600)' : 'var(--ink-primary)'};font-weight:${idle > 0 ? 600 : 500}">
+              ${ICONS.users}
+              <span>${isE5 ? '编制' : isE4 ? '市民' : isE3 ? '村民' : isE2 ? '雇工' : '人口'} ${allocTotal}/${d.wfCap}</span>
+              ${idle > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-white text-[10px]" style="background:var(--amber-600)">闲 ${idle}</span>` : ''}
+              <span class="text-[10px] opacity-60">▾</span>
+            </button>
+            <div id="popover-workforce" class="${state.wfPopoverOpen ? '' : 'hidden'} absolute right-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border shadow-2xl p-3.5 text-xs" style="background:var(--bg-surface);border-color:var(--border-strong)"></div>
+          </div>
+
+          <!-- Sandglass -->
+          <button id="btn-l3-sandglass" ${state.sandglassSecs < 60 ? 'disabled' : ''} class="pressable px-2.5 py-1 rounded-xl border text-xs font-medium tabular inline-flex items-center gap-1 disabled:opacity-40"
+            style="background:var(--blue-50);border-color:var(--blue-border);color:var(--blue-600)">
+            ${ICONS.hourglass} <span>5m (${Math.floor(state.sandglassSecs / 60)}m)</span>
+          </button>
+        </div>
+      `;
+
+      topbar.querySelectorAll(".l3-era-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          state.era = b.dataset.l3Era;
+          state.energyPopoverOpen = false;
+          state.wfPopoverOpen = false;
+          renderAll();
+        });
+      });
+      document.getElementById("btn-pop-energy").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.energyPopoverOpen = !state.energyPopoverOpen;
+        state.wfPopoverOpen = false;
+        renderL3();
+      });
+      document.getElementById("btn-pop-wf").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.wfPopoverOpen = !state.wfPopoverOpen;
+        state.energyPopoverOpen = false;
+        renderL3();
+      });
+      document.getElementById("btn-l3-sandglass").addEventListener("click", (e) => handleAction("sandglass", e));
+
+      renderPopovers();
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    function renderPopovers() {
+      const isE2 = state.era === "era2";
+      const isE3 = state.era === "era3";
+      const isE4 = state.era === "era4";
+      const isE5 = state.era === "era5";
+      const d = getEraData();
+      const allocTotal = sumAlloc(d.alloc);
+      const idle = d.wfCap - allocTotal;
+
+      const ep = document.getElementById("popover-energy");
+      if (ep && state.energyPopoverOpen) {
+        const skills = isE5
+          ? [
+              { id: "e5_wonder_boost", name: "奇观与大工程紧急督办（推进 +2h）", cost: 40 },
+              { id: "e5_futures_lock", name: "期货内幕精准锁盘（10m 5x 免爆仓）", cost: 35 },
+              { id: "e5_spy_instant", name: "特工零暴露闪电行动（立即破防/窃蓝图）", cost: 30 },
+              { id: "e5_barrage", name: "军团饱和炮击 / 远洋航程减半", cost: 35 }
+            ]
+          : isE4
+          ? [
+              { id: "e4_overdrive", name: "全城蒸汽安全超频（15m ×2 免过压）", cost: 35 },
+              { id: "e4_bank_warp", name: "金融复利时间折跃（全定期 +4h）", cost: 35 },
+              { id: "e4_arb_instant", name: "八城商队瞬移套利（按最高溢价）", cost: 30 },
+              { id: "e4_legion_boost", name: "远征火力齐射（20m 攻防 +50%）", cost: 25 }
+            ]
+          : isE3
+          ? [
+              { id: "e3_overdrive", name: "全村大干快上（15m ×2 + 推进 30m）", cost: 30 },
+              { id: "e3_science", name: "格物灵感暴击（双倍科研结算）", cost: 25 },
+              { id: "e3_relic", name: "远古圣物加速修复", cost: 30 },
+              { id: "e3_forge", name: "战前鼓舞 / 必出金词条精钢", cost: 20 }
+            ]
+          : isE2
+          ? [
+              { id: "e2_overdrive", name: "工坊超频（15m 产速 ×2）", cost: 25 },
+              { id: "e2_warp", name: "酒窖时间折跃（全桶 +3h）", cost: 30 },
+              { id: "e2_shiny", name: "血统异色催化（突变 ×2）", cost: 30 },
+              { id: "e2_engrave", name: "工艺双词条铭刻", cost: 20 }
+            ]
+          : [
+              { id: "e1_overdrive", name: "农忙狂风（10m 产速 ×2）", cost: 20 },
+              { id: "e1_sharpen", name: "专注磨刀石（免费洗练）", cost: 15 },
+              { id: "e1_mutate", name: "育种变异催化（紫金 ×2）", cost: 30 }
+            ];
+        ep.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-semibold">专注槽 ${state.focusPct}%（${focusTierLabel(state.focusPct)}）</span>
+            <span class="tabular font-semibold" style="color:var(--amber-600)">${isE2 ? '匠心' : '精力'} ${d.energy}/${d.energyMax}</span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden mb-2" style="background:var(--bg-subtle)">
+            <div class="h-full rounded-full" style="width:${state.focusPct}%;background:${focusColor(state.focusPct)}"></div>
+          </div>
+          <p class="text-[11px] mb-2.5" style="color:var(--ink-muted)">键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 2 点。</p>
+          <div class="space-y-1.5">
+            ${skills.map(s => `
+              <button data-skill="${s.id}" ${d.energy < s.cost ? 'disabled' : ''} class="skill-btn pressable w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-left"
+                style="${d.energy >= s.cost ? 'background:var(--bg-elevated);border-color:var(--border-strong);color:var(--ink-primary)' : 'background:var(--bg-subtle);border-color:var(--border-hairline);color:var(--ink-muted);cursor:not-allowed'}">
+                <span>${s.name}</span>
+                <span class="tabular font-semibold" style="color:var(--amber-600)">-${s.cost}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        ep.querySelectorAll(".skill-btn").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const sid = btn.dataset.skill;
+            if (sid === "e5_wonder_boost" || sid === "e4_overdrive" || sid === "e3_overdrive" || sid === "e2_overdrive" || sid === "e1_overdrive") {
+              handleAction(sid, e);
+            } else if (sid === "e5_futures_lock") {
+              state.e5.energy -= 35;
+              state.e5.futuresProfitReady += 260000;
+              spawnFloatGain("期货内幕锁盘！", e);
+              showToast("已锁定 10 分钟大宗期货绝对涨跌方向！");
+            } else if (sid === "e4_bank_warp") {
+              state.e4.energy -= 35;
+              state.e4.vaults.forEach(v => { v.accrued += 32000; v.ready = true; });
+              spawnFloatGain("定期复利 +4h", e);
+              showToast("全部银行定期金库已向前折跃 4 小时！");
+            } else if (sid === "e4_arb_instant") {
+              state.e4.energy -= 30;
+              state.e4.guildGold += 82000;
+              spawnFloatGain("+82.0k 瞬移套利", e);
+              showToast("全部在途商队已按当日最高溢价瞬时结算！");
+            } else if (sid === "e2_warp") {
+              state.e2.energy -= 30;
+              state.e2.barrels.forEach(b => { b.hours += 3; if (b.hours >= 12) b.ready = true; });
+              spawnFloatGain("酒窖 +3h", e);
+              showToast("全部酒桶陈酿进度已推进 +3 小时！");
+            } else {
+              d.energy -= (sid === "e2_engrave" || sid === "e3_forge" ? 20 : sid === "e3_science" ? 25 : sid === "e1_sharpen" ? 15 : 30); if (sid === 'e3_science') state.e3.science += 650;
+              showToast("已消耗精力触发主动催化！");
+            }
+            state.energyPopoverOpen = false;
+            renderAll();
+          });
+        });
+      }
+
+      const wp = document.getElementById("popover-workforce");
+      if (wp && state.wfPopoverOpen) {
+        const meta = isE5
+          ? [
+              { k: "provinces", label: "六大生态行省", tab: "provinces" },
+              { k: "heavy", label: "石化与稀金属重工", tab: "provinces" },
+              { k: "railway", label: "跨省蒸汽铁路网", tab: "provinces" },
+              { k: "spy", label: "情报间谍暗战网", tab: "cabinet" },
+              { k: "fleet", label: "大航海远洋舰队", tab: "frontier" },
+              { k: "frontier", label: "100 关铁血边疆军团", tab: "frontier" },
+              { k: "wonder", label: "大工程与世界奇观", tab: "wonders" }
+            ]
+          : isE4
+          ? [
+              { k: "steam", label: "煤炭与蒸汽工厂", tab: "steam" },
+              { k: "trade", label: "八大城邦商队", tab: "warehouse" },
+              { k: "print", label: "印刷报社与精密奢品", tab: "steam" },
+              { k: "civic", label: "市政工程与议会", tab: "scripts" },
+              { k: "legion", label: "60 关远征正规军团", tab: "legacy" }
+            ]
+          : isE3
+          ? [
+              { k: "wilderness", label: "8大野外地图", tab: "wilderness" },
+              { k: "metallurgy", label: "冶金窑炉与铁匠", tab: "wilderness" },
+              { k: "hydro", label: "水力动能网维护", tab: "hydro" },
+              { k: "shipping", label: "内河造船与航运", tab: "wilderness" },
+              { k: "tavern", label: "酒馆民生与医馆", tab: "warehouse" },
+              { k: "academy", label: "学堂科研与考古", tab: "tech_comp" },
+              { k: "militia", label: "民兵清剿编制", tab: "militia" }
+            ]
+          : isE2
+          ? [
+              { k: "pasture", label: "牧场养殖", tab: "livestock" },
+              { k: "workshops", label: "四系加工坊", tab: "livestock" },
+              { k: "cellar", label: "地下酒窖", tab: "cellar" },
+              { k: "kitchen", label: "灶台料理", tab: "commerce" },
+              { k: "crafts", label: "纺织手工艺", tab: "commerce" },
+              { k: "greenhouse", label: "温室蜂场", tab: "trusteeship" }
+            ]
+          : [
+              { k: "farming", label: "农田耕作", tab: "farming" },
+              { k: "fishing", label: "溪畔垂钓", tab: "fishing" },
+              { k: "foraging", label: "荒野采集", tab: "farming" }
+            ];
+        const canUpgrade = (isE5 ? d.pounds : isE4 ? d.guildGold : isE3 ? d.townCoins : isE2 ? d.silver : d.coins) >= d.wfNextCost;
+        wp.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-semibold">${isE2 ? '庄园雇工' : '农田人口'}分布概览</span>
+            <span class="tabular font-semibold" style="color:var(--sage-600)">${allocTotal}/${d.wfCap}（闲 ${idle}）</span>
+          </div>
+          <p class="text-[11px] mb-2" style="color:var(--ink-muted)">无独立人口页，点击任意模块直达就地调配。</p>
+          <div class="space-y-1 mb-3 p-2 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+            ${meta.map(m => `
+              <button data-jump-tab="${m.tab}" class="wf-jump-btn w-full flex items-center justify-between px-1.5 py-1 rounded hover:bg-black/5 text-[11px] transition">
+                <span style="color:var(--ink-secondary)">${m.label}</span>
+                <span class="inline-flex items-center gap-1.5 tabular font-semibold" style="color:var(--ink-primary)">
+                  ${d.alloc[m.k]} 人 <span style="color:var(--blue-600)">→</span>
+                </span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-wf-upgrade" ${canUpgrade ? '' : 'disabled'} class="pressable flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border"
+              style="${canUpgrade ? 'background:var(--sage-600);color:#fff;border-color:var(--sage-700)' : 'background:var(--bg-subtle);color:var(--ink-muted);border-color:var(--border-hairline);cursor:not-allowed'}">
+              扩建${d.wfHousing} → ${d.wfNextCap}人 (${fmt(d.wfNextCost)})
+            </button>
+            <button id="btn-wf-reclaim" ${allocTotal === 0 ? 'disabled' : ''} class="pressable px-2.5 py-1.5 rounded-lg text-[11px] font-medium border" style="border-color:var(--border-strong);background:var(--bg-surface);color:var(--ink-secondary)">
+              一键召回
+            </button>
+          </div>
+        `;
+        wp.querySelectorAll(".wf-jump-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            d.activeTab = btn.dataset.jumpTab;
+            state.wfPopoverOpen = false;
+            renderL3();
+          });
+        });
+        document.getElementById("btn-wf-upgrade").addEventListener("click", (e) => {
+          if (isE5) state.e5.pounds -= d.wfNextCost;
+          else if (isE4) state.e4.guildGold -= d.wfNextCost;
+          else if (isE3) state.e3.townCoins -= d.wfNextCost;
+          else if (isE2) state.e2.silver -= d.wfNextCost;
+          else state.e1.coins -= d.wfNextCost;
+          d.wfCap = d.wfNextCap;
+          d.wfNextCap += isE5 ? 200 : isE4 ? 1000 : isE3 ? 80 : isE2 ? 6 : 2;
+          d.wfNextCost = Math.round(d.wfNextCost * 2.2);
+          spawnFloatGain(`上限 → ${d.wfCap}人`, e);
+          showToast(`扩建完成！可用编制升至 ${d.wfCap} 人`);
+          renderAll();
+        });
+        document.getElementById("btn-wf-reclaim").addEventListener("click", () => {
+          Object.keys(d.alloc).forEach(k => d.alloc[k] = 0);
+          showToast("已召回全部在岗人力至空闲池");
+          renderAll();
+        });
+      }
+    }
+
+    function renderSidebar() {
+      const isE2 = state.era === "era2";
+      const isE3 = state.era === "era3";
+      const isE4 = state.era === "era4";
+      const isE5 = state.era === "era5";
+      const d = getEraData();
+      const groups = isE5
+        ? [
+            {
+              title: "行省与重工产线",
+              items: [
+                { id: "provinces", label: "六大生态行省", badge: d.provinces.reduce((a, p) => a + p.pending, 0) || "" },
+                { id: "wonders", label: "大工程与世界奇观", badge: `${d.wonders[0].stage}/10阶` }
+              ]
+            },
+            {
+              title: "期货外交与海陆军",
+              items: [
+                { id: "warehouse", label: "帝国大仓与期货终端", badge: d.futuresProfitReady > 0 ? "止盈" : "" },
+                { id: "cabinet", label: "内阁政体与国策", badge: "8槽" },
+                { id: "frontier", label: "百关铁血边疆", badge: `${d.frontierStage}/100关` }
+              ]
+            },
+            {
+              title: "科技与收集总库",
+              items: [
+                { id: "tech_comp", label: "邦国科技与图鉴", badge: d.clues ? `线索 ${d.clues}` : "" }
+              ]
+            }
+          ]
+        : isE4
+        ? [
+            {
+              title: "核心产线与空间",
+              items: [
+                { id: "steam", label: "煤炭与蒸汽工厂", badge: d.steamPending || "" },
+                { id: "scripts", label: "极客脚本中心", badge: `${d.scripts.filter(x => x.on).length}/12槽` }
+              ]
+            },
+            {
+              title: "经营金融与治理",
+              items: [
+                { id: "warehouse", label: "商埠总仓与城邦贸易", badge: d.arbitrageReady ? "套利×2.1" : "" },
+                { id: "bank", label: "商会银行与债券", badge: d.vaults.some(v => v.ready) ? `到期 ${d.vaults.filter(v => v.ready).length}` : "" }
+              ]
+            },
+            {
+              title: "成长转生与收藏",
+              items: [
+                { id: "legacy", label: "薪火传承与迁都", badge: `${d.legacyPts}点` },
+                { id: "tech_comp", label: "城镇科技与图鉴", badge: d.clues ? `线索 ${d.clues}` : "" }
+              ]
+            }
+          ]
+        : isE3
+        ? [
+            {
+              title: "核心产线",
+              items: [
+                { id: "wilderness", label: "8大野外地图", badge: d.maps.reduce((a, m) => a + m.pending, 0) || "" },
+                { id: "hydro", label: "水力动能网", badge: `${Math.round(d.hydroBaseKw * (d.hydroSeason === 'spring' ? 1.5 : d.hydroSeason === 'winter' ? 0.6 : 1))}kW` }
+              ]
+            },
+            {
+              title: "经营与治理",
+              items: [
+                { id: "warehouse", label: "村落大仓与大集市", badge: d.blindBoxReady ? `盲盒 ${d.blindBoxReady}` : "" },
+                { id: "militia", label: "民兵清剿与村规", badge: `${d.militiaStage}/40关` }
+              ]
+            },
+            {
+              title: "成长与收藏",
+              items: [
+                { id: "tech_comp", label: "村落科技与图鉴", badge: d.clues ? `线索 ${d.clues}` : "" }
+              ]
+            }
+          ]
+        : isE2
+        ? [
+            {
+              title: "核心产线",
+              items: [
+                { id: "trusteeship", label: "农田托管", badge: "0占" },
+                { id: "livestock", label: "牧场与血统", badge: d.barns.reduce((s, b) => s + b.pending, 0) || "" },
+                { id: "cellar", label: "地下陈酿酒窖", badge: d.barrels.filter(b => b.ready).length ? `出窖 ${d.barrels.filter(b => b.ready).length}` : "" }
+              ]
+            },
+            {
+              title: "经营与事件",
+              items: [
+                { id: "warehouse", label: "庄园总仓与市集", badge: d.warehouseItems.reduce((a, b) => a + b.qty, 0) || "" },
+                { id: "commerce", label: "订单沙龙与拍卖", badge: (d.auctionReady || d.salonReady) ? "就绪" : "" }
+              ]
+            },
+            {
+              title: "成长与收藏",
+              items: [
+                { id: "tech_comp", label: "工艺科技与图鉴", badge: d.clues ? `线索 ${d.clues}` : "" }
+              ]
+            }
+          ]
+        : [
+            {
+              title: "核心产线",
+              items: [
+                { id: "farming", label: "农田与节气", badge: d.plots.reduce((s, p) => s + p.pending, 0) || "" },
+                { id: "fishing", label: "溪畔垂钓", badge: d.bottles ? `瓶 ${d.bottles}` : "" }
+              ]
+            },
+            {
+              title: "经营与事件",
+              items: [
+                { id: "inventory", label: "背包集市与物价", badge: `${d.warehouseUsed}/${d.warehouseCap}` }
+              ]
+            },
+            {
+              title: "成长与收藏",
+              items: [
+                { id: "tech_comp", label: "农学科技与图鉴", badge: d.clues ? `线索 ${d.clues}` : "" }
+              ]
+            }
+          ];
+
+      const nav = document.getElementById("l3-sidebar-nav");
+      nav.innerHTML = groups.map(g => `
+        <div>
+          <div class="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--ink-muted)">${g.title}</div>
+          <div class="space-y-0.5">
+            ${g.items.map(it => {
+              const active = d.activeTab === it.id;
+              return `
+                <button data-nav-tab="${it.id}" class="l3-nav-btn pressable w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs transition"
+                  style="${active ? 'background:var(--sage-600);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(42,120,68,0.22)' : 'color:var(--ink-primary)'}">
+                  <span class="truncate">${it.label}</span>
+                  ${it.badge !== "" ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full tabular"
+                    style="${active ? 'background:rgba(255,255,255,0.2);color:#fff' : 'background:var(--amber-50);color:var(--amber-600);border:1px solid var(--amber-border)'}">${it.badge}</span>` : ''}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      nav.querySelectorAll(".l3-nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          d.activeTab = btn.dataset.navTab;
+          renderL3();
+        });
+      });
+
+      document.getElementById("l3-next-unlock").innerHTML = `
+        <div class="flex items-start gap-1.5">
+          <span class="mt-0.5 shrink-0">${ICONS.lock}</span>
+          <span><strong>下项解锁：</strong>${isE5 ? '通关 100 关边疆且建成 1 座世界奇观开启「电气化跃迁」' : isE4 ? '市民 ≥3,500 且远征 60 关解锁「立国玉玺大考」' : isE3 ? '村民 ≥250 且清剿 ≥30 关解锁「政务台自动化」' : isE2 ? '交付 3 贵族单且达伯爵解锁「宅院装潢」' : '拥有 8 块地且 2 作物 Lv.10 解锁「育种盆景」'}</span>
+        </div>
+      `;
+      document.getElementById("settings-label-wrap").innerHTML = `${ICONS.settings}<span>系统设置</span>`;
+    }
+
+    function inPlaceWfWidget(nodeKey, label, masterName) {
+      const d = getEraData();
+      const cur = d.alloc[nodeKey] || 0;
+      const idle = d.wfCap - sumAlloc(d.alloc);
+      return `
+        <div class="flex flex-wrap items-center gap-2">
+          ${masterName ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium" style="background:var(--sage-50);border-color:var(--sage-border);color:var(--sage-600)">${ICONS.star} ${masterName}（0占用）</span>` : ''}
+          <div class="inline-flex items-center gap-1 border rounded-xl px-2.5 py-1 text-xs tabular" style="background:var(--bg-surface);border-color:var(--border-strong)">
+            <span class="mr-1" style="color:var(--ink-secondary)">${label}</span>
+            <button data-wf-node="${nodeKey}" data-wf-delta="-1" ${cur <= 0 ? 'disabled' : ''} class="wf-step-btn pressable w-5 h-5 rounded-md font-bold disabled:opacity-30" style="background:var(--bg-subtle);color:var(--ink-primary)">-</button>
+            <strong class="w-5 text-center">${cur}</strong>
+            <button data-wf-node="${nodeKey}" data-wf-delta="1" ${idle <= 0 ? 'disabled' : ''} title="${idle <= 0 ? '无空闲人力，请点击顶栏扩建居所/宿舍' : '增派 1 人'}" class="wf-step-btn pressable w-5 h-5 rounded-md font-bold disabled:opacity-30" style="background:var(--bg-subtle);color:var(--ink-primary)">+</button>
+            <button data-wf-node="${nodeKey}" data-wf-delta="max" ${idle <= 0 ? 'disabled' : ''} class="wf-step-btn pressable ml-1 px-1.5 h-5 rounded-md text-[10px] font-semibold disabled:opacity-30" style="background:var(--sage-50);color:var(--sage-600)">满编</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById("l3-workspace");
+      const isE2 = state.era === "era2";
+      const isE3 = state.era === "era3";
+      const isE4 = state.era === "era4";
+      const isE5 = state.era === "era5";
+      const d = getEraData();
+
+      if (isE5 && d.activeTab === "provinces") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">世界六大生态行省（总督 AI 托管 + 跨省铁路零损耗）</h2>
+              ${helpTip("6 大生态行省独立破解环境 Debuff；任命行省总督（0 编制占用）后可套用 8 套治理模板自动建厂与防灾。")}
+            </div>
+            ${inPlaceWfWidget("provinces", "行省国民编制", "6 省总督 AI · 零损耗联网")}
+          </div>
+          <div class="grid md:grid-cols-2 gap-3.5">
+            ${d.provinces.map(p => `
+              <div class="surface-card interactive p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-semibold text-sm">${p.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:var(--sage-50);color:var(--sage-600)">${p.tier} 阶 · ${p.status}</span>
+                  </div>
+                  <div class="text-xs" style="color:var(--ink-secondary)">核心特产：${p.spec}</div>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--border-hairline)">
+                  <span class="text-xs tabular font-semibold" style="color:var(--sage-600)">待收战略特产 ×${p.pending}</span>
+                  <button data-prov-id="${p.id}" ${p.pending <= 0 ? 'disabled' : ''} class="e5-prov-collect pressable px-3 py-1 rounded-lg text-xs font-semibold"
+                    style="${p.pending > 0 ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">收取</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e5-prov-collect").forEach(btn => btn.addEventListener("click", (e) => {
+          const p = state.e5.provinces.find(x => x.id === btn.dataset.provId);
+          if (p && p.pending > 0) {
+            const gain = p.pending * 1800;
+            state.e5.pounds += gain; spawnFloatGain(`+${fmt(gain)} 金镑`, e);
+            showToast(`收取 ${p.name} 特产 ×${p.pending}`); p.pending = 0; renderAll();
+          }
+        }));
+      } else if (isE5 && d.activeTab === "warehouse") {
+        const cats = [
+          { id: "all", label: "全部资产" },
+          { id: "heavy", label: "石化重工" },
+          { id: "prov", label: "行省特产" },
+          { id: "ocean", label: "远洋奇珍" }
+        ];
+        const filtered = d.warehouseItems.filter(it => d.warehouseFilter === "all" || it.cat === d.warehouseFilter);
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">帝国大仓与 16 种大宗商品期货终端</h2>
+              ${helpTip("现货直卖沿用市场饱和度降价（100%→30%）；16 种大宗期货支持 1x–5x 杠杆做多做空与 IF-THEN 量化，完全不受现货降价影响。")}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="ws-e5-futures" ${d.futuresProfitReady > 0 ? '' : 'disabled'} class="pressable px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
+                style="${d.futuresProfitReady > 0 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">
+                ${ICONS.trend} ${d.futuresProfitReady > 0 ? '期货 5x 止盈 (+' + fmt(d.futuresProfitReady) + ')' : '量化持仓中'}
+              </button>
+              <button id="ws-e5-sell-all" class="pressable px-3 py-1 rounded-lg text-white text-xs font-semibold" style="background:var(--sage-600)">一键卖非滞销溢出品</button>
+            </div>
+          </div>
+          <div class="surface-card overflow-hidden">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+              <div class="flex flex-wrap items-center gap-1">
+                ${cats.map(c => `<button data-e5wh-cat="${c.id}" class="e5wh-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition" style="${d.warehouseFilter === c.id ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-secondary)'}">${c.label}</button>`).join("")}
+              </div>
+              <label class="text-xs flex items-center gap-1.5 cursor-pointer" style="color:var(--ink-secondary)">
+                <input id="e5-wh-lock" type="checkbox" ${d.warehouseAutoLock ? 'checked' : ''} class="accent-[#2A7844]" />
+                自动锁留舰队 / 国家博物院展品
+              </label>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                  <tr><th class="py-2 px-4">物资</th><th class="py-2 px-3">库存</th><th class="py-2 px-3">现货饱和度</th><th class="py-2 px-3">单价</th><th class="py-2 px-3">去向建议</th><th class="py-2 px-3">操作</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border-hairline)">
+                  ${filtered.map(it => {
+                    const price = Math.round(it.basePrice * it.sat / 100);
+                    const low = it.sat <= 50;
+                    const locked = d.warehouseAutoLock && Boolean(it.lockedFor);
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-4"><div class="font-medium">${it.name}</div><div class="text-[10px]" style="color:var(--ink-muted)">${it.catLabel}</div></td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${it.qty}</td>
+                        <td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular" style="background:${low ? 'var(--rose-50)' : 'var(--sage-50)'};color:${low ? 'var(--rose-600)' : 'var(--sage-600)'}">${it.sat}%${low ? ' 滞销' : ''}</span></td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${price} 金镑</td>
+                        <td class="py-2.5 px-3 text-[11px]" style="color:${locked ? 'var(--amber-600)' : 'var(--ink-secondary)'}">${locked ? `🔒 已锁留（${it.lockedFor}）` : it.advice}</td>
+                        <td class="py-2.5 px-3"><button data-e5-sell="${it.id}" ${it.qty <= 0 || locked ? 'disabled' : ''} class="e5-wh-sell-one pressable px-2.5 py-1 rounded-lg border text-[11px] disabled:opacity-35" style="border-color:var(--border-strong);background:var(--bg-surface)">直卖</button></td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".e5wh-cat-btn").forEach(b => b.addEventListener("click", () => { state.e5.warehouseFilter = b.dataset.e5whCat; renderWorkspace(); }));
+        document.getElementById("e5-wh-lock").addEventListener("change", (e) => { state.e5.warehouseAutoLock = e.target.checked; renderAll(); });
+        document.getElementById("ws-e5-futures").addEventListener("click", (e) => handleAction("e5_futures", e));
+        document.getElementById("ws-e5-sell-all").addEventListener("click", (e) => handleAction("e5_sell_overflow", e));
+        ws.querySelectorAll(".e5-wh-sell-one").forEach(btn => btn.addEventListener("click", (e) => {
+          const it = state.e5.warehouseItems.find(x => x.id === btn.dataset.e5Sell);
+          if (it && it.qty > 0) {
+            const gain = Math.round(it.qty * it.basePrice * (it.sat / 100));
+            state.e5.pounds += gain; it.qty = 0; it.sat = Math.max(30, it.sat - 15);
+            spawnFloatGain(`+${fmt(gain)} 金镑`, e); showToast(`直卖 ${it.name}，+${fmt(gain)} 金镑`); renderAll();
+          }
+        }));
+      } else if (isE5 && d.activeTab === "cabinet") {
+        const regimes = [
+          { id: "merchant", name: "重商联邦", desc: "期货手续费减半 · 远洋贸易利润 +80%" },
+          { id: "industrial", name: "工业帝国", desc: "重工铁路产能 +90% · 奇观大工程提速 40%" },
+          { id: "republic", name: "启蒙共和", desc: "科研文化翻倍 · 士气上限突破 400%" },
+          { id: "iron", name: "铁血强权", desc: "12 兵种攻防 +75% · 特工成功率翻倍" }
+        ];
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">六部内阁、四大政体与八槽国策</h2>
+              ${helpTip("24 位国家栋梁直接入阁（workforce_cost: 0），支持白天重商盯盘、夜间工业冲奇观一键秒切政体。")}
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium" style="background:var(--sage-50);border-color:var(--sage-border);color:var(--sage-600)">${ICONS.star} 六部内阁 24 名士满编（0 占用）</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            ${regimes.map(r => {
+              const active = d.regime === r.id;
+              return `
+                <button data-regime="${r.id}" class="e5-regime-btn surface-card pressable p-4 text-left" style="${active ? 'border-color:var(--sage-600);background:var(--sage-50)' : ''}">
+                  <div class="font-semibold text-sm" style="color:${active ? 'var(--sage-700)' : 'var(--ink-primary)'}">${r.name}${active ? ' · 生效中' : ''}</div>
+                  <div class="text-xs mt-1" style="color:var(--ink-secondary)">${r.desc}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e5-regime-btn").forEach(b => b.addEventListener("click", () => { state.e5.regime = b.dataset.regime; showToast("帝国政体已切换，全局乘区即时生效！"); renderAll(); }));
+      } else if (isE5 && d.activeTab === "frontier") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">12 兵种现代化军团与 100 关铁血边疆</h2>
+              ${helpTip("战败自动撤回野战医疗纵队无损瞬回；首通第 100 关掉落【帝国统一徽章】。")}
+            </div>
+            ${inPlaceWfWidget("frontier", "边疆军团编制", "铁血元帅 · 全军暴击")}
+          </div>
+          <div class="surface-card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm inline-flex items-center gap-1.5" style="color:var(--sage-600)">${ICONS.shield} 当前战区：第 ${d.frontierStage}/100 关（火山铁甲壁垒）</span>
+              <button id="ws-e5-loot" ${d.frontierLoot <= 0 ? 'disabled' : ''} class="pressable px-3.5 py-1.5 rounded-xl text-xs font-semibold"
+                style="${d.frontierLoot > 0 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">领取战利 (${d.frontierLoot})</button>
+            </div>
+            <div class="w-full h-2.5 rounded-full overflow-hidden" style="background:var(--bg-subtle)">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${d.frontierProg}%;background:var(--sage-600)"></div>
+            </div>
+          </div>
+        `;
+        document.getElementById("ws-e5-loot").addEventListener("click", (e) => handleAction("e5_loot", e));
+      } else if (isE5 && d.activeTab === "wonders") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">国家大工程与首批 2 座世界奇观（改写底层规则）</h2>
+              ${helpTip("纯国库金镑 + 非消耗性产线能力锁施工，消耗 40 点行政执行力可令全部奇观瞬间推进。")}
+            </div>
+            <button id="ws-e5-wboost" ${d.energy < 40 ? 'disabled' : ''} class="pressable px-3.5 py-1.5 rounded-xl text-xs font-semibold"
+              style="${d.energy >= 40 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">行政督办推进 (-40 执行力)</button>
+          </div>
+          <div class="grid md:grid-cols-2 gap-3.5">
+            ${d.wonders.map(w => `
+              <div class="surface-card p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-sm">${w.name}</span>
+                  <span class="tabular text-xs font-bold" style="color:var(--amber-600)">第 ${w.stage}/${w.maxStage} 阶段</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--bg-subtle)">
+                  <div class="h-full rounded-full transition-all" style="width:${Math.round(w.stage / w.maxStage * 100)}%;background:var(--amber-600)"></div>
+                </div>
+                <div class="text-xs" style="color:var(--ink-secondary)">竣工效果：${w.effect}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        document.getElementById("ws-e5-wboost").addEventListener("click", (e) => handleAction("e5_wonder_boost", e));
+      } else if (isE4 && d.activeTab === "steam") {
+        const mult = d.boilerMode === "limit" ? "2.6x" : d.boilerMode === "overclock" ? "2.0x" : "1.0x";
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">煤炭深井与 18 座蒸汽工厂（全天候动力）</h2>
+              ${helpTip("瓦特蒸汽机不受四季丰枯影响；配备自动泄压阀与冷却塔可安全开启 140% 高负荷超频，满专注槽锁定零过压。")}
+            </div>
+            ${inPlaceWfWidget("steam", "蒸汽产业工人", "瓦特总工 · 锅炉零过压")}
+          </div>
+          <div class="surface-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-medium" style="color:var(--ink-secondary)">切换锅炉压力档位：</div>
+              <div class="inline-flex rounded-lg p-0.5 border" style="background:var(--bg-subtle);border-color:var(--border-hairline)">
+                <button data-bmode="normal" class="bmode-btn px-2.5 py-1 rounded-md text-xs font-medium" style="${d.boilerMode === 'normal' ? 'background:var(--sage-600);color:#fff' : 'color:var(--ink-secondary)'}">标准稳态 (100%)</button>
+                <button data-bmode="overclock" class="bmode-btn px-2.5 py-1 rounded-md text-xs font-medium" style="${d.boilerMode === 'overclock' ? 'background:var(--amber-600);color:#fff' : 'color:var(--ink-secondary)'}">高负荷超频 (140%)</button>
+                <button data-bmode="limit" class="bmode-btn px-2.5 py-1 rounded-md text-xs font-medium" style="${d.boilerMode === 'limit' ? 'background:var(--rose-600);color:#fff' : 'color:var(--ink-secondary)'}">极限超频 (160%)</button>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">当前蒸汽倍率</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--sage-600)">${mult}</div>
+              </div>
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">时代 1 农田反哺</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--blue-600)">化肥 ×10</div>
+              </div>
+              <div class="p-3.5 rounded-xl border flex items-center justify-between" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div>
+                  <div style="color:var(--ink-muted)">待收工业与精密件</div>
+                  <div class="text-xl font-bold tabular mt-0.5" style="color:var(--amber-600)">${d.steamPending} 件</div>
+                </div>
+                <button id="ws-e4-collect" ${d.steamPending <= 0 ? 'disabled' : ''} class="pressable px-3 py-1.5 rounded-lg text-xs font-semibold" style="${d.steamPending > 0 ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted)'}">收取</button>
+              </div>
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".bmode-btn").forEach(b => b.addEventListener("click", () => { state.e4.boilerMode = b.dataset.bmode; showToast("锅炉压力档位已切换！"); renderAll(); }));
+        document.getElementById("ws-e4-collect").addEventListener("click", (e) => handleAction("e4_collect", e));
+      } else if (isE4 && d.activeTab === "warehouse") {
+        const cats = [
+          { id: "all", label: "全部资产" },
+          { id: "steam", label: "蒸汽重工" },
+          { id: "luxury", label: "精密奢品" },
+          { id: "trade", label: "跨城特产" }
+        ];
+        const filtered = d.warehouseItems.filter(it => d.warehouseFilter === "all" || it.cat === d.warehouseFilter);
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">商埠总仓与八大城邦贸易（统一资产 + 三角套利）</h2>
+              ${helpTip("本城直卖受饱和度降价（100%→30%）；派遣商队赴 8 大城邦跨城三角套利与城邦契约完全免受本城降价限制。")}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="ws-e4-arb" ${d.arbitrageReady ? '' : 'disabled'} class="pressable px-3 py-1 rounded-lg text-xs font-semibold"
+                style="${d.arbitrageReady ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">
+                ${d.arbitrageReady ? '发车丝绸港套利 (×2.1)' : '商队返航中'}
+              </button>
+              <button id="ws-e4-sell-all" class="pressable px-3 py-1 rounded-lg text-white text-xs font-semibold" style="background:var(--sage-600)">一键卖非滞销溢出品</button>
+            </div>
+          </div>
+          <div class="surface-card overflow-hidden">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+              <div class="flex flex-wrap items-center gap-1">
+                ${cats.map(c => `<button data-e4wh-cat="${c.id}" class="e4wh-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition" style="${d.warehouseFilter === c.id ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-secondary)'}">${c.label}</button>`).join("")}
+              </div>
+              <label class="text-xs flex items-center gap-1.5 cursor-pointer" style="color:var(--ink-secondary)">
+                <input id="e4-wh-lock" type="checkbox" ${d.warehouseAutoLock ? 'checked' : ''} class="accent-[#2A7844]" />
+                自动锁留行会委托 / 城邦契约所需原料
+              </label>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                  <tr><th class="py-2 px-4">货品</th><th class="py-2 px-3">库存</th><th class="py-2 px-3">本城饱和度</th><th class="py-2 px-3">单价</th><th class="py-2 px-3">去向建议</th><th class="py-2 px-3">操作</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border-hairline)">
+                  ${filtered.map(it => {
+                    const price = Math.round(it.basePrice * it.sat / 100);
+                    const low = it.sat <= 50;
+                    const locked = d.warehouseAutoLock && Boolean(it.lockedFor);
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-4"><div class="font-medium">${it.name}</div><div class="text-[10px]" style="color:var(--ink-muted)">${it.catLabel}</div></td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${it.qty}</td>
+                        <td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular" style="background:${low ? 'var(--rose-50)' : it.sat < 100 ? 'var(--amber-50)' : 'var(--sage-50)'};color:${low ? 'var(--rose-600)' : it.sat < 100 ? 'var(--amber-600)' : 'var(--sage-600)'}">${it.sat}%${low ? ' 滞销' : ''}</span></td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${price} 金币</td>
+                        <td class="py-2.5 px-3 text-[11px]" style="color:${locked ? 'var(--amber-600)' : 'var(--ink-secondary)'}">${locked ? `🔒 已锁留（${it.lockedFor}）` : it.advice}</td>
+                        <td class="py-2.5 px-3"><button data-e4-sell="${it.id}" ${it.qty <= 0 || locked ? 'disabled' : ''} class="e4-wh-sell-one pressable px-2.5 py-1 rounded-lg border text-[11px] disabled:opacity-35" style="border-color:var(--border-strong);background:var(--bg-surface)">直卖</button></td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".e4wh-cat-btn").forEach(b => b.addEventListener("click", () => { state.e4.warehouseFilter = b.dataset.e4whCat; renderWorkspace(); }));
+        document.getElementById("e4-wh-lock").addEventListener("change", (e) => { state.e4.warehouseAutoLock = e.target.checked; renderAll(); });
+        document.getElementById("ws-e4-arb").addEventListener("click", (e) => handleAction("e4_arbitrage", e));
+        document.getElementById("ws-e4-sell-all").addEventListener("click", (e) => handleAction("e4_sell_overflow", e));
+        ws.querySelectorAll(".e4-wh-sell-one").forEach(btn => btn.addEventListener("click", (e) => {
+          const it = state.e4.warehouseItems.find(x => x.id === btn.dataset.e4Sell);
+          if (it && it.qty > 0) {
+            const gain = Math.round(it.qty * it.basePrice * (it.sat / 100));
+            state.e4.guildGold += gain; it.qty = 0; it.sat = Math.max(30, it.sat - 15);
+            spawnFloatGain(`+${fmt(gain)} 金币`, e); showToast(`直卖 ${it.name}，+${fmt(gain)} 金币`); renderAll();
+          }
+        }));
+      } else if (isE4 && d.activeTab === "bank") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">商会银行、复利金库与城邦债券</h2>
+              ${helpTip("12h / 24h / 48h 定期复利金库与真实时间离线同步计息；点击顶栏✨商机可消耗 35 点将全部定期折跃 +4 小时。")}
+            </div>
+            <button id="ws-e4-bank-claim" ${d.vaults.some(v => v.ready) ? '' : 'disabled'} class="pressable px-3.5 py-1.5 rounded-xl text-xs font-semibold"
+              style="${d.vaults.some(v => v.ready) ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">一键领取到期复利</button>
+          </div>
+          <div class="grid md:grid-cols-3 gap-3.5">
+            ${d.vaults.map(v => `
+              <div class="surface-card interactive p-4 flex flex-col justify-between gap-3" style="${v.ready ? 'border-color:var(--amber-border)' : ''}">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-semibold text-sm inline-flex items-center gap-1.5">${ICONS.bank} ${v.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular" style="background:var(--sage-50);color:var(--sage-600)">${v.rate}</span>
+                  </div>
+                  <div class="text-xs" style="color:var(--ink-secondary)">本金：${v.principal} 金币</div>
+                  <div class="text-sm font-bold tabular mt-2" style="color:${v.ready ? 'var(--amber-600)' : 'var(--blue-600)'}">已计息 +${fmt(v.accrued)} 金币</div>
+                </div>
+                <span class="text-[11px] font-medium" style="color:${v.ready ? 'var(--amber-600)' : 'var(--ink-muted)'}">${v.ready ? '✓ 已到期，可随时领取复利' : '离线持续复利滚雪球中...'}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        document.getElementById("ws-e4-bank-claim").addEventListener("click", (e) => handleAction("e4_bank_claim", e));
+      } else if (isE4 && d.activeTab === "scripts") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">IF-THEN 极客脚本中心（12 并发槽 · 转生永久保留）</h2>
+              ${helpTip("30 种条件 × 24 种动作原语，底层引擎每 1 秒自动轮询且离线同样生效，转生后永久保留全部脚本。")}
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium" style="background:var(--blue-50);border-color:var(--blue-border);color:var(--blue-600)">${ICONS.cpu} 1s 轮询运行中（不占市民人口）</span>
+          </div>
+          <div class="space-y-2.5">
+            ${d.scripts.map(sc => `
+              <div class="surface-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="font-semibold text-sm">${sc.name} <span class="text-[11px] font-normal ml-1.5 tabular" style="color:var(--ink-muted)">累计触发 ${sc.hits} 次</span></div>
+                  <div class="text-xs font-mono mt-0.5 px-2 py-0.5 rounded inline-block" style="background:var(--bg-subtle);color:var(--ink-secondary)">${sc.expr}</div>
+                </div>
+                <button data-sc-id="${sc.id}" class="e4-sc-toggle pressable px-3 py-1 rounded-lg text-xs font-semibold border"
+                  style="${sc.on ? 'background:var(--sage-50);color:var(--sage-600);border-color:var(--sage-border)' : 'background:var(--bg-subtle);color:var(--ink-muted);border-color:var(--border-hairline)'}">${sc.on ? '运行中' : '已暂停'}</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e4-sc-toggle").forEach(btn => btn.addEventListener("click", () => {
+          const sc = state.e4.scripts.find(x => x.id === btn.dataset.scId);
+          if (sc) { sc.on = !sc.on; showToast(`脚本「${sc.name}」已${sc.on ? '启用' : '暂停'}`); renderAll(); }
+        }));
+      } else if (isE4 && d.activeTab === "legacy") {
+        const terrains = [
+          { id: "canal", name: "运河水城", bonus: "水运与城邦贸易利润 ×2，搬运损耗归零" },
+          { id: "mountain", name: "矿脉山城", bonus: "煤炭与冶金产率 ×2，深井采煤耗时减半" },
+          { id: "port", name: "海港商埠", bonus: "8 城商队航程减半，奇货刷新翻倍" },
+          { id: "pass", name: "古道关隘", bonus: "武装护航零战损，60 关远征掉落 ×2" },
+          { id: "snow", name: "雪原堡垒", bonus: "科研与精密产率 +60%，锅炉天然冷却" },
+          { id: "oasis", name: "绿洲明珠", bonus: "时代 1–2 农牧温室复利 ×2，初始士气 +30%" }
+        ];
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">薪火传承与六地形迁都（第一层核心转生）</h2>
+              ${helpTip("重置基础建筑与流通货币，永久保留基因库、血统谱、图鉴、36 圣物、24 名士、全部 IF-THEN 脚本与 48 节点传承蓝图树。")}
+            </div>
+            <span class="px-3 py-1 rounded-xl border text-xs font-semibold tabular" style="background:var(--amber-50);border-color:var(--amber-border);color:var(--amber-600)">本次转生预计结算：+${d.legacyPts} 传承蓝图点</span>
+          </div>
+          <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+            ${terrains.map(t => {
+              const active = d.selectedTerrain === t.id;
+              return `
+                <button data-terrain="${t.id}" class="e4-terrain-btn surface-card pressable p-3.5 text-left" style="${active ? 'border-color:var(--sage-600);background:var(--sage-50)' : ''}">
+                  <div class="font-semibold text-sm" style="color:${active ? 'var(--sage-700)' : 'var(--ink-primary)'}">${t.name}${active ? ' ✓' : ''}</div>
+                  <div class="text-xs mt-1" style="color:var(--ink-secondary)">${t.bonus}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e4-terrain-btn").forEach(b => b.addEventListener("click", () => { state.e4.selectedTerrain = b.dataset.terrain; showToast("已选定下周目迁都地形！"); renderWorkspace(); }));
+      } else if (isE3 && d.activeTab === "wilderness") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">8 大野外探索地图（纯通宝开图 + 能力锁）</h2>
+              ${helpTip("每张地图按 20%/40%/60%/80%/100% 设 5 档探索里程碑；伐木工、采石工与矿工就地分配，乡贤【资深矿头】0 人口占用。")}
+            </div>
+            ${inPlaceWfWidget("wilderness", "野外采集村民", "资深矿头 · 矿脉暴击")}
+          </div>
+          <div class="grid md:grid-cols-2 gap-3.5">
+            ${d.maps.map(m => `
+              <div class="surface-card interactive p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-semibold text-sm">${m.name}</span>
+                    <span class="text-xs font-semibold tabular" style="color:${m.prog >= 100 ? 'var(--sage-600)' : 'var(--blue-600)'}">探索度 ${m.prog}%</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full overflow-hidden mb-2" style="background:var(--bg-subtle)">
+                    <div class="h-full rounded-full" style="width:${m.prog}%;background:${m.prog >= 100 ? 'var(--sage-600)' : 'var(--blue-600)'}"></div>
+                  </div>
+                  <div class="text-xs" style="color:var(--ink-secondary)">核心产出：${m.drop}</div>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--border-hairline)">
+                  <span class="text-xs tabular font-semibold" style="color:var(--sage-600)">待收物资 ×${m.pending}</span>
+                  <button data-map-id="${m.id}" ${m.pending <= 0 ? 'disabled' : ''} class="e3-map-collect pressable px-3 py-1 rounded-lg text-xs font-semibold"
+                    style="${m.pending > 0 ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">收取</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e3-map-collect").forEach(btn => btn.addEventListener("click", (e) => {
+          const m = state.e3.maps.find(x => x.id === btn.dataset.mapId);
+          if (m && m.pending > 0) {
+            const gain = m.pending * 120;
+            state.e3.townCoins += gain;
+            spawnFloatGain(`+${fmt(gain)} 通宝`, e);
+            showToast(`收取 ${m.name} 产出 ×${m.pending}`);
+            m.pending = 0;
+            renderAll();
+          }
+        }));
+      } else if (isE3 && d.activeTab === "hydro") {
+        const mult = d.hydroSeason === "spring" ? 1.5 : d.hydroSeason === "winter" ? 0.6 : 1.0;
+        const outKw = Math.round(d.hydroBaseKw * mult);
+        const deficit = outKw < d.hydroDemandKw;
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">水力动能网与丰枯水期调度</h2>
+              ${helpTip("春夏丰水 +50% 自动注入巨型飞轮蓄能池（最高 72h）；冬季枯水 -40% 由蓄水坝与飞轮平抑，缺口时按优先级自动降载。")}
+            </div>
+            ${inPlaceWfWidget("hydro", "水力维护村民", "风水水师 · 储能增效")}
+          </div>
+          <div class="surface-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-medium" style="color:var(--ink-secondary)">切换季节模拟丰枯水期：</div>
+              <div class="inline-flex rounded-lg p-0.5 border" style="background:var(--bg-subtle);border-color:var(--border-hairline)">
+                <button data-hseason="spring" class="hseason-btn px-2.5 py-1 rounded-md text-xs font-medium" style="${d.hydroSeason === 'spring' ? 'background:var(--sage-600);color:#fff' : 'color:var(--ink-secondary)'}">春夏丰水 (+50%)</button>
+                <button data-hseason="autumn" class="hseason-btn px-2.5 py-1 rounded-md text-xs font-medium" style="${d.hydroSeason === 'autumn' ? 'background:var(--blue-600);color:#fff' : 'color:var(--ink-secondary)'}">秋季平水 (100%)</button>
+                <button data-hseason="winter" class="hseason-btn px-2.5 py-1 rounded-md text-xs font-medium" style="${d.hydroSeason === 'winter' ? 'background:var(--amber-600);color:#fff' : 'color:var(--ink-secondary)'}">冬季枯水 (-40%)</button>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">当前水力输出</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:${deficit ? 'var(--rose-600)' : 'var(--sage-600)'}">${outKw} kW</div>
+              </div>
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">全村设施需求</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--ink-primary)">${d.hydroDemandKw} kW</div>
+              </div>
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">飞轮蓄能池余量</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--blue-600)">${d.flywheelPct}%</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl border text-xs" style="background:${deficit ? 'var(--amber-50)' : 'var(--sage-50)'};border-color:${deficit ? 'var(--amber-border)' : 'var(--sage-border)'};color:${deficit ? 'var(--amber-600)' : 'var(--sage-600)'}">
+              ${deficit ? '⚠ 冬季枯水出现 ' + (d.hydroDemandKw - outKw) + ' kW 缺口：已自动启用飞轮蓄能补电，并按优先级保护熔炉鼓风机与锻造重锤满载。' : '✓ 动能冗余充足（+' + (outKw - d.hydroDemandKw) + ' kW），全村 12 座水力设施 100% 满载运转，溢出动能正自动充入飞轮蓄能池。'}
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".hseason-btn").forEach(b => b.addEventListener("click", () => { state.e3.hydroSeason = b.dataset.hseason; renderAll(); }));
+      } else if (isE3 && d.activeTab === "warehouse") {
+        const cats = [
+          { id: "all", label: "全部资产" },
+          { id: "wild", label: "野外矿木" },
+          { id: "metal", label: "冶金建材" },
+          { id: "river", label: "大河渔获" },
+          { id: "relic", label: "古物珍品" }
+        ];
+        const filtered = d.warehouseItems.filter(it => d.warehouseFilter === "all" || it.cat === d.warehouseFilter);
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">村落大仓与乡村大集市（统一资产 + 游商盲盒）</h2>
+              ${helpTip("统一收纳 8 图矿木、冶金建材、大河鱼获与古物；常规直卖受饱和度降价（100%→30%）；12 位巡回游商每 30 分钟开市上架 16 类奇货盲盒。")}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="ws-e3-blindbox" ${d.blindBoxReady <= 0 ? 'disabled' : ''} class="pressable px-3 py-1 rounded-lg text-xs font-semibold"
+                style="${d.blindBoxReady > 0 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">
+                开游商奇货盲盒 (${d.blindBoxReady})
+              </button>
+              <button id="ws-e3-sell-all" class="pressable px-3 py-1 rounded-lg text-white text-xs font-semibold" style="background:var(--sage-600)">一键卖非滞销溢出品</button>
+            </div>
+          </div>
+          <div class="surface-card overflow-hidden">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+              <div class="flex flex-wrap items-center gap-1">
+                ${cats.map(c => `
+                  <button data-e3wh-cat="${c.id}" class="e3wh-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition"
+                    style="${d.warehouseFilter === c.id ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-secondary)'}">${c.label}</button>
+                `).join("")}
+              </div>
+              <label class="text-xs flex items-center gap-1.5 cursor-pointer" style="color:var(--ink-secondary)">
+                <input id="e3-wh-lock" type="checkbox" ${d.warehouseAutoLock ? 'checked' : ''} class="accent-[#2A7844]" />
+                自动锁留冶金 / 铁匠刚需原料
+              </label>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                  <tr><th class="py-2 px-4">物品</th><th class="py-2 px-3">库存</th><th class="py-2 px-3">市场饱和度</th><th class="py-2 px-3">单价</th><th class="py-2 px-3">去向建议</th><th class="py-2 px-3">操作</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border-hairline)">
+                  ${filtered.map(it => {
+                    const price = Math.round(it.basePrice * it.sat / 100);
+                    const low = it.sat <= 50;
+                    const locked = d.warehouseAutoLock && Boolean(it.lockedFor);
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-4"><div class="font-medium">${it.name}</div><div class="text-[10px]" style="color:var(--ink-muted)">${it.catLabel}</div></td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${it.qty}</td>
+                        <td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular" style="background:${low ? 'var(--rose-50)' : it.sat < 100 ? 'var(--amber-50)' : 'var(--sage-50)'};color:${low ? 'var(--rose-600)' : it.sat < 100 ? 'var(--amber-600)' : 'var(--sage-600)'}">${it.sat}%${low ? ' 滞销' : ''}</span></td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${price} 通宝</td>
+                        <td class="py-2.5 px-3 text-[11px]" style="color:${locked ? 'var(--amber-600)' : 'var(--ink-secondary)'}">${locked ? `🔒 已锁留（${it.lockedFor}）` : it.advice}</td>
+                        <td class="py-2.5 px-3"><button data-e3-sell="${it.id}" ${it.qty <= 0 || locked ? 'disabled' : ''} class="e3-wh-sell-one pressable px-2.5 py-1 rounded-lg border text-[11px] disabled:opacity-35" style="border-color:var(--border-strong);background:var(--bg-surface)">直卖</button></td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".e3wh-cat-btn").forEach(b => b.addEventListener("click", () => { state.e3.warehouseFilter = b.dataset.e3whCat; renderWorkspace(); }));
+        document.getElementById("e3-wh-lock").addEventListener("change", (e) => { state.e3.warehouseAutoLock = e.target.checked; renderAll(); });
+        document.getElementById("ws-e3-blindbox").addEventListener("click", (e) => handleAction("e3_blindbox", e));
+        document.getElementById("ws-e3-sell-all").addEventListener("click", (e) => handleAction("e3_sell_overflow", e));
+        ws.querySelectorAll(".e3-wh-sell-one").forEach(btn => btn.addEventListener("click", (e) => {
+          const it = state.e3.warehouseItems.find(x => x.id === btn.dataset.e3Sell);
+          if (it && it.qty > 0) {
+            const gain = Math.round(it.qty * it.basePrice * (it.sat / 100));
+            state.e3.townCoins += gain; it.qty = 0; it.sat = Math.max(30, it.sat - 15);
+            spawnFloatGain(`+${fmt(gain)} 通宝`, e); showToast(`直卖 ${it.name}，+${fmt(gain)} 通宝`); renderAll();
+          }
+        }));
+      } else if (isE3 && d.activeTab === "militia") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">民兵 40 关野外清剿与 3 槽村规法典</h2>
+              ${helpTip("4 兵种穿戴铁匠铺自产精钢装备离线自动推关，战败无损撤回医馆瞬回；3 槽位村规预设随时免费切换。")}
+            </div>
+            ${inPlaceWfWidget("militia", "巡逻民兵", "民兵教头 · 攻防光环")}
+          </div>
+          <div class="grid md:grid-cols-2 gap-3.5">
+            <div class="surface-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm inline-flex items-center gap-1.5" style="color:var(--sage-600)">${ICONS.shield} 当前战区：第 ${d.militiaStage}/40 关（沼泽黑风寨）</span>
+                <button id="ws-e3-loot" ${d.militiaLootReady <= 0 ? 'disabled' : ''} class="pressable px-3 py-1 rounded-lg text-xs font-semibold"
+                  style="${d.militiaLootReady > 0 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">领取战利 (${d.militiaLootReady})</button>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]" style="color:var(--ink-muted)">
+                  <span>自动推进进度（持盾卫士 / 长矛 / 短弓 / 随队草药师）</span>
+                  <span class="tabular">${d.militiaProg}%</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full overflow-hidden" style="background:var(--bg-subtle)">
+                  <div class="h-full rounded-full transition-all duration-300" style="width:${d.militiaProg}%;background:var(--sage-600)"></div>
+                </div>
+              </div>
+            </div>
+            <div class="surface-card p-4 space-y-2.5">
+              <div class="font-semibold text-sm">3 槽位村规法典预设（免费秒切）</div>
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <button data-law="science" class="e3-law-btn pressable p-2 rounded-xl border text-center" style="${d.lawPreset === 'science' ? 'background:var(--sage-50);border-color:var(--sage-600);color:var(--sage-600);font-weight:600' : 'background:var(--bg-elevated);border-color:var(--border-hairline)'}">白天科研流<div class="text-[10px] opacity-75">科研 +40%</div></button>
+                <button data-law="build" class="e3-law-btn pressable p-2 rounded-xl border text-center" style="${d.lawPreset === 'build' ? 'background:var(--sage-50);border-color:var(--sage-600);color:var(--sage-600);font-weight:600' : 'background:var(--bg-elevated);border-color:var(--border-hairline)'}">夜间基建流<div class="text-[10px] opacity-75">冶金 +45%</div></button>
+                <button data-law="combat" class="e3-law-btn pressable p-2 rounded-xl border text-center" style="${d.lawPreset === 'combat' ? 'background:var(--sage-50);border-color:var(--sage-600);color:var(--sage-600);font-weight:600' : 'background:var(--bg-elevated);border-color:var(--border-hairline)'}">冲关战备流<div class="text-[10px] opacity-75">攻防 +35%</div></button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById("ws-e3-loot").addEventListener("click", (e) => handleAction("e3_loot", e));
+        ws.querySelectorAll(".e3-law-btn").forEach(b => b.addEventListener("click", () => {
+          state.e3.lawPreset = b.dataset.law;
+          showToast("已免费切换 3 槽村规预设！");
+          renderWorkspace();
+        }));
+      } else if (!isE2 && !isE3 && !isE4 && !isE5 && d.activeTab === "farming") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">农田与节气土壤</h2>
+              ${helpTip("1 名人口照料 2–4 块农田自动收割续种；手动[一键收获]与[一键灌溉]始终免人口；小萝卜 0 铜钱免费兜底防死锁。")}
+            </div>
+            ${inPlaceWfWidget("farming", "在岗人口", "木制水车 · 满湿润")}
+          </div>
+
+          <div class="surface-card overflow-hidden">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+              <div class="text-xs" style="color:var(--ink-secondary)">当前地块 <strong style="color:var(--ink-primary)">${d.plots.length}/16</strong> · 土壤湿度 <strong class="tabular" style="color:var(--blue-600)">95%（+25% 提速）</strong></div>
+              <div class="flex items-center gap-2">
+                <button id="ws-e1-water" class="pressable px-2.5 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1" style="border-color:var(--border-strong);background:var(--bg-surface);color:var(--blue-600)">${ICONS.drop} 一键灌溉</button>
+                <button id="ws-e1-harvest" class="pressable px-3 py-1 rounded-lg text-white text-xs font-semibold" style="background:var(--sage-600)">一键收获 (${d.plots.reduce((s, p) => s + p.pending, 0)})</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                  <tr>
+                    <th class="py-2 px-4">地块与微地形</th>
+                    <th class="py-2 px-3">种植作物（种子库存）</th>
+                    <th class="py-2 px-3">实时生长</th>
+                    <th class="py-2 px-3">待收 / 单地操作</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border-hairline)">
+                  ${d.plots.map(p => `
+                    <tr>
+                      <td class="py-2.5 px-4 font-medium">${p.name}</td>
+                      <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded-md font-medium" style="background:var(--bg-subtle)">${p.crop}</span>
+                        <span class="text-[11px] ml-1 tabular" style="color:var(--ink-muted)">种子×${p.seed === 99 ? '∞' : p.seed}</span>
+                      </td>
+                      <td class="py-2.5 px-3 w-44">
+                        <div class="flex items-center gap-2">
+                          <div class="flex-1 h-2 rounded-full overflow-hidden" style="background:var(--bg-subtle)">
+                            <div class="h-full rounded-full transition-all duration-300" style="width:${p.prog}%;background:${p.prog >= 100 ? 'var(--amber-600)' : 'var(--sage-600)'}"></div>
+                          </div>
+                          <span class="tabular text-[11px] w-8 text-right">${p.prog}%</span>
+                        </div>
+                      </td>
+                      <td class="py-2.5 px-3">
+                        <button data-plot-id="${p.id}" ${p.pending <= 0 ? 'disabled' : ''} class="e1-plot-harvest pressable px-2.5 py-1 rounded-lg text-[11px] font-semibold border"
+                          style="${p.pending > 0 ? 'background:var(--sage-50);color:var(--sage-600);border-color:var(--sage-border)' : 'background:var(--bg-subtle);color:var(--ink-muted);border-color:var(--border-hairline);cursor:not-allowed'}">
+                          ${p.pending > 0 ? `收获 (${p.pending})` : '生长中'}
+                        </button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        document.getElementById("ws-e1-harvest").addEventListener("click", (e) => handleAction("e1_harvest", e));
+        document.getElementById("ws-e1-water").addEventListener("click", (e) => handleAction("e1_water", e));
+        ws.querySelectorAll(".e1-plot-harvest").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const p = state.e1.plots.find(x => x.id === Number(btn.dataset.plotId));
+            if (p && p.pending > 0) {
+              const gain = p.pending * 65;
+              state.e1.coins += gain;
+              p.pending = 0; p.prog = 10;
+              spawnFloatGain(`+${gain} 铜钱`, e);
+              showToast(`已收获 ${p.name}`);
+              renderAll();
+            }
+          });
+        });
+      } else if (!isE2 && !isE3 && !isE4 && !isE5 && d.activeTab === "fishing") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">溪畔自动垂钓</h2>
+              ${helpTip("后台零盯屏自动提竿，专注满载时稀有鱼与漂流瓶权重 +35%。")}
+            </div>
+            ${inPlaceWfWidget("fishing", "垂钓人口", "")}
+          </div>
+          <div class="grid md:grid-cols-2 gap-3.5">
+            <div class="surface-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm inline-flex items-center gap-1.5" style="color:var(--blue-600)">${ICONS.fish} 当前钓点：${d.fishingSpot}</span>
+                <label class="text-xs flex items-center gap-1.5 cursor-pointer" style="color:var(--ink-secondary)">
+                  <input id="e1-bait-toggle" type="checkbox" ${d.baitOn ? 'checked' : ''} class="accent-[#2A7844]" /> 挂玉米窝料
+                </label>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]" style="color:var(--ink-muted)">
+                  <span>自动提竿进度（在岗 ${d.alloc.fishing} 人）</span>
+                  <span class="tabular">${d.fishingProg}%</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full overflow-hidden" style="background:var(--bg-subtle)">
+                  <div class="h-full rounded-full transition-all duration-300" style="width:${d.fishingProg}%;background:var(--blue-600)"></div>
+                </div>
+              </div>
+            </div>
+            <div class="surface-card p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-sm">溪流漂流瓶</div>
+                <div class="text-xs mt-0.5" style="color:var(--ink-secondary)">可开出《荒野手记》残片、稀有种子与图鉴线索纸条</div>
+              </div>
+              <button id="ws-e1-bottle" ${d.bottles <= 0 ? 'disabled' : ''} class="pressable shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold"
+                style="${d.bottles > 0 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">
+                拆封 (${d.bottles})
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById("e1-bait-toggle").addEventListener("change", (e) => {
+          state.e1.baitOn = e.target.checked;
+          showToast(state.e1.baitOn ? "已挂载玉米窝料（鱼王权重提升）" : "已暂停窝料");
+        });
+        document.getElementById("ws-e1-bottle").addEventListener("click", (e) => handleAction("e1_bottle", e));
+      } else if (!isE2 && !isE3 && !isE4 && !isE5 && d.activeTab === "inventory") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">背包、集市与动态物价</h2>
+              ${helpTip("解锁第 4 块地后开启单品饱和降价（100%→30%）；每出售 3 种不同品类加速滞销品回暖。")}
+            </div>
+            <button id="ws-e1-sell-all" class="pressable px-3.5 py-1.5 rounded-xl text-white text-xs font-semibold" style="background:var(--sage-600)">一键出售非滞销品</button>
+          </div>
+          <div class="surface-card overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                <tr>
+                  <th class="py-2.5 px-4">物品</th>
+                  <th class="py-2.5 px-3">库存</th>
+                  <th class="py-2.5 px-3">市场收购价系数</th>
+                  <th class="py-2.5 px-3">单价</th>
+                  <th class="py-2.5 px-3">操作</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y" style="border-color:var(--border-hairline)">
+                ${d.marketItems.map(it => {
+                  const price = Math.round(it.basePrice * it.sat / 100);
+                  const low = it.sat <= 50;
+                  return `
+                    <tr>
+                      <td class="py-2.5 px-4 font-medium">${it.name}</td>
+                      <td class="py-2.5 px-3 tabular">${it.qty}</td>
+                      <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular"
+                          style="background:${low ? 'var(--rose-50)' : it.sat < 100 ? 'var(--amber-50)' : 'var(--sage-50)'};color:${low ? 'var(--rose-600)' : it.sat < 100 ? 'var(--amber-600)' : 'var(--sage-600)'}">
+                          ${it.sat}%${low ? ' · 滞销' : ''}
+                        </span>
+                      </td>
+                      <td class="py-2.5 px-3 tabular font-semibold">${price} 铜钱</td>
+                      <td class="py-2.5 px-3">
+                        <button data-sell-item="${it.id}" ${it.qty <= 0 ? 'disabled' : ''} class="e1-sell-one pressable px-2.5 py-1 rounded-lg border text-[11px] disabled:opacity-35" style="border-color:var(--border-strong);background:var(--bg-surface)">全部出售</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById("ws-e1-sell-all").addEventListener("click", (e) => handleAction("e1_sell", e));
+        ws.querySelectorAll(".e1-sell-one").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const it = state.e1.marketItems.find(x => x.id === btn.dataset.sellItem);
+            if (it && it.qty > 0) {
+              const gain = Math.round(it.qty * it.basePrice * it.sat / 100);
+              state.e1.coins += gain;
+              it.qty = 0;
+              it.sat = Math.max(30, it.sat - 15);
+              spawnFloatGain(`+${fmt(gain)} 铜钱`, e);
+              showToast(`出售 ${it.name}，获得 ${fmt(gain)} 铜钱`);
+              renderAll();
+            }
+          });
+        });
+      } else if (isE2 && d.activeTab === "livestock") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">牧场与《百兽血统谱》</h2>
+              ${helpTip("1 名雇工照料 4 座牧舍；牧童阿牛 0 雇工占用托管全牧场。牧场厩肥每 10 分钟回流时代 1 农田锁定 100% 肥力。")}
+            </div>
+            ${inPlaceWfWidget("pasture", "牧场雇工", "牧童阿牛 · 大师总管")}
+          </div>
+          <div class="grid md:grid-cols-3 gap-3.5">
+            ${d.barns.map(b => `
+              <div class="surface-card interactive p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-semibold text-sm">${b.name}</span>
+                    <span class="text-[11px] tabular" style="color:var(--ink-muted)">${b.rate}</span>
+                  </div>
+                  <div class="text-xs mb-2.5" style="color:var(--ink-secondary)">${b.tier}</div>
+                  <div class="text-[11px] px-2.5 py-1.5 rounded-lg border" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                    挂载精饲料：<strong style="color:var(--ink-primary)">${b.feed}</strong>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-2.5 border-t" style="border-color:var(--border-hairline)">
+                  <span class="text-xs tabular font-semibold" style="color:var(--sage-600)">待收 ${b.output} ×${b.pending}</span>
+                  <button data-barn-id="${b.id}" ${b.pending <= 0 ? 'disabled' : ''} class="e2-barn-collect pressable px-3 py-1 rounded-lg text-xs font-semibold"
+                    style="${b.pending > 0 ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">收取</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e2-barn-collect").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const b = state.e2.barns.find(x => x.id === btn.dataset.barnId);
+            if (b && b.pending > 0) {
+              const gain = b.pending * 85;
+              state.e2.silver += gain;
+              spawnFloatGain(`+${fmt(gain)} 银币`, e);
+              showToast(`收取 ${b.name} ${b.output} ×${b.pending}`);
+              b.pending = 0;
+              renderAll();
+            }
+          });
+        });
+      } else if (isE2 && d.activeTab === "cellar") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">地下陈酿酒窖（7 阶真实时间复利）</h2>
+              ${helpTip("离线完全同步计时：0.5h(1x) → 12h(10x) → 48h(100x) → 168h 传世孤品(1200x)。可消耗 30 点匠心全桶推进 +3h。")}
+            </div>
+            ${inPlaceWfWidget("cellar", "酒窖雇工", "老酿酒师 · 分轨出窖")}
+          </div>
+          <div class="grid md:grid-cols-3 gap-3.5">
+            ${d.barrels.map(b => {
+              const pct = Math.min(100, Math.round((b.hours / 168) * 100));
+              return `
+                <div class="surface-card interactive p-4 flex flex-col justify-between gap-3" style="${b.ready ? 'border-color:var(--amber-border)' : ''}">
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="font-semibold text-sm">${b.name}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular" style="background:${b.ready ? 'var(--amber-50)' : 'var(--blue-50)'};color:${b.ready ? 'var(--amber-600)' : 'var(--blue-600)'}">${b.mult}</span>
+                    </div>
+                    <div class="text-xs mb-2" style="color:var(--ink-secondary)">${b.cask} · 已窖藏 <strong class="tabular">${b.hours}h</strong> / 168h</div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden mb-1.5" style="background:var(--bg-subtle)">
+                      <div class="h-full rounded-full" style="width:${pct}%;background:${b.ready ? 'var(--amber-600)' : 'var(--blue-600)'}"></div>
+                    </div>
+                    <div class="text-xs font-medium" style="color:var(--sage-600)">${b.stage}</div>
+                  </div>
+                  <button data-barrel-id="${b.id}" ${b.ready ? '' : 'disabled'} class="e2-uncork-one pressable w-full py-1.5 rounded-xl text-xs font-semibold"
+                    style="${b.ready ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">
+                    ${b.ready ? '立即出窖变现' : '持续陈酿中（离线同步）'}
+                  </button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        ws.querySelectorAll(".e2-uncork-one").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const b = state.e2.barrels.find(x => x.id === btn.dataset.barrelId);
+            if (b && b.ready) {
+              state.e2.silver += 14500;
+              b.ready = false; b.hours = 1; b.stage = "1 阶 · 新酿"; b.mult = "1x";
+              spawnFloatGain("+14.5k 银币", e);
+              showToast(`已出窖「${b.name}」，获得 14.5k 银币！`);
+              renderAll();
+            }
+          });
+        });
+      } else if (isE2 && d.activeTab === "trusteeship") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">农田托管中枢（0 雇工占用）</h2>
+              ${helpTip("时代 1 农田管家以 0 雇工占用接管旧产线，按配比滑块向时代 2 牧场、酒窖灶台与集市输血。")}
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium" style="background:var(--sage-50);border-color:var(--sage-border);color:var(--sage-600)">${ICONS.star} 农田管家已全自动接管 16 块地</span>
+          </div>
+          <div class="surface-card p-5 space-y-4">
+            <div class="grid sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">牧场饲料直供</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--sage-600)">${d.feedRatio}%</div>
+              </div>
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">酒窖与灶台原料</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--blue-600)">${d.cellarRatio}%</div>
+              </div>
+              <div class="p-3.5 rounded-xl border" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                <div style="color:var(--ink-muted)">溢出折算银币</div>
+                <div class="text-xl font-bold tabular mt-0.5" style="color:var(--amber-600)">${d.marketRatio}%</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span style="color:var(--ink-secondary)">拖动调整牧场饲料配比：</span>
+              <input id="e2-feed-slider" type="range" min="20" max="70" step="5" value="${d.feedRatio}" class="w-52 accent-[#2A7844]" />
+              <span class="text-[11px]" style="color:var(--ink-muted)">牧场厩肥每 10m 自动回流，时代 1 农田肥力永锁 100%</span>
+            </div>
+          </div>
+        `;
+        document.getElementById("e2-feed-slider").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          state.e2.feedRatio = v;
+          state.e2.cellarRatio = Math.round((100 - v) * 0.6);
+          state.e2.marketRatio = 100 - v - state.e2.cellarRatio;
+          renderWorkspace();
+        });
+      } else if (isE2 && d.activeTab === "warehouse") {
+        const cats = [
+          { id: "all", label: "全部资产" },
+          { id: "pasture", label: "牧场物产" },
+          { id: "workshops", label: "四系加工" },
+          { id: "cellar", label: "酒窖陈酿" },
+          { id: "crafts", label: "工艺品" },
+          { id: "greenhouse", label: "温室蜂香" }
+        ];
+        const filtered = d.warehouseItems.filter(it => d.warehouseFilter === "all" || it.cat === d.warehouseFilter);
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">庄园总仓与自由市集（统一资产中枢）</h2>
+              ${helpTip("统一收纳牧场、加工坊、酒窖、工艺与温室全部产出；4 阶冰窖冷链直接作用于全部生鲜（+60%–100% 溢价）；一键售卖自动跳过滞销品与锁留品。")}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg border text-xs tabular" style="background:var(--blue-50);border-color:var(--blue-border);color:var(--blue-600)">
+                ❄ ${d.coldStorageName} · 生鲜 +${d.coldStorageBonusPct}%
+              </span>
+              ${d.coldStorageTier < 4 ? `<button id="ws-e2-cold-up" ${d.silver < d.coldStorageNextCost ? 'disabled' : ''} class="pressable px-2.5 py-1 rounded-lg border text-xs font-medium disabled:opacity-40" style="border-color:var(--border-strong);background:var(--bg-surface)">升级真空珍品库 (${fmt(d.coldStorageNextCost)})</button>` : ''}
+              <button id="ws-e2-sell-all" class="pressable px-3 py-1 rounded-lg text-white text-xs font-semibold" style="background:var(--sage-600)">一键卖非滞销溢出品</button>
+            </div>
+          </div>
+
+          <div class="surface-card overflow-hidden">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+              <div class="flex flex-wrap items-center gap-1">
+                ${cats.map(c => `
+                  <button data-wh-cat="${c.id}" class="wh-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition"
+                    style="${d.warehouseFilter === c.id ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-secondary)'}">${c.label}</button>
+                `).join("")}
+              </div>
+              <label class="text-xs flex items-center gap-1.5 cursor-pointer" style="color:var(--ink-secondary)">
+                <input id="e2-wh-lock" type="checkbox" ${d.warehouseAutoLock ? 'checked' : ''} class="accent-[#2A7844]" />
+                自动锁留贵族单 / 加工队列所需原料
+              </label>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b" style="background:var(--bg-elevated);border-color:var(--border-hairline);color:var(--ink-secondary)">
+                  <tr>
+                    <th class="py-2 px-4">物品与分类</th>
+                    <th class="py-2 px-3">库存</th>
+                    <th class="py-2 px-3">饱和度 / 冷链</th>
+                    <th class="py-2 px-3">实际单价</th>
+                    <th class="py-2 px-3">去向建议</th>
+                    <th class="py-2 px-3">操作</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border-hairline)">
+                  ${filtered.map(it => {
+                    const mult = (it.sat / 100) * (it.cold ? (1 + d.coldStorageBonusPct / 100) : 1);
+                    const unitPrice = Math.round(it.basePrice * mult);
+                    const low = it.sat <= 50;
+                    const locked = d.warehouseAutoLock && Boolean(it.lockedFor);
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-4">
+                          <div class="font-medium">${it.name}</div>
+                          <div class="text-[10px]" style="color:var(--ink-muted)">${it.catLabel}</div>
+                        </td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${it.qty}</td>
+                        <td class="py-2.5 px-3 space-x-1">
+                          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular"
+                            style="background:${low ? 'var(--rose-50)' : it.sat < 100 ? 'var(--amber-50)' : 'var(--sage-50)'};color:${low ? 'var(--rose-600)' : it.sat < 100 ? 'var(--amber-600)' : 'var(--sage-600)'}">
+                            ${it.sat}%${low ? ' 滞销' : ''}
+                          </span>
+                          ${it.cold ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold" style="background:var(--blue-50);color:var(--blue-600)">冰鲜+${d.coldStorageBonusPct}%</span>` : ''}
+                        </td>
+                        <td class="py-2.5 px-3 tabular font-semibold">${unitPrice} 银币</td>
+                        <td class="py-2.5 px-3 text-[11px]" style="color:${locked ? 'var(--amber-600)' : 'var(--ink-secondary)'}">
+                          ${locked ? `🔒 已锁留（${it.lockedFor}）` : it.advice}
+                        </td>
+                        <td class="py-2.5 px-3">
+                          <button data-e2-sell="${it.id}" ${it.qty <= 0 || locked ? 'disabled' : ''} class="e2-wh-sell-one pressable px-2.5 py-1 rounded-lg border text-[11px] disabled:opacity-35" style="border-color:var(--border-strong);background:var(--bg-surface)">直卖</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".wh-cat-btn").forEach(b => b.addEventListener("click", () => { state.e2.warehouseFilter = b.dataset.whCat; renderWorkspace(); }));
+        document.getElementById("e2-wh-lock").addEventListener("change", (e) => { state.e2.warehouseAutoLock = e.target.checked; renderAll(); });
+        document.getElementById("ws-e2-sell-all").addEventListener("click", (e) => handleAction("e2_sell_overflow", e));
+        const coldUp = document.getElementById("ws-e2-cold-up");
+        if (coldUp) coldUp.addEventListener("click", (e) => {
+          state.e2.silver -= state.e2.coldStorageNextCost;
+          state.e2.coldStorageTier = 4;
+          state.e2.coldStorageName = "真空珍品库";
+          state.e2.coldStorageBonusPct = 100;
+          spawnFloatGain("冷链溢价 +100%！", e);
+          showToast("已升级至 4 阶真空珍品库，生鲜溢价升至 +100%！");
+          renderAll();
+        });
+        ws.querySelectorAll(".e2-wh-sell-one").forEach(btn => btn.addEventListener("click", (e) => {
+          const it = state.e2.warehouseItems.find(x => x.id === btn.dataset.e2Sell);
+          if (it && it.qty > 0) {
+            const mult = (it.sat / 100) * (it.cold ? (1 + state.e2.coldStorageBonusPct / 100) : 1);
+            const gain = Math.round(it.qty * it.basePrice * mult);
+            state.e2.silver += gain;
+            it.qty = 0;
+            it.sat = Math.max(30, it.sat - 15);
+            spawnFloatGain(`+${fmt(gain)} 银币`, e);
+            showToast(`已直卖 ${it.name}，获得 ${fmt(gain)} 银币`);
+            renderAll();
+          }
+        }));
+      } else if (isE2 && d.activeTab === "commerce") {
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">订单板、品鉴沙龙与私密拍卖</h2>
+              ${helpTip("贵族大单不受市场饱和降价影响；品鉴沙龙与私密拍卖每 4 小时刷新 1 场，可随时手动开启。")}
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium" style="background:var(--sage-50);border-color:var(--sage-border);color:var(--sage-600)">${ICONS.star} 账房先生 · 自动审单</span>
+          </div>
+          <div class="grid md:grid-cols-2 gap-3.5">
+            <div class="surface-card p-4 space-y-2.5">
+              <div class="font-semibold text-sm">贵族定制大单（免市场降价）</div>
+              ${d.nobleOrders.map(o => `
+                <div class="p-3 rounded-xl border flex items-center justify-between gap-2" style="background:var(--bg-elevated);border-color:var(--border-hairline)">
+                  <div class="text-xs">
+                    <div class="font-semibold">${o.title}</div>
+                    <div class="text-[11px]" style="color:var(--ink-secondary)">需求：${o.req}</div>
+                    <div class="text-[11px] font-medium" style="color:var(--sage-600)">奖励：${o.reward}</div>
+                  </div>
+                  <button data-order-id="${o.id}" ${o.ready ? '' : 'disabled'} class="e2-deliver-order pressable shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                    style="${o.ready ? 'background:var(--sage-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">${o.ready ? '交付' : '缺料'}</button>
+                </div>
+              `).join("")}
+            </div>
+            <div class="surface-card p-4 space-y-3">
+              <div class="font-semibold text-sm">沙龙与私密拍卖（每 4h 刷新 · 可随时开启）</div>
+              <div class="p-3 rounded-xl border flex items-center justify-between" style="background:var(--amber-50);border-color:var(--amber-border)">
+                <div class="text-xs">
+                  <div class="font-semibold" style="color:var(--amber-600)">主题品鉴沙龙</div>
+                  <div class="text-[11px]" style="color:var(--ink-secondary)">3 位评委打分，SSS 评触发 2h 订单 ×2</div>
+                </div>
+                <button id="ws-e2-salon" ${d.salonReady ? '' : 'disabled'} class="pressable px-3 py-1.5 rounded-lg text-xs font-semibold"
+                  style="${d.salonReady ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">${d.salonReady ? '开启沙龙' : '冷却中'}</button>
+              </div>
+              <div class="p-3 rounded-xl border space-y-2" style="background:var(--amber-50);border-color:var(--amber-border)">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs">
+                    <div class="font-semibold" style="color:var(--amber-600)">私密藏品拍卖</div>
+                    <div class="text-[11px]" style="color:var(--ink-secondary)">10 位 AI 富豪实时竞价，高概率宿敌互抬</div>
+                  </div>
+                  <button id="ws-e2-auction" ${d.auctionReady ? '' : 'disabled'} class="pressable px-3 py-1.5 rounded-lg text-xs font-semibold"
+                    style="${d.auctionReady ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">${state.auctionLive ? '竞价中...' : (d.auctionReady ? '开启拍卖' : '已落槌')}</button>
+                </div>
+                ${state.auctionLive ? `
+                  <div class="p-2 rounded-lg text-[11px] space-y-0.5 tabular border" style="background:var(--bg-surface);border-color:var(--amber-border)">
+                    ${state.auctionLive.log.map(line => `<div>· ${line}</div>`).join("")}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+        ws.querySelectorAll(".e2-deliver-order").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const o = state.e2.nobleOrders.find(x => x.id === btn.dataset.orderId);
+            if (o && o.ready) {
+              o.ready = false;
+              state.e2.silver += 18500;
+              state.e2.rep += 45;
+              spawnFloatGain("+18.5k 银币", e);
+              showToast(`已交付「${o.title}」`);
+              renderAll();
+            }
+          });
+        });
+        document.getElementById("ws-e2-salon").addEventListener("click", (e) => handleAction("e2_salon", e));
+        document.getElementById("ws-e2-auction").addEventListener("click", () => startLiveAuction());
+      } else {
+        // Interactive 3-State Compendium + Clue Reveal
+        const fogCount = d.compendium.filter(c => c.state === "fog").length;
+        ws.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold">${isE5 ? '邦国科技与三态线索图鉴' : isE4 ? '城镇科技与三态线索图鉴' : isE3 ? '村落科技与三态线索图鉴' : isE2 ? '工艺科技与三态线索图鉴' : '农学科技与三态线索图鉴'}</h2>
+              ${helpTip("迷雾态 → 提示态 → 点亮态（每格 +2% 同品类 AdditiveMul 叠加并接入 softcap）；线索道具 100% 优先揭示未知条目。")}
+            </div>
+            <button id="ws-use-clue" ${d.clues <= 0 || fogCount <= 0 ? 'disabled' : ''} class="pressable px-3.5 py-1.5 rounded-xl text-xs font-semibold"
+              style="${d.clues > 0 && fogCount > 0 ? 'background:var(--amber-600);color:#fff' : 'background:var(--bg-subtle);color:var(--ink-muted);cursor:not-allowed'}">
+              使用线索道具揭示未知 (${d.clues})
+            </button>
+          </div>
+          <div class="grid md:grid-cols-2 gap-3">
+            ${d.compendium.map(c => {
+              const badge = c.state === "lit"
+                ? { text: "已点亮 · +2%", bg: "var(--sage-50)", fg: "var(--sage-600)" }
+                : c.state === "hint"
+                  ? { text: "提示态", bg: "var(--amber-50)", fg: "var(--amber-600)" }
+                  : { text: "迷雾态", bg: "var(--bg-subtle)", fg: "var(--ink-muted)" };
+              return `
+                <div class="surface-card p-4 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-sm">${c.state === "fog" ? "???（未知条目）" : c.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:${badge.bg};color:${badge.fg}">${badge.text}</span>
+                  </div>
+                  <div class="text-[11px]" style="color:var(--ink-muted)">所属板块：${c.cat}</div>
+                  <div class="text-xs pt-1" style="color:${c.state === 'fog' ? 'var(--ink-muted)' : 'var(--ink-secondary)'}">
+                    ${c.state === "fog" ? "使用可掉落线索道具后，精准揭示解锁条件。" : "解锁条件：" + c.hint}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        document.getElementById("ws-use-clue").addEventListener("click", (e) => {
+          const target = d.compendium.find(c => c.state === "fog");
+          if (target && d.clues > 0) {
+            d.clues -= 1;
+            target.state = "hint";
+            spawnFloatGain("揭示新提示！", e);
+            showToast(`已揭示「${target.name}」的解锁条件！`);
+            renderAll();
+          }
+        });
+      }
+
+      // Bind In-Place Workforce Stepper
+      ws.querySelectorAll(".wf-step-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.wfNode;
+          const delta = btn.dataset.wfDelta;
+          const idle = d.wfCap - sumAlloc(d.alloc);
+          if (delta === "max") d.alloc[key] += idle;
+          else d.alloc[key] = Math.max(0, d.alloc[key] + Number(delta));
+          showToast(`已就地调整岗位：当前 ${d.alloc[key]} 人`);
+          renderAll();
+        });
+      });
+    }
+
+    // ==================== GLOBAL CONTROLS & LIVE 1s TICK ====================
+    function switchTopView(viewId) {
+      state.view = viewId;
+      ["desktop", "l3", "spec"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== viewId);
+      });
+      document.querySelectorAll(".view-btn").forEach(btn => {
+        const active = btn.dataset.view === viewId;
+        btn.style.background = active ? "var(--bg-surface)" : "transparent";
+        btn.style.color = active ? "var(--ink-primary)" : "var(--ink-secondary)";
+        btn.style.boxShadow = active ? "0 1px 3px rgba(0,0,0,0.08)" : "none";
+        btn.style.fontWeight = active ? "600" : "500";
+      });
+      renderAll();
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("theme-dim", state.themeDim);
+      document.getElementById("theme-icon").innerHTML = state.themeDim ? ICONS.sun : ICONS.moon;
+      document.getElementById("theme-label").textContent = state.themeDim ? "日间宣纸" : "护眼暗灰";
+      const chk = document.getElementById("opt-dim-theme");
+      if (chk) chk.checked = state.themeDim;
+    }
+
+    function renderGlobalHeader() {
+      document.querySelectorAll(".era-switch-global").forEach(btn => {
+        const active = btn.dataset.era === state.era;
+        btn.style.background = active ? "var(--sage-600)" : "var(--bg-surface)";
+        btn.style.color = active ? "#fff" : "var(--ink-secondary)";
+      });
+      const fv = document.getElementById("sim-focus-val");
+      fv.textContent = state.focusPct + "%";
+      fv.style.color = focusColor(state.focusPct);
+      document.getElementById("sim-opacity-label").textContent = Math.round(state.opacities[state.opacityIdx] * 100) + "%";
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderGlobalHeader();
+      renderDesktop();
+      renderL3();
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".view-btn").forEach(btn => btn.addEventListener("click", () => switchTopView(btn.dataset.view)));
+    document.querySelectorAll(".era-switch-global").forEach(btn => btn.addEventListener("click", () => { state.era = btn.dataset.era; renderAll(); }));
+    document.getElementById("btn-theme-toggle").addEventListener("click", () => { state.themeDim = !state.themeDim; renderAll(); });
+    document.getElementById("opt-dim-theme").addEventListener("change", (e) => { state.themeDim = e.target.checked; renderAll(); });
+
+    document.getElementById("sim-focus-slider").addEventListener("input", (e) => { state.focusPct = Number(e.target.value); renderAll(); });
+    document.getElementById("btn-sim-boss").addEventListener("click", () => { state.bossHidden = !state.bossHidden; renderDesktop(); });
+    document.getElementById("btn-sim-opacity").addEventListener("click", () => { state.opacityIdx = (state.opacityIdx + 1) % state.opacities.length; renderAll(); });
+    document.getElementById("btn-sim-edge").addEventListener("click", () => {
+      state.dockEdge = state.dockEdge === "bottom-right" ? "top-right" : "bottom-right";
+      renderDesktop();
+    });
+
+    // L1 Hover Pause + 180ms Click Debounce vs Double Click + Alt+Click
+    let l1ClickTimer = null;
+    const l1Box = document.getElementById("l1-bar-box");
+    l1Box.addEventListener("mouseenter", () => { state.l1HoverPaused = true; });
+    l1Box.addEventListener("mouseleave", () => { state.l1HoverPaused = false; });
+    l1Box.addEventListener("click", (e) => {
+      if (e.altKey) {
+        state.opacityIdx = (state.opacityIdx + 1) % state.opacities.length;
+        renderAll();
+        return;
+      }
+      clearTimeout(l1ClickTimer);
+      l1ClickTimer = setTimeout(() => { state.l2Open = !state.l2Open; renderDesktop(); }, 180);
+    });
+    l1Box.addEventListener("dblclick", () => {
+      clearTimeout(l1ClickTimer);
+      switchTopView("l3");
+    });
+
+    // Settings accordion
+    document.getElementById("btn-toggle-settings").addEventListener("click", () => {
+      state.settingsOpen = !state.settingsOpen;
+      document.getElementById("settings-drawer").classList.toggle("hidden", !state.settingsOpen);
+      document.getElementById("settings-chevron").textContent = state.settingsOpen ? "▾" : "▸";
+    });
+    document.getElementById("opt-anti-capture").addEventListener("change", (e) => showToast(e.target.checked ? "已开启防截屏/投屏隐形" : "已关闭防截屏隐形"));
+    document.getElementById("opt-focus-mode").addEventListener("change", (e) => showToast("专注采集已切换：" + e.target.options[e.target.selectedIndex].text));
+
+    // Close popovers on outside click + Keyboard shortcuts (H = Boss Key, Esc = close drawers/popovers)
+    document.addEventListener("click", (e) => {
+      const ea = document.getElementById("energy-anchor");
+      const wa = document.getElementById("wf-anchor");
+      if (state.energyPopoverOpen && ea && !ea.contains(e.target)) { state.energyPopoverOpen = false; renderL3(); }
+      if (state.wfPopoverOpen && wa && !wa.contains(e.target)) { state.wfPopoverOpen = false; renderL3(); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.key === "Escape") {
+        if (state.view === "desktop" && state.l2Open) { state.l2Open = false; renderDesktop(); }
+        if (state.energyPopoverOpen || state.wfPopoverOpen) { state.energyPopoverOpen = false; state.wfPopoverOpen = false; renderL3(); }
+      } else if (e.key.toLowerCase() === "h") {
+        state.bossHidden = !state.bossHidden;
+        if (state.view === "desktop") renderDesktop();
+      }
+    });
+
+    // Live 1s simulation tick (demonstrates tabular-nums stability & living progress bars)
+    setInterval(() => {
+      state.e1.coins += Math.round(state.e1.rateNum * (state.focusPct >= 70 ? 2.5 : state.focusPct >= 30 ? 1.5 : 1) * 0.2);
+      state.e2.silver += Math.round(state.e2.rateNum * (state.focusPct >= 70 ? 2.5 : state.focusPct >= 30 ? 1.5 : 1) * 0.2);
+      state.e3.townCoins += Math.round(state.e3.rateNum * (state.focusPct >= 70 ? 2.5 : state.focusPct >= 30 ? 1.5 : 1) * 0.2);
+      state.e4.guildGold += Math.round(state.e4.rateNum * (state.focusPct >= 70 ? 2.5 : state.focusPct >= 30 ? 1.5 : 1) * 0.2);
+      state.e5.pounds += Math.round(state.e5.rateNum * (state.focusPct >= 70 ? 2.5 : state.focusPct >= 30 ? 1.5 : 1) * 0.2);
+      if (state.e5.alloc.frontier > 0) {
+        state.e5.frontierProg += 4;
+        if (state.e5.frontierProg >= 100) { state.e5.frontierProg = 0; state.e5.frontierLoot += 1; if (state.e5.frontierStage < 100) state.e5.frontierStage += 1; }
+      }
+      if (state.e3.alloc.militia > 0) {
+        state.e3.militiaProg += 5;
+        if (state.e3.militiaProg >= 100) {
+          state.e3.militiaProg = 0;
+          state.e3.militiaLootReady += 1;
+          if (state.e3.militiaStage < 40) state.e3.militiaStage += 1;
+        }
+      }
+      state.e1.plots.forEach(p => {
+        if (p.prog < 100) {
+          p.prog = Math.min(100, p.prog + 4);
+          if (p.prog === 100) p.pending += 1;
+        }
+      });
+      if (state.e1.alloc.fishing > 0) {
+        state.e1.fishingProg = (state.e1.fishingProg + 6) % 100;
+      }
+      if (!state.energyPopoverOpen && !state.wfPopoverOpen) {
+        if (state.view === "desktop" && !state.bossHidden) renderDesktop();
+        else if (state.view === "l3") renderL3();
+      }
+    }, 1000);
+
+    // 3-second L1 ticker (respects hover pause!)
+    setInterval(() => {
+      if (!state.l1HoverPaused && state.view === "desktop" && !state.bossHidden) {
+        state.tickerFrame = (state.tickerFrame + 1) % 4;
+        renderDesktop();
+      }
+    }, 3000);
+
+    switchTopView("desktop");
+  </script>
+</body>
+</html>

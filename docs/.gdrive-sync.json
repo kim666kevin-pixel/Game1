@@ -171,6 +171,58 @@
       "driveName": "CHANGELOG_v0.3.md",
       "mimeType": "application/vnd.google-apps.document",
       "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/2026-12-06 策划与HMI全量更新摘要日志（Antigravity 研发交接）.md",
+      "fileId": "1koF4acKG24vp8d8ijaAPT9FZ-roR8KjESOvm2z9Gc_4",
+      "parentId": "1phMfQdqWQ8jnpSYAaHoU9cjqAcFuo9Ov",
+      "driveName": "2026-12-06 策划与HMI全量更新摘要日志（Antigravity 研发交接）",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/01_技术架构/game1_unified_hmi_design_era1_4.html",
+      "fileId": "1nquhERc2yvFfBH5HT0-Ddov_W-tbkFvy",
+      "parentId": "1eCqfyNCh0t6DbbIiRfVeMJ1jsUYcJh4g",
+      "driveName": "game1_unified_hmi_design_era1_4.html",
+      "mimeType": "text/html"
+    },
+    {
+      "localPath": "docs/01_技术架构/game1_unified_hmi_design_era1_5.html",
+      "fileId": "1uxiY9Rd7ZF_mI5kXSmavw8wVu-QfGiMT",
+      "parentId": "1eCqfyNCh0t6DbbIiRfVeMJ1jsUYcJh4g",
+      "driveName": "game1_unified_hmi_design_era1_5.html",
+      "mimeType": "text/html"
+    },
+    {
+      "localPath": "docs/01_技术架构/game1_unified_hmi_design_era1_6.html",
+      "fileId": "1p8KVdc9Eyk2J0iExHAv5rabXMAc32Zlu",
+      "parentId": "1eCqfyNCh0t6DbbIiRfVeMJ1jsUYcJh4g",
+      "driveName": "game1_unified_hmi_design_era1_6.html",
+      "mimeType": "text/html"
+    },
+    {
+      "localPath": "docs/01_技术架构/game1_unified_hmi_design_era1_6_guided.html",
+      "fileId": "1-6R9OHd5FcjWLtpdFqElGZNXa82QBSuI",
+      "parentId": "1eCqfyNCh0t6DbbIiRfVeMJ1jsUYcJh4g",
+      "driveName": "game1_unified_hmi_design_era1_6_guided.html",
+      "mimeType": "text/html"
+    },
+    {
+      "localPath": "docs/02_游戏策划/专题详设：跨时代传家宝与文明编年史系统.md",
+      "fileId": "1HBdjcPfWrvEm90pqB361tI6fDX-UQs0ARyhX7qo_B6g",
+      "parentId": "16CFyfuiijrmcDy29c7D_p6wLNFc-tKeX",
+      "driveName": "专题详设：跨时代传家宝与文明编年史系统",
+      "mimeType": "application/vnd.google-apps.document",
+      "exportFormat": "md"
+    },
+    {
+      "localPath": "docs/02_游戏策划/跨时代全量数值平衡表（时代 1–6 · 84 天产速曲线与卡点核对）.xlsx",
+      "fileId": "1ltrpU0pTgnTV5J5Ax8iEOLq7U9fkqzZcN_etfvyDfog",
+      "parentId": "16CFyfuiijrmcDy29c7D_p6wLNFc-tKeX",
+      "driveName": "跨时代全量数值平衡表（时代 1–6 · 84 天产速曲线与卡点核对）",
+      "mimeType": "application/vnd.google-apps.spreadsheet",
+      "exportFormat": "xlsx"
     }
   ]
 }

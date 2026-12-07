@@ -1,0 +1,692 @@
+{
+  "steam_factories": [
+    {
+      "id": "steam_coal_shaft",
+      "name": "深层煤炭矿井",
+      "steam_bar_demand": 0,
+      "coal_per_batch": 0,
+      "cycle_secs": 30,
+      "base_value": 800,
+      "build_cost_guild_gold": 2000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_coker",
+      "name": "高温炼焦工厂",
+      "steam_bar_demand": 15,
+      "coal_per_batch": 2,
+      "cycle_secs": 45,
+      "base_value": 1400,
+      "build_cost_guild_gold": 4500,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_watt_engine",
+      "name": "瓦特蒸汽机房",
+      "steam_bar_demand": 0,
+      "coal_per_batch": 4,
+      "cycle_secs": 40,
+      "base_value": 1800,
+      "build_cost_guild_gold": 6500,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_spinning",
+      "name": "蒸汽纺纱厂",
+      "steam_bar_demand": 25,
+      "coal_per_batch": 3,
+      "cycle_secs": 60,
+      "base_value": 3200,
+      "build_cost_guild_gold": 9500,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_weaving",
+      "name": "蒸汽织布厂",
+      "steam_bar_demand": 30,
+      "coal_per_batch": 3,
+      "cycle_secs": 75,
+      "base_value": 4500,
+      "build_cost_guild_gold": 13000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_foundry",
+      "name": "蒸汽铸造厂",
+      "steam_bar_demand": 40,
+      "coal_per_batch": 5,
+      "cycle_secs": 90,
+      "base_value": 7200,
+      "build_cost_guild_gold": 18000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_sawmill",
+      "name": "蒸汽锯木厂",
+      "steam_bar_demand": 20,
+      "coal_per_batch": 2,
+      "cycle_secs": 50,
+      "base_value": 3600,
+      "build_cost_guild_gold": 11000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_fertilizer",
+      "name": "蒸汽化肥厂",
+      "steam_bar_demand": 35,
+      "coal_per_batch": 4,
+      "cycle_secs": 80,
+      "base_value": 9500,
+      "build_cost_guild_gold": 28000,
+      "feeds_era1_farm_mult": 10
+    },
+    {
+      "id": "steam_cannery",
+      "name": "蒸汽食品罐头厂",
+      "steam_bar_demand": 25,
+      "coal_per_batch": 3,
+      "cycle_secs": 65,
+      "base_value": 6800,
+      "build_cost_guild_gold": 22000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_paper_mill",
+      "name": "蒸汽造纸厂",
+      "steam_bar_demand": 30,
+      "coal_per_batch": 3,
+      "cycle_secs": 70,
+      "base_value": 8200,
+      "build_cost_guild_gold": 26000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_glassworks",
+      "name": "蒸汽光学玻璃厂",
+      "steam_bar_demand": 45,
+      "coal_per_batch": 5,
+      "cycle_secs": 110,
+      "base_value": 14500,
+      "build_cost_guild_gold": 42000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_lathe_shop",
+      "name": "精密蒸汽车床车间",
+      "steam_bar_demand": 55,
+      "coal_per_batch": 6,
+      "cycle_secs": 120,
+      "base_value": 22000,
+      "build_cost_guild_gold": 68000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_chemical",
+      "name": "工业碱与化工车间",
+      "steam_bar_demand": 50,
+      "coal_per_batch": 6,
+      "cycle_secs": 130,
+      "base_value": 26000,
+      "build_cost_guild_gold": 85000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_rubber_mill",
+      "name": "硫化橡胶初加工厂",
+      "steam_bar_demand": 45,
+      "coal_per_batch": 5,
+      "cycle_secs": 140,
+      "base_value": 32000,
+      "build_cost_guild_gold": 110000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_steel_rolling",
+      "name": "精钢轧制总厂",
+      "steam_bar_demand": 70,
+      "coal_per_batch": 8,
+      "cycle_secs": 180,
+      "base_value": 48000,
+      "build_cost_guild_gold": 165000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_boiler_works",
+      "name": "高压锅炉制造厂",
+      "steam_bar_demand": 65,
+      "coal_per_batch": 7,
+      "cycle_secs": 210,
+      "base_value": 62000,
+      "build_cost_guild_gold": 220000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_armory",
+      "name": "燧发火炮兵工厂",
+      "steam_bar_demand": 75,
+      "coal_per_batch": 8,
+      "cycle_secs": 240,
+      "base_value": 85000,
+      "build_cost_guild_gold": 310000,
+      "feeds_era1_farm_mult": 1
+    },
+    {
+      "id": "steam_locomotive",
+      "name": "蒸汽机车组装厂",
+      "steam_bar_demand": 95,
+      "coal_per_batch": 10,
+      "cycle_secs": 360,
+      "base_value": 145000,
+      "build_cost_guild_gold": 520000,
+      "feeds_era1_farm_mult": 1
+    }
+  ],
+  "boiler_tiers": [
+    {
+      "id": "standard_100",
+      "name": "标准稳态（100%）",
+      "pressure_pct": 100,
+      "speed_mult": 1,
+      "coal_mult": 1,
+      "overpressure_risk": 0
+    },
+    {
+      "id": "overclock_120_150",
+      "name": "高负荷超频（120%–150%）",
+      "pressure_pct": 140,
+      "speed_mult": 2,
+      "coal_mult": 1.8,
+      "overpressure_risk": 0.15
+    },
+    {
+      "id": "extreme_160",
+      "name": "极限超频（160%）",
+      "pressure_pct": 160,
+      "speed_mult": 2.6,
+      "coal_mult": 2.4,
+      "overpressure_risk": 0.35
+    }
+  ],
+  "luxury_recipes": [
+    {
+      "id": "lux_prec_01",
+      "category": "precision_part",
+      "name": "精钢轴承",
+      "cycle_secs": 120,
+      "base_value": 8000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_02",
+      "category": "precision_part",
+      "name": "黄铜齿轮组",
+      "cycle_secs": 150,
+      "base_value": 16000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_03",
+      "category": "precision_part",
+      "name": "高弹发条",
+      "cycle_secs": 180,
+      "base_value": 24000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_04",
+      "category": "precision_part",
+      "name": "精密气压表",
+      "cycle_secs": 210,
+      "base_value": 32000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_05",
+      "category": "precision_part",
+      "name": "自动安全泄压阀",
+      "cycle_secs": 240,
+      "base_value": 40000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_06",
+      "category": "precision_part",
+      "name": "光学抛光镜片",
+      "cycle_secs": 120,
+      "base_value": 48000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_07",
+      "category": "precision_part",
+      "name": "工程测绘仪",
+      "cycle_secs": 150,
+      "base_value": 56000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_08",
+      "category": "precision_part",
+      "name": "高压蒸汽活塞",
+      "cycle_secs": 180,
+      "base_value": 64000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_09",
+      "category": "precision_part",
+      "name": "青铜减压阀",
+      "cycle_secs": 210,
+      "base_value": 72000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_10",
+      "category": "precision_part",
+      "name": "精钢连杆组",
+      "cycle_secs": 240,
+      "base_value": 80000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_11",
+      "category": "precision_part",
+      "name": "微调游丝",
+      "cycle_secs": 120,
+      "base_value": 88000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_12",
+      "category": "precision_part",
+      "name": "蓝宝石轴眼",
+      "cycle_secs": 150,
+      "base_value": 96000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_13",
+      "category": "precision_part",
+      "name": "高纯铜线圈",
+      "cycle_secs": 180,
+      "base_value": 104000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_14",
+      "category": "precision_part",
+      "name": "精密卡尺",
+      "cycle_secs": 210,
+      "base_value": 112000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_15",
+      "category": "precision_part",
+      "name": "离心调速器",
+      "cycle_secs": 240,
+      "base_value": 120000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_16",
+      "category": "precision_part",
+      "name": "耐压玻璃液位计",
+      "cycle_secs": 120,
+      "base_value": 128000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_17",
+      "category": "precision_part",
+      "name": "精磨滚珠环",
+      "cycle_secs": 150,
+      "base_value": 136000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_18",
+      "category": "precision_part",
+      "name": "合金传动轴",
+      "cycle_secs": 180,
+      "base_value": 144000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_19",
+      "category": "precision_part",
+      "name": "蒸汽冷凝管束",
+      "cycle_secs": 210,
+      "base_value": 152000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_prec_20",
+      "category": "precision_part",
+      "name": "火控测距标尺",
+      "cycle_secs": 240,
+      "base_value": 160000,
+      "morale_contribution": 1
+    },
+    {
+      "id": "lux_inst_01",
+      "category": "instrument",
+      "name": "银质机械怀表",
+      "cycle_secs": 240,
+      "base_value": 22000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_02",
+      "category": "instrument",
+      "name": "大厅机械挂钟",
+      "cycle_secs": 285,
+      "base_value": 44000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_03",
+      "category": "instrument",
+      "name": "黄金天文座钟",
+      "cycle_secs": 330,
+      "base_value": 66000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_04",
+      "category": "instrument",
+      "name": "航海六分仪",
+      "cycle_secs": 375,
+      "base_value": 88000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_05",
+      "category": "instrument",
+      "name": "黄铜单筒望远镜",
+      "cycle_secs": 420,
+      "base_value": 110000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_06",
+      "category": "instrument",
+      "name": "光学显微镜雏形",
+      "cycle_secs": 240,
+      "base_value": 132000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_07",
+      "category": "instrument",
+      "name": "精密分析天平",
+      "cycle_secs": 285,
+      "base_value": 154000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_08",
+      "category": "instrument",
+      "name": "气压风暴预警仪",
+      "cycle_secs": 330,
+      "base_value": 176000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_09",
+      "category": "instrument",
+      "name": "便携经纬测绘仪",
+      "cycle_secs": 375,
+      "base_value": 198000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_10",
+      "category": "instrument",
+      "name": "航海精密天文钟",
+      "cycle_secs": 420,
+      "base_value": 220000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_11",
+      "category": "instrument",
+      "name": "双筒观剧望远镜",
+      "cycle_secs": 240,
+      "base_value": 242000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_12",
+      "category": "instrument",
+      "name": "星象赤道仪",
+      "cycle_secs": 285,
+      "base_value": 264000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_13",
+      "category": "instrument",
+      "name": "精密水准仪",
+      "cycle_secs": 330,
+      "base_value": 286000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_inst_14",
+      "category": "instrument",
+      "name": "实验室光谱棱镜",
+      "cycle_secs": 375,
+      "base_value": 308000,
+      "morale_contribution": 2.5
+    },
+    {
+      "id": "lux_good_01",
+      "category": "luxury_good",
+      "name": "波西米亚水晶吊灯",
+      "cycle_secs": 360,
+      "base_value": 45000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_02",
+      "category": "luxury_good",
+      "name": "皇家骨瓷茶具套装",
+      "cycle_secs": 420,
+      "base_value": 90000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_03",
+      "category": "luxury_good",
+      "name": "高定丝绸晚礼服",
+      "cycle_secs": 480,
+      "base_value": 135000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_04",
+      "category": "luxury_good",
+      "name": "复古留声机雏形",
+      "cycle_secs": 540,
+      "base_value": 180000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_05",
+      "category": "luxury_good",
+      "name": "镀金铱尖钢笔",
+      "cycle_secs": 600,
+      "base_value": 225000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_06",
+      "category": "luxury_good",
+      "name": "沙龙典藏香水礼盒",
+      "cycle_secs": 660,
+      "base_value": 270000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_07",
+      "category": "luxury_good",
+      "name": "精装百科全书",
+      "cycle_secs": 360,
+      "base_value": 315000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_08",
+      "category": "luxury_good",
+      "name": "手工立式钢琴",
+      "cycle_secs": 420,
+      "base_value": 360000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_09",
+      "category": "luxury_good",
+      "name": "蒸汽豪华四轮马车",
+      "cycle_secs": 480,
+      "base_value": 405000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_10",
+      "category": "luxury_good",
+      "name": "雕花银质餐具箱",
+      "cycle_secs": 540,
+      "base_value": 450000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_11",
+      "category": "luxury_good",
+      "name": "丝绒绣金帷幔",
+      "cycle_secs": 600,
+      "base_value": 495000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_12",
+      "category": "luxury_good",
+      "name": "象牙雕棋盘套装",
+      "cycle_secs": 660,
+      "base_value": 540000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_13",
+      "category": "luxury_good",
+      "name": "琥珀镶嵌烟斗",
+      "cycle_secs": 360,
+      "base_value": 585000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_14",
+      "category": "luxury_good",
+      "name": "定制怀表金链",
+      "cycle_secs": 420,
+      "base_value": 630000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_15",
+      "category": "luxury_good",
+      "name": "彩绘琉璃屏风",
+      "cycle_secs": 480,
+      "base_value": 675000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_16",
+      "category": "luxury_good",
+      "name": "紫檀木雪茄保湿盒",
+      "cycle_secs": 540,
+      "base_value": 720000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_17",
+      "category": "luxury_good",
+      "name": "红木八音盒",
+      "cycle_secs": 600,
+      "base_value": 765000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_18",
+      "category": "luxury_good",
+      "name": "大师手绘油画框",
+      "cycle_secs": 660,
+      "base_value": 810000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_19",
+      "category": "luxury_good",
+      "name": "冰裂纹青瓷花瓶",
+      "cycle_secs": 360,
+      "base_value": 855000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_20",
+      "category": "luxury_good",
+      "name": "金丝绒歌剧披肩",
+      "cycle_secs": 420,
+      "base_value": 900000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_21",
+      "category": "luxury_good",
+      "name": "纯银咖啡虹吸壶",
+      "cycle_secs": 480,
+      "base_value": 945000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_22",
+      "category": "luxury_good",
+      "name": "皇家羊绒大衣",
+      "cycle_secs": 540,
+      "base_value": 990000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_23",
+      "category": "luxury_good",
+      "name": "蓝宝石胸针礼盒",
+      "cycle_secs": 600,
+      "base_value": 1035000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_24",
+      "category": "luxury_good",
+      "name": "古法烫金日记本",
+      "cycle_secs": 660,
+      "base_value": 1080000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_25",
+      "category": "luxury_good",
+      "name": "水晶醒酒器套装",
+      "cycle_secs": 360,
+      "base_value": 1125000,
+      "morale_contribution": 4
+    },
+    {
+      "id": "lux_good_26",
+      "category": "luxury_good",
+      "name": "百年典藏酒柜",
+      "cycle_secs": 420,
+      "base_value": 1170000,
+      "morale_contribution": 4
+    }
+  ]
+}

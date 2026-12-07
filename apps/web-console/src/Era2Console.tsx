@@ -10,6 +10,7 @@ import {
   Era2WarehousePanelDto,
   GameCommand,
   GreenhousePanelDto,
+  HeirloomChroniclePanelDto,
   KitchenPanelDto,
   LivestockPanelDto,
   ManorPanelDto,
@@ -18,6 +19,8 @@ import {
 } from "./tauriBridge";
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
+import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
+import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
 
 export type Era2Tab =
   | "trusteeship"
@@ -49,6 +52,8 @@ export function Era2Console({
   manor,
   techPanel,
   compendiumPanel,
+  heirloomPanel,
+  onRefreshHeirloom,
   onCommand,
 }: {
   activeTab: Era2Tab;
@@ -66,8 +71,11 @@ export function Era2Console({
   manor: ManorPanelDto | null;
   techPanel: Era2TechPanelDto | null;
   compendiumPanel: Era2CompendiumPanelDto | null;
+  heirloomPanel?: HeirloomChroniclePanelDto | null;
+  onRefreshHeirloom?: () => void;
   onCommand: (cmd: GameCommand) => Promise<CommandResult | null>;
 }) {
+  const [e2CompSubView, setE2CompSubView] = useState<"compendium" | "heirloom">("compendium");
   const [breedSpecies, setBreedSpecies] = useState<string>("free_range_chicken");
   const [useCatalyst, setUseCatalyst] = useState<boolean>(false);
   const [cellarRecipeId, setCellarRecipeId] = useState<string>("cellar_01");
@@ -124,6 +132,14 @@ export function Era2Console({
               当前流向配比：牧场饲料 <strong>{trusteeship.feed_ratio_pct}%</strong> / 酒窖与灶台{" "}
               <strong>{trusteeship.cellar_kitchen_ratio_pct}%</strong> / 集市变现{" "}
               <strong>{trusteeship.market_sell_ratio_pct}%</strong>
+              <span className="wf-delta-preview pos" style={{ marginLeft: 8 }}>
+                实时试算：集市直卖约 +
+                {(
+                  (trusteeship.silver_from_trusteeship_rate * trusteeship.market_sell_ratio_pct) /
+                  Math.max(1, trusteeship.market_sell_ratio_pct || 1)
+                ).toFixed(2)}{" "}
+                银/s（每 +5% 集市配比约多变现 5% 产速）
+              </span>
             </p>
             <div className="ratio-slider-row">
               <span>牧场饲料 ({trusteeship.feed_ratio_pct}%)</span>
@@ -244,6 +260,16 @@ export function Era2Console({
 
       {activeTab === "livestock" && livestock && (
         <div className="panel-grid">
+          <div style={{ gridColumn: "1 / -1" }}>
+            <MicroGuideStrip
+              guideKey="e2_livestock"
+              steps={[
+                { label: "派驻 ≥1 名牧场雇工", done: (overview.workforce.allocations.find((a) => a.node_id === "livestock")?.allocated ?? 0) > 0 || livestock.total_animal_harvests > 0 },
+                { label: "收获首批畜牧物产", done: livestock.total_animal_harvests > 0 },
+                { label: "扩建至 ≥2 座牧舍", done: livestock.barns.length >= 2 },
+              ]}
+            />
+          </div>
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
               <h3>
@@ -462,6 +488,16 @@ export function Era2Console({
 
       {activeTab === "workshops" && workshops && (
         <div className="panel-grid">
+          <div style={{ gridColumn: "1 / -1" }}>
+            <MicroGuideStrip
+              guideKey="e2_workshops"
+              steps={[
+                { label: "派驻 ≥1 名工坊雇工", done: (overview.workforce.allocations.find((a) => a.node_id === "workshops")?.allocated ?? 0) > 0 || workshops.total_batches > 0 },
+                { label: "启动任意工坊队列", done: workshops.total_batches > 0 || workshops.buildings.some((b) => b.queues.some((q) => q.recipe_id)) },
+                { label: "累计产出 ≥5 批初加工品", done: workshops.total_batches >= 5 },
+              ]}
+            />
+          </div>
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
               <h3>
@@ -562,6 +598,16 @@ export function Era2Console({
 
       {activeTab === "cellar" && cellar && (
         <div className="panel-grid">
+          <div style={{ gridColumn: "1 / -1" }}>
+            <MicroGuideStrip
+              guideKey="e2_cellar"
+              steps={[
+                { label: "派驻 ≥1 名酒窖雇工", done: (overview.workforce.allocations.find((a) => a.node_id === "cellar")?.allocated ?? 0) > 0 || cellar.total_uncorked > 0 },
+                { label: "放入 1 桶佳酿陈酿", done: cellar.slots.some((s) => s.recipe_id) || cellar.total_uncorked > 0 },
+                { label: "出窖 ≥1 桶陈酿", done: cellar.total_uncorked > 0 },
+              ]}
+            />
+          </div>
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
               <h3>
@@ -942,7 +988,12 @@ export function Era2Console({
           </div>
 
           <div className="panel-card">
-            <h3>工艺品库存与双词条铭刻</h3>
+            <div className="card-head-row">
+              <h3>工艺品库存与双词条铭刻</h3>
+              <button className="btn-tiny" onClick={() => onTabChange("warehouse")}>
+                总仓库存 →
+              </button>
+            </div>
             {crafts.stock.length === 0 ? (
               <p className="muted-line">暂无工艺品成品</p>
             ) : (
@@ -961,18 +1012,6 @@ export function Era2Console({
                         铭刻
                       </button>
                     )}
-                    <button
-                      className="btn-tiny"
-                      onClick={() =>
-                        onCommand({
-                          cmd: "sell_craft_good",
-                          item_id: s.item_id,
-                          amount: s.normal_qty + s.engraved_qty,
-                        })
-                      }
-                    >
-                      出售
-                    </button>
                   </div>
                 </div>
               ))
@@ -1251,11 +1290,15 @@ export function Era2Console({
                       <span className="muted-line" style={{ color: it.locked_for_orders ? "var(--amber-600)" : undefined }}>
                         {it.recommend_tag ?? "可随时变现"}
                       </span>
-                      {it.sell_kind === "era2_good" && (
+                      {(it.sell_kind === "era2_good" || it.sell_kind === "craft_normal") && (
                         <button
                           className="btn-tiny"
                           onClick={() =>
-                            void exec({ cmd: "sell_era2_good", good_id: it.item_id, amount: it.quantity })
+                            void exec(
+                              it.sell_kind === "craft_normal"
+                                ? { cmd: "sell_craft_good", item_id: it.item_id, amount: it.quantity }
+                                : { cmd: "sell_era2_good", good_id: it.item_id, amount: it.quantity },
+                            )
                           }
                         >
                           单品出售
@@ -1271,6 +1314,16 @@ export function Era2Console({
 
       {activeTab === "commerce" && commerce && (
         <div className="panel-grid">
+          <div style={{ gridColumn: "1 / -1" }}>
+            <MicroGuideStrip
+              guideKey="e2_commerce"
+              steps={[
+                { label: "交付 1 张日常订单", done: commerce.total_orders_completed > 0 },
+                { label: "筹备贵族定制大单", done: commerce.total_noble_orders_completed > 0 },
+                { label: "开启品鉴沙龙或拍卖", done: commerce.salons_completed > 0 || commerce.auctions_completed > 0 },
+              ]}
+            />
+          </div>
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
               <h3>
@@ -1555,7 +1608,7 @@ export function Era2Console({
             <div className="card-head-row">
               <h3>
                 工艺科技与里程碑（180 科技 · 40 隐藏灵感 · 160 里程碑）
-                <HelpTip text="5 大分支共 180 项常规工艺科技统一消耗庄园银币；另有 40 条由特定经营行为自动触发的隐藏灵感与 160 项时代里程碑。" />
+                <HelpTip text="5 大分支共 180 项工艺科技按分支前置渐进解锁，同乘区产速加法叠加，消耗庄园银币；160 项时代里程碑每条分支仅显示当前阶段，领取后自动揭示下一阶。" />
               </h3>
               <button
                 className="btn-tiny"
@@ -1657,7 +1710,34 @@ export function Era2Console({
       )}
 
       {activeTab === "e2_compendium" && compendiumPanel && (
-        <div className="panel-grid">
+        <div>
+          <div className="heirloom-subnav">
+            <button
+              type="button"
+              className={`btn-tiny ${e2CompSubView === "compendium" ? "active" : ""}`}
+              onClick={() => setE2CompSubView("compendium")}
+            >
+              线索图鉴与博览会
+            </button>
+            <button
+              type="button"
+              className={`btn-tiny ${e2CompSubView === "heirloom" ? "active" : ""}`}
+              onClick={() => {
+                setE2CompSubView("heirloom");
+                onRefreshHeirloom?.();
+              }}
+            >
+              传家宝与编年史{heirloomPanel?.ready_to_seal_count ? ` (待封存 ${heirloomPanel.ready_to_seal_count})` : ""}
+            </button>
+          </div>
+          {e2CompSubView === "heirloom" ? (
+            <HeirloomChronicleView
+              panel={heirloomPanel ?? null}
+              onCommand={(cmd) => exec(cmd)}
+              onRefresh={() => onRefreshHeirloom?.()}
+            />
+          ) : (
+            <div className="panel-grid">
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
               <h3>
@@ -1736,6 +1816,8 @@ export function Era2Console({
               ))}
             </div>
           </div>
+        </div>
+          )}
         </div>
       )}
     </div>

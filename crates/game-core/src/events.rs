@@ -58,7 +58,7 @@ pub struct EventsState {
 impl Default for EventsState {
     fn default() -> Self {
         Self {
-            traveler_cooldown_secs: 300.0,
+            traveler_cooldown_secs: 600.0,
             pending_traveler: None,
             travelers_hosted: 0,
             guess: WeatherGuessState::default(),
@@ -134,7 +134,7 @@ pub fn advance_events(
         choice_a_label: chosen.choice_a_label.clone(),
         choice_b_label: chosen.choice_b_label.clone(),
     });
-    state.traveler_cooldown_secs = 240.0 + (rng.next_u32() % 181) as f64;
+    state.traveler_cooldown_secs = 1800.0 + (rng.next_u32() % 1801) as f64;
     Some(format!("过路旅人来访: {} — {}", chosen.name, chosen.intro))
 }
 

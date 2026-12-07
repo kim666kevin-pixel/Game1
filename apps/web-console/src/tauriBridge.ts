@@ -56,6 +56,20 @@ export interface HudSummary {
   era3_hydro_kw?: number;
   era3_combat_stage?: number;
   era3_rate_display?: string;
+  offline_digest_pending_label?: string | null;
+  ready_heirloom_count?: number;
+  era4_unlocked?: boolean;
+  guild_gold_display?: string;
+  era4_culture_display?: string;
+  era4_workforce_allocated?: number;
+  era4_workforce_capacity?: number;
+  era4_workforce_idle?: number;
+  overclock_energy?: number;
+  overclock_energy_max?: number;
+  era4_morale_pct?: number;
+  era4_expedition_stage?: number;
+  era4_rate_display?: string;
+  era4_preview_legacy_points?: number;
 }
 
 export interface WorkforceAllocationDto {
@@ -123,12 +137,36 @@ export interface Era2WarehousePanelDto {
   items: Era2WarehouseItemDto[];
 }
 
+export interface OfflineHighlightDto {
+  text: string;
+  target_era: string;
+  target_tab: string;
+}
+
 export interface OfflineReportDto {
   elapsed_secs: number;
   flux_gained_secs: number;
   wheat_gained_display: string;
   steps_executed: number;
   clock_skew_detected: boolean;
+  era_label?: string;
+  currency_label?: string;
+  currency_gained_display?: string;
+  highlights?: OfflineHighlightDto[];
+  show_digest?: boolean;
+}
+
+export interface UnlockConditionDto {
+  label: string;
+  met: boolean;
+  source_hint?: string | null;
+}
+
+export interface UnlockRoadmapItemDto {
+  tab_id: string;
+  tab_name: string;
+  unlocked: boolean;
+  conditions: UnlockConditionDto[];
 }
 
 export interface DrawerQuickDto {
@@ -144,10 +182,16 @@ export interface DrawerQuickDto {
   workforce: WorkforceOverviewDto;
   tool_enchant_secs: number;
   breeding_catalyst_active: boolean;
+  era1_unlock_roadmap?: UnlockRoadmapItemDto[];
   era2_unlocked_tabs?: string[];
   era2_next_unlock_hint?: string | null;
+  era2_unlock_roadmap?: UnlockRoadmapItemDto[];
   era3_unlocked_tabs?: string[];
   era3_next_unlock_hint?: string | null;
+  era3_unlock_roadmap?: UnlockRoadmapItemDto[];
+  era4_unlocked_tabs?: string[];
+  era4_next_unlock_hint?: string | null;
+  era4_unlock_roadmap?: UnlockRoadmapItemDto[];
 }
 
 export interface Era2OverviewPanelDto {
@@ -1138,6 +1182,8 @@ export interface TechViewDto {
   cost: number;
   desc: string;
   unlocked: boolean;
+  prereq_id?: string | null;
+  prereq_name?: string | null;
 }
 
 export interface ProgressionPanelDto {
@@ -1213,6 +1259,7 @@ export interface TasksPanelDto {
   milestones: MilestoneViewDto[];
   claimable_milestones: number;
   claimed_milestones_count: number;
+  total_milestones_count?: number;
 }
 
 export interface TechPanelDto {
@@ -1362,7 +1409,10 @@ export type GameCommand =
   | { cmd: "complete_era2_trial"; trial_id: string }
   | { cmd: "complete_manor_expo" }
   | { cmd: "set_era2_warehouse_auto_lock"; enabled: boolean }
-  | { cmd: "sell_all_era2_overflow" };
+  | { cmd: "sell_all_era2_overflow" }
+  | { cmd: "dismiss_offline_digest" }
+  | { cmd: "seal_heirloom"; slot_id: string; custom_name: string }
+  | { cmd: "rename_companion_lineage"; companion_id: string; family_name: string };
 
 export interface CommandResult {
   ok: boolean;
@@ -1988,9 +2038,608 @@ export async function fetchEra3GovernancePanel(): Promise<Era3GovernancePanelDto
   if (isTauriRuntime()) return invoke<Era3GovernancePanelDto>("get_era3_governance_panel");
   return httpJson<Era3GovernancePanelDto>("/api/panel/era3_governance");
 }
+export interface HeirloomSlotViewDto {
+  slot_id: string;
+  era: number;
+  title: string;
+  default_name: string;
+  condition_desc: string;
+  status: "locked" | "ready" | "sealed";
+  custom_name?: string | null;
+  sealed_at_ts?: number | null;
+  metadata_summary?: string | null;
+  resonance_tags: string[];
+}
+
+export interface HeirloomResonanceViewDto {
+  id: string;
+  name: string;
+  inscription: string;
+  effect_desc: string;
+  required_slot_ids: string[];
+  active: boolean;
+}
+
+export interface CompanionLineageDto {
+  companion_id: string;
+  family_name: string;
+  generation: number;
+}
+
+export interface ChronicleEntryDto {
+  ts_ms: number;
+  era: number;
+  tag: string;
+  text: string;
+}
+
+export interface HeirloomChroniclePanelDto {
+  slots: HeirloomSlotViewDto[];
+  resonances: HeirloomResonanceViewDto[];
+  active_resonance_count: number;
+  warm_bonus_pct: number;
+  manor_comfort_bonus: number;
+  ready_to_seal_count: number;
+  lineages: CompanionLineageDto[];
+  chronicles: ChronicleEntryDto[];
+}
+
 export async function fetchEra3ProgressionPanel(): Promise<Era3ProgressionPanelDto | null> {
   if (isTauriRuntime()) return invoke<Era3ProgressionPanelDto>("get_era3_progression_panel");
   return httpJson<Era3ProgressionPanelDto>("/api/panel/era3_progression");
+}
+
+export async function fetchHeirloomChroniclePanel(): Promise<HeirloomChroniclePanelDto | null> {
+  if (isTauriRuntime()) return invoke<HeirloomChroniclePanelDto>("get_heirloom_chronicle_panel");
+  return httpJson<HeirloomChroniclePanelDto>("/api/panel/heirloom_chronicle");
+}
+
+export interface Era4SecondaryGatesDto {
+  grid_9x9_ready: boolean;
+  grid_10x10_ready: boolean;
+  high_pressure_ready: boolean;
+  extreme_pressure_ready: boolean;
+  all_8_cities_ready: boolean;
+  bank_48h_leverage_ready: boolean;
+  council_6_slots_ready: boolean;
+  morale_300_ready: boolean;
+  founding_expo_ready: boolean;
+}
+
+export interface Era4OverviewPanelDto {
+  unlocked: boolean;
+  guild_gold_display: string;
+  guild_gold_raw: number;
+  era4_earned_display: string;
+  era4_rate_display: string;
+  culture_points: number;
+  total_culture_earned: number;
+  legacy_points: number;
+  overclock_energy: number;
+  overclock_energy_max: number;
+  steam_overclock_secs: number;
+  expedition_volley_secs: number;
+  active_preset: string;
+  grid_size: number;
+  grid_buildings_built: number;
+  grid_net_pollution: number;
+  workforce: WorkforceOverviewDto;
+  unlocked_tabs: string[];
+  next_unlock_hint?: string | null;
+  secondary_gates: Era4SecondaryGatesDto;
+}
+
+export interface CityTileEvalDto {
+  x: number;
+  y: number;
+  building_id: string;
+  name: string;
+  zone: string;
+  level: number;
+  land_value_mult: number;
+  output_mult: number;
+  pollution_delta: number;
+  morale_penalty_pct: number;
+  active_rules: string[];
+  park_isolated: boolean;
+}
+
+export interface CityBuildingOptionDto {
+  id: string;
+  name: string;
+  zone: string;
+  grid_tier: number;
+  cost_guild_gold: number;
+  population_bonus: number;
+  land_value_base: number;
+  pollution: number;
+  tax_per_sec: number;
+  culture_per_sec: number;
+  is_park: boolean;
+  unlocked_at_current_size: boolean;
+}
+
+export interface CityGridPanelDto {
+  size: number;
+  max_tiles: number;
+  built_count: number;
+  next_expand_size?: number | null;
+  next_expand_cost?: number | null;
+  next_expand_hint?: string | null;
+  full_refund_unlocked: boolean;
+  evaluation: {
+    built_count: number;
+    population_capacity: number;
+    total_tax_per_sec: number;
+    total_culture_per_sec: number;
+    net_pollution: number;
+    morale_penalty_pct: number;
+    peak_single_tile_land_mult: number;
+    distinct_building_types_built: number;
+    has_waterworks: boolean;
+    has_police_station: boolean;
+  };
+  tiles: CityTileEvalDto[];
+  available_buildings: CityBuildingOptionDto[];
+  saved_preset_names: string[];
+}
+
+export interface Era4SteamPanelDto {
+  coal_stock: number;
+  boiler_tier_id: string;
+  steam_bar_supply: number;
+  steam_bar_demand: number;
+  steam_ratio: number;
+  auto_relief_valve: boolean;
+  cooling_tower: boolean;
+  extreme_overclock_unlocked: boolean;
+  overpressure_cooldown_secs: number;
+  era1_farm_feedback_mult: number;
+  installed_count: number;
+  total_batches_completed: number;
+  boiler_tiers: Array<{
+    id: string;
+    name: string;
+    pressure_pct: number;
+    speed_mult: number;
+    coal_mult: number;
+    overpressure_risk: number;
+    unlocked: boolean;
+    active: boolean;
+  }>;
+  factories: Array<{
+    id: string;
+    name: string;
+    steam_bar_demand: number;
+    coal_per_batch: number;
+    cycle_secs: number;
+    base_value: number;
+    build_cost_guild_gold: number;
+    next_queue_cost?: number | null;
+    feeds_era1_farm_mult: number;
+    built: boolean;
+    queues: number;
+    max_queues: number;
+    pending_output: number;
+    total_batches: number;
+    avg_progress_pct: number;
+  }>;
+}
+
+export interface Era4TradePanelDto {
+  auto_lock_orders: boolean;
+  quote_refresh_remaining_secs: number;
+  quote_epoch: number;
+  active_city_routes: number;
+  total_arbitrage_trips: number;
+  pending_caravan_gold: number;
+  overflow_sell_preview_gold: number;
+  warehouse_items: Array<{
+    item_id: string;
+    name: string;
+    category: string;
+    quantity: number;
+    unit_value: number;
+    saturation_pct: number;
+    sluggish: boolean;
+    locked_qty: number;
+    sellable_qty: number;
+  }>;
+  cities: Array<{
+    id: string;
+    name: string;
+    exports: string[];
+    imports: string[];
+    base_travel_secs: number;
+    unlock_order: number;
+    unlock_cost: number;
+    unlocked: boolean;
+    affinity: number;
+    price_index_pct: number;
+  }>;
+  caravans: Array<{
+    id: string;
+    name: string;
+    tier: number;
+    capacity: number;
+    speed_mult: number;
+    cost_guild_gold: number;
+    crew_needed: number;
+    owned: boolean;
+    active: boolean;
+    insured: boolean;
+    origin_city_id: string;
+    target_city_id: string;
+    progress_pct: number;
+    completed_trips: number;
+    pending_gold: number;
+  }>;
+  city_techs: Array<{
+    id: string;
+    city_id: string;
+    name: string;
+    required_affinity: number;
+    effect_key: string;
+    effect_value: number;
+    unlocked: boolean;
+  }>;
+}
+
+export interface Era4BankPanelDto {
+  demand_balance: number;
+  demand_accrued_interest: number;
+  term_settlements_count: number;
+  total_interest_earned: number;
+  unlocked_48h_and_leverage: boolean;
+  max_loan_limit: number;
+  active_loan?: { principal: number; remaining: number; interest_rate: number } | null;
+  term_deposits: Array<{
+    id: number;
+    tier_id: string;
+    tier_name: string;
+    principal: number;
+    accrued_interest: number;
+    progress_pct: number;
+    remaining_secs: number;
+    rate_mult: number;
+    matured: boolean;
+  }>;
+  bonds: Array<{
+    city_id: string;
+    city_name: string;
+    unit_cost: number;
+    units: number;
+    total_invested: number;
+    pending_dividend: number;
+  }>;
+}
+
+export interface Era4PrestigePanelDto {
+  reincarnation_count: number;
+  current_legacy_points: number;
+  total_legacy_points_earned: number;
+  preview_legacy_points: number;
+  can_reincarnate: boolean;
+  active_terrain_id?: string | null;
+  completed_badges_count: number;
+  all_terrains_mastered: boolean;
+  unlocked_blueprints_count: number;
+  blueprints: Array<{
+    id: string;
+    school: string;
+    tier: number;
+    name: string;
+    cost_legacy_points: number;
+    effect_key: string;
+    effect_value: number;
+    unlocked: boolean;
+    can_unlock: boolean;
+  }>;
+  terrains: Array<{
+    id: string;
+    name: string;
+    bonus_summary: string;
+    effect_key: string;
+    effect_value: number;
+    active: boolean;
+    badge_earned: boolean;
+  }>;
+}
+
+export interface Era4ScriptingPanelDto {
+  master_enabled: boolean;
+  unlocked_slots: number;
+  max_slots: number;
+  next_slot_cost?: number | null;
+  total_triggers: number;
+  last_alert_message?: string | null;
+  exported_code: string;
+  slots: Array<{
+    slot_idx: number;
+    name: string;
+    enabled: boolean;
+    cond_a_id: string;
+    cond_a_threshold: number;
+    logic_op?: string | null;
+    cond_b_id?: string | null;
+    cond_b_threshold: number;
+    action_id: string;
+    cooldown_remaining_secs: number;
+    trigger_count: number;
+  }>;
+  conditions: Array<{ id: string; name: string; category: string; value_unit: string }>;
+  actions: Array<{ id: string; name: string; category: string; cooldown_secs: number }>;
+}
+
+export interface Era4GuildsPanelDto {
+  total_orders_completed: number;
+  total_master_crafts: number;
+  refresh_remaining_secs: number;
+  average_guild_level: number;
+  guilds: Array<{
+    id: string;
+    name: string;
+    domain: string;
+    level: number;
+    rep: number;
+    next_level_rep?: number | null;
+    completed_orders: number;
+  }>;
+  active_orders: Array<{
+    order_id: string;
+    guild_id: string;
+    title: string;
+    item_id: string;
+    required_qty: number;
+    reward_guild_gold: number;
+    reward_rep: number;
+    completed: boolean;
+  }>;
+  master_recipes: Array<{
+    id: string;
+    guild_id: string;
+    name: string;
+    required_guild_level: number;
+    base_value: number;
+    cross_era_tag?: string | null;
+    unlocked: boolean;
+    unlock_cost: number;
+  }>;
+}
+
+export interface Era4NotablesPanelDto {
+  hired_count: number;
+  stationed_count: number;
+  active_synergies_count: number;
+  output_multiplier: number;
+  notables: Array<{
+    id: string;
+    name: string;
+    tab_id: string;
+    workforce_cost: number;
+    max_level: number;
+    synergy_group: string;
+    effect_key: string;
+    base_bonus: number;
+    hire_cost_guild_gold: number;
+    hired: boolean;
+    stationed: boolean;
+    level: number;
+    exp: number;
+    next_level_exp: number;
+    talents_unlocked: number;
+    equip_slots: string[];
+  }>;
+  synergies: Array<{
+    id: string;
+    name: string;
+    required_group: string;
+    min_stationed: number;
+    bonus_key: string;
+    bonus_value: number;
+    active: boolean;
+  }>;
+}
+
+export interface Era4PrintLuxuryPanelDto {
+  active_opinion_id: string;
+  published_count: number;
+  luxury_tier4_supplied: boolean;
+  effective_morale_pct: number;
+  morale_cap_pct: number;
+  total_luxury_crafted: number;
+  opinions: Array<{
+    id: string;
+    name: string;
+    effect_key: string;
+    effect_value: number;
+    active: boolean;
+  }>;
+  publications: Array<{
+    id: string;
+    name: string;
+    culture_cost: number;
+    perm_bonus_key: string;
+    perm_bonus_val: number;
+    published: boolean;
+  }>;
+  queues: Array<{
+    queue_idx: number;
+    recipe_id: string;
+    recipe_name: string;
+    category: string;
+    cycle_secs: number;
+    base_value: number;
+    progress_pct: number;
+    pending_output: number;
+    total_crafted: number;
+  }>;
+}
+
+export interface Era4MilitaryCouncilPanelDto {
+  escort_enabled: boolean;
+  auto_expedition: boolean;
+  target_stage: number;
+  max_stage_cleared: number;
+  army_power: number;
+  target_enemy_power: number;
+  pending_loot_gold: number;
+  has_jade_seal_fragment: boolean;
+  hospital_recoveries: number;
+  formation: Array<string | null>;
+  net_pollution: number;
+  hygiene_pct: number;
+  order_pct: number;
+  model_eco_port_active: boolean;
+  unlocked_council_slots: number;
+  active_law_slots: Array<string | null>;
+  army_units: Array<{
+    id: string;
+    name: string;
+    row_pref: string;
+    base_hp: number;
+    base_atk: number;
+    crew_needed: number;
+    cost_guild_gold: number;
+    recruited_count: number;
+  }>;
+  civic_facilities: Array<{
+    id: string;
+    name: string;
+    cost_guild_gold: number;
+    pollution_reduce: number;
+    hygiene_gain: number;
+    order_gain: number;
+    night_offline_bonus: number;
+    built: boolean;
+  }>;
+  factions: Array<{
+    id: string;
+    name: string;
+    bonus_desc: string;
+    satisfaction: number;
+    bonus_active: boolean;
+  }>;
+  laws: Array<{
+    id: string;
+    name: string;
+    culture_cost: number;
+    bonus_key: string;
+    bonus_val: number;
+    active: boolean;
+  }>;
+}
+
+export interface Era4ProgressionPanelDto {
+  unlocked_techs_count: number;
+  total_techs_count: number;
+  unlocked_inspirations_count: number;
+  claimed_milestones_count: number;
+  total_milestones_count?: number;
+  discovered_compendium_count: number;
+  hinted_compendium_count: number;
+  total_compendium_count: number;
+  compendium_mult: number;
+  tech_mult: number;
+  trial_mult: number;
+  founding_expo_completed: boolean;
+  founding_expo_ready: boolean;
+  founding_checks: Array<{
+    label: string;
+    current: string;
+    target: string;
+    met: boolean;
+  }>;
+  techs: Array<{
+    id: string;
+    branch: string;
+    tier: number;
+    name: string;
+    science_cost: number;
+    culture_cost: number;
+    guild_gold_cost: number;
+    unlocked: boolean;
+  }>;
+  milestones: Array<{
+    id: string;
+    category: string;
+    name: string;
+    reward_guild_gold: number;
+    claimed: boolean;
+  }>;
+  compendium_categories: Array<{
+    category: string;
+    total: number;
+    hinted: number;
+    discovered: number;
+  }>;
+  trials: Array<{
+    id: string;
+    name: string;
+    reward_title: string;
+    completed: boolean;
+  }>;
+  clue_counts: Record<string, number>;
+}
+
+export async function fetchEra4OverviewPanel(): Promise<Era4OverviewPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4OverviewPanelDto>("get_era4_overview_panel");
+  return httpJson<Era4OverviewPanelDto>("/api/panel/era4_overview");
+}
+
+export async function fetchEra4GridPanel(): Promise<CityGridPanelDto | null> {
+  if (isTauriRuntime()) return invoke<CityGridPanelDto>("get_era4_grid_panel");
+  return httpJson<CityGridPanelDto>("/api/panel/era4_grid");
+}
+
+export async function fetchEra4SteamPanel(): Promise<Era4SteamPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4SteamPanelDto>("get_era4_steam_panel");
+  return httpJson<Era4SteamPanelDto>("/api/panel/era4_steam");
+}
+
+export async function fetchEra4TradePanel(): Promise<Era4TradePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4TradePanelDto>("get_era4_trade_panel");
+  return httpJson<Era4TradePanelDto>("/api/panel/era4_trade");
+}
+
+export async function fetchEra4BankPanel(): Promise<Era4BankPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4BankPanelDto>("get_era4_bank_panel");
+  return httpJson<Era4BankPanelDto>("/api/panel/era4_bank");
+}
+
+export async function fetchEra4PrestigePanel(): Promise<Era4PrestigePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4PrestigePanelDto>("get_era4_prestige_panel");
+  return httpJson<Era4PrestigePanelDto>("/api/panel/era4_prestige");
+}
+
+export async function fetchEra4ScriptingPanel(): Promise<Era4ScriptingPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4ScriptingPanelDto>("get_era4_scripting_panel");
+  return httpJson<Era4ScriptingPanelDto>("/api/panel/era4_scripting");
+}
+
+export async function fetchEra4GuildsPanel(): Promise<Era4GuildsPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4GuildsPanelDto>("get_era4_guilds_panel");
+  return httpJson<Era4GuildsPanelDto>("/api/panel/era4_guilds");
+}
+
+export async function fetchEra4NotablesPanel(): Promise<Era4NotablesPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4NotablesPanelDto>("get_era4_notables_panel");
+  return httpJson<Era4NotablesPanelDto>("/api/panel/era4_notables");
+}
+
+export async function fetchEra4PrintLuxuryPanel(): Promise<Era4PrintLuxuryPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4PrintLuxuryPanelDto>("get_era4_print_luxury_panel");
+  return httpJson<Era4PrintLuxuryPanelDto>("/api/panel/era4_print_luxury");
+}
+
+export async function fetchEra4MilitaryCouncilPanel(): Promise<Era4MilitaryCouncilPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4MilitaryCouncilPanelDto>("get_era4_military_council_panel");
+  return httpJson<Era4MilitaryCouncilPanelDto>("/api/panel/era4_military_council");
+}
+
+export async function fetchEra4ProgressionPanel(): Promise<Era4ProgressionPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era4ProgressionPanelDto>("get_era4_progression_panel");
+  return httpJson<Era4ProgressionPanelDto>("/api/panel/era4_progression");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

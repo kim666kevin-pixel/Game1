@@ -199,6 +199,99 @@ pub enum GameCommand {
     UseEra3Clue { clue_id: String },
     CompleteEra3Trial { trial_id: String },
     CompleteEra3TownCharter,
+    // P1: Offline Digest & Heirloom Chronicle
+    DismissOfflineDigest,
+    SealHeirloom { slot_id: String, custom_name: String },
+    RenameCompanionLineage { companion_id: String, family_name: String },
+    // Era 4 (M1)
+    EnterEra4,
+    AllocateEra4Workforce { node_id: String, delta: i32 },
+    FillEra4Workforce { node_id: String },
+    ReclaimEra4IdleWorkforce,
+    ApplyEra4WorkforcePreset { preset_id: String },
+    PlaceEra4Building { x: u8, y: u8, building_id: String },
+    UpgradeEra4Building { x: u8, y: u8 },
+    DemolishEra4Building { x: u8, y: u8 },
+    ExpandEra4Grid,
+    SaveEra4GridPreset { slot: usize, name: String },
+    ApplyEra4GridPreset { slot: usize },
+    // Era 4 (M2)
+    BuildEra4SteamFactory { factory_id: String },
+    UpgradeEra4SteamFactoryQueues { factory_id: String },
+    BuildEra4SteamSafety { kind: String },
+    SetEra4BoilerTier { tier_id: String },
+    CollectEra4SteamOutputs,
+    UnlockEra4CityState { city_id: String },
+    BuyEra4Caravan { caravan_id: String },
+    AssignEra4CaravanRoute {
+        caravan_id: String,
+        origin_city_id: String,
+        target_city_id: String,
+        insured: bool,
+    },
+    UnlockEra4CityTech { tech_id: String },
+    SetEra4WarehouseAutoLock { enabled: bool },
+    SellAllEra4Overflow,
+    CollectEra4CaravanProfits,
+    Era4BankDepositDemand { amount: f64 },
+    Era4BankWithdrawDemand { amount: f64 },
+    Era4BankOpenTermDeposit { tier_id: String, amount: f64 },
+    Era4BankClaimMatured,
+    Era4BankBuyCityBond { city_id: String, units: u32 },
+    Era4BankTakeLoan,
+    Era4BankRepayLoan,
+    Era4FocusSteamOverclock,
+    Era4FocusCaravanWarp,
+    Era4FocusBankTimeWarp,
+    // Era 4 (M3)
+    ExecuteEra4Reincarnation { terrain_id: String },
+    UnlockEra4BlueprintNode { node_id: String },
+    ToggleEra4ScriptingMaster { enabled: bool },
+    ExpandEra4ScriptSlot,
+    SetEra4ScriptRule {
+        slot_idx: usize,
+        name: String,
+        enabled: bool,
+        cond_a_id: String,
+        cond_a_threshold: f64,
+        logic_op: Option<String>,
+        cond_b_id: Option<String>,
+        cond_b_threshold: f64,
+        action_id: String,
+    },
+    ImportEra4ScriptCode { code: String },
+    // Era 4 (M4)
+    FulfillEra4GuildOrder { order_id: String },
+    RefreshEra4GuildOrders,
+    UnlockEra4MasterRecipe { recipe_id: String },
+    CraftEra4MasterRecipe { recipe_id: String },
+    HireEra4Notable { notable_id: String },
+    StationEra4Notable { notable_id: String, stationed: bool },
+    EquipEra4NotableItem {
+        notable_id: String,
+        slot: usize,
+        item_name: String,
+    },
+    PublishEra4Edition { pub_id: String },
+    SetEra4PublicOpinion { opinion_id: String },
+    SetEra4LuxuryQueue { queue_idx: usize, recipe_id: String },
+    CollectEra4LuxuryOutputs,
+    SupplyEra4Tier4Luxury,
+    Era4FocusNotableEpiphany { notable_id: String },
+    // Era 4 (M5)
+    RecruitEra4ArmyUnit { unit_id: String },
+    SetEra4FormationSlot { slot: usize, unit_id: Option<String> },
+    ToggleEra4AutoExpedition { enabled: bool },
+    SetEra4ExpeditionStage { stage: u32 },
+    ClaimEra4BattleLoot,
+    BuildEra4CivicFacility { facility_id: String },
+    SetEra4CouncilLaw { slot: usize, law_id: Option<String> },
+    Era4FocusExpeditionVolley,
+    UnlockEra4Tech { tech_id: String },
+    ClaimEra4Milestone { milestone_id: String },
+    UseEra4Clue { clue_id: String },
+    CompleteEra4Trial { trial_id: String },
+    CompleteEra4FoundingExpo,
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -222,12 +315,29 @@ pub struct EventLogItem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OfflineHighlightDto {
+    pub text: String,
+    pub target_era: String,
+    pub target_tab: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OfflineReportDto {
     pub elapsed_secs: f64,
     pub flux_gained_secs: f64,
     pub wheat_gained_display: String,
     pub steps_executed: u64,
     pub clock_skew_detected: bool,
+    #[serde(default)]
+    pub era_label: String,
+    #[serde(default)]
+    pub currency_label: String,
+    #[serde(default)]
+    pub currency_gained_display: String,
+    #[serde(default)]
+    pub highlights: Vec<OfflineHighlightDto>,
+    #[serde(default)]
+    pub show_digest: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -311,6 +421,34 @@ pub struct HudSummaryDto {
     pub era3_combat_stage: u32,
     #[serde(default)]
     pub era3_rate_display: String,
+    #[serde(default)]
+    pub offline_digest_pending_label: Option<String>,
+    #[serde(default)]
+    pub ready_heirloom_count: usize,
+    #[serde(default)]
+    pub era4_unlocked: bool,
+    #[serde(default)]
+    pub guild_gold_display: String,
+    #[serde(default)]
+    pub era4_culture_display: String,
+    #[serde(default)]
+    pub era4_workforce_allocated: u32,
+    #[serde(default)]
+    pub era4_workforce_capacity: u32,
+    #[serde(default)]
+    pub era4_workforce_idle: u32,
+    #[serde(default)]
+    pub overclock_energy: u32,
+    #[serde(default)]
+    pub overclock_energy_max: u32,
+    #[serde(default)]
+    pub era4_morale_pct: u32,
+    #[serde(default)]
+    pub era4_expedition_stage: u32,
+    #[serde(default)]
+    pub era4_rate_display: String,
+    #[serde(default)]
+    pub era4_preview_legacy_points: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -353,6 +491,22 @@ pub struct Era2WarehousePanelDto {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnlockConditionDto {
+    pub label: String,
+    pub met: bool,
+    #[serde(default)]
+    pub source_hint: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnlockRoadmapItemDto {
+    pub tab_id: String,
+    pub tab_name: String,
+    pub unlocked: bool,
+    pub conditions: Vec<UnlockConditionDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DrawerQuickDto {
     pub hud: HudSummaryDto,
     pub recent_events: Vec<EventLogItem>,
@@ -367,13 +521,25 @@ pub struct DrawerQuickDto {
     pub tool_enchant_secs: u32,
     pub breeding_catalyst_active: bool,
     #[serde(default)]
+    pub era1_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
+    #[serde(default)]
     pub era2_unlocked_tabs: Vec<String>,
     #[serde(default)]
     pub era2_next_unlock_hint: Option<String>,
     #[serde(default)]
+    pub era2_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
+    #[serde(default)]
     pub era3_unlocked_tabs: Vec<String>,
     #[serde(default)]
     pub era3_next_unlock_hint: Option<String>,
+    #[serde(default)]
+    pub era3_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
+    #[serde(default)]
+    pub era4_unlocked_tabs: Vec<String>,
+    #[serde(default)]
+    pub era4_next_unlock_hint: Option<String>,
+    #[serde(default)]
+    pub era4_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

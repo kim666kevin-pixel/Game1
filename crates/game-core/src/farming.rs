@@ -269,7 +269,9 @@ pub struct ReclaimViewDto {
 /// Returns `(coin_cost, duration_secs, min_hoe_tier)` for unlocking `target_plot_id` (4..=16).
 pub fn reclaim_plot_spec(target_plot_id: u32) -> (u64, f64, u8) {
     match target_plot_id {
-        1..=3 => (0, 10.0, 0),
+        1 => (0, 10.0, 0),
+        2 => (30, 30.0, 0),
+        3 => (120, 120.0, 0),
         4 => (400, 300.0, 0),
         5 => (1_500, 900.0, 1),
         6 => (4_000, 1_800.0, 1),
@@ -341,61 +343,61 @@ pub struct FarmingPanelDto {
 /// Complete 42 Era 1 crops & perennial trees across 7 categories.
 pub fn default_crops() -> Vec<CropDef> {
     vec![
-        // 1. 速生菜 (6)
-        CropDef { id: "radish".into(), name: "小萝卜".into(), category: CropCategory::FastVeg, grow_secs: 15.0, base_yield: 6.0, base_price: 2.0, asset_key: "farming/crop_radish".into() },
-        CropDef { id: "bokchoy".into(), name: "青菜".into(), category: CropCategory::FastVeg, grow_secs: 25.0, base_yield: 9.0, base_price: 3.0, asset_key: "farming/crop_bokchoy".into() },
-        CropDef { id: "spinach".into(), name: "菠菜".into(), category: CropCategory::FastVeg, grow_secs: 35.0, base_yield: 13.0, base_price: 4.0, asset_key: "farming/crop_spinach".into() },
-        CropDef { id: "lettuce".into(), name: "生菜".into(), category: CropCategory::FastVeg, grow_secs: 42.0, base_yield: 15.0, base_price: 4.5, asset_key: "farming/crop_lettuce".into() },
-        CropDef { id: "scallion".into(), name: "葱蒜".into(), category: CropCategory::FastVeg, grow_secs: 50.0, base_yield: 17.0, base_price: 5.0, asset_key: "farming/crop_scallion".into() },
-        CropDef { id: "chive".into(), name: "韭菜".into(), category: CropCategory::FastVeg, grow_secs: 60.0, base_yield: 21.0, base_price: 5.5, asset_key: "farming/crop_chive".into() },
+        // 1. 速生菜 (6) - 45s..=120s idle-friendly cadence
+        CropDef { id: "radish".into(), name: "小萝卜".into(), category: CropCategory::FastVeg, grow_secs: 45.0, base_yield: 6.0, base_price: 2.0, asset_key: "farming/crop_radish".into() },
+        CropDef { id: "bokchoy".into(), name: "青菜".into(), category: CropCategory::FastVeg, grow_secs: 60.0, base_yield: 16.0, base_price: 3.0, asset_key: "farming/crop_bokchoy".into() },
+        CropDef { id: "spinach".into(), name: "菠菜".into(), category: CropCategory::FastVeg, grow_secs: 75.0, base_yield: 24.0, base_price: 4.0, asset_key: "farming/crop_spinach".into() },
+        CropDef { id: "lettuce".into(), name: "生菜".into(), category: CropCategory::FastVeg, grow_secs: 90.0, base_yield: 28.0, base_price: 4.5, asset_key: "farming/crop_lettuce".into() },
+        CropDef { id: "scallion".into(), name: "葱蒜".into(), category: CropCategory::FastVeg, grow_secs: 105.0, base_yield: 32.0, base_price: 5.0, asset_key: "farming/crop_scallion".into() },
+        CropDef { id: "chive".into(), name: "韭菜".into(), category: CropCategory::FastVeg, grow_secs: 120.0, base_yield: 38.0, base_price: 5.5, asset_key: "farming/crop_chive".into() },
 
-        // 2. 主粮 (6)
-        CropDef { id: "wheat".into(), name: "小麦".into(), category: CropCategory::Grain, grow_secs: 30.0, base_yield: 12.0, base_price: 4.0, asset_key: "farming/crop_wheat".into() },
-        CropDef { id: "early_rice".into(), name: "早稻".into(), category: CropCategory::Grain, grow_secs: 45.0, base_yield: 18.0, base_price: 5.0, asset_key: "farming/crop_early_rice".into() },
-        CropDef { id: "late_rice".into(), name: "晚稻".into(), category: CropCategory::Grain, grow_secs: 55.0, base_yield: 22.0, base_price: 5.5, asset_key: "farming/crop_late_rice".into() },
-        CropDef { id: "corn".into(), name: "玉米".into(), category: CropCategory::Grain, grow_secs: 60.0, base_yield: 26.0, base_price: 6.0, asset_key: "farming/crop_corn".into() },
-        CropDef { id: "sorghum".into(), name: "高粱".into(), category: CropCategory::Grain, grow_secs: 70.0, base_yield: 29.0, base_price: 6.5, asset_key: "farming/crop_sorghum".into() },
-        CropDef { id: "buckwheat".into(), name: "荞麦".into(), category: CropCategory::Grain, grow_secs: 80.0, base_yield: 34.0, base_price: 7.0, asset_key: "farming/crop_buckwheat".into() },
+        // 2. 主粮 (6) - 3m..=8m
+        CropDef { id: "wheat".into(), name: "小麦".into(), category: CropCategory::Grain, grow_secs: 180.0, base_yield: 50.0, base_price: 4.0, asset_key: "farming/crop_wheat".into() },
+        CropDef { id: "early_rice".into(), name: "早稻".into(), category: CropCategory::Grain, grow_secs: 240.0, base_yield: 70.0, base_price: 5.0, asset_key: "farming/crop_early_rice".into() },
+        CropDef { id: "late_rice".into(), name: "晚稻".into(), category: CropCategory::Grain, grow_secs: 300.0, base_yield: 88.0, base_price: 5.5, asset_key: "farming/crop_late_rice".into() },
+        CropDef { id: "corn".into(), name: "玉米".into(), category: CropCategory::Grain, grow_secs: 360.0, base_yield: 105.0, base_price: 6.0, asset_key: "farming/crop_corn".into() },
+        CropDef { id: "sorghum".into(), name: "高粱".into(), category: CropCategory::Grain, grow_secs: 420.0, base_yield: 120.0, base_price: 6.5, asset_key: "farming/crop_sorghum".into() },
+        CropDef { id: "buckwheat".into(), name: "荞麦".into(), category: CropCategory::Grain, grow_secs: 480.0, base_yield: 140.0, base_price: 7.0, asset_key: "farming/crop_buckwheat".into() },
 
-        // 3. 根茎 (6)
-        CropDef { id: "potato".into(), name: "马铃薯".into(), category: CropCategory::Root, grow_secs: 50.0, base_yield: 20.0, base_price: 6.0, asset_key: "farming/crop_potato".into() },
-        CropDef { id: "sweet_potato".into(), name: "红薯".into(), category: CropCategory::Root, grow_secs: 70.0, base_yield: 30.0, base_price: 7.0, asset_key: "farming/crop_sweet_potato".into() },
-        CropDef { id: "yam".into(), name: "山药".into(), category: CropCategory::Root, grow_secs: 85.0, base_yield: 34.0, base_price: 8.5, asset_key: "farming/crop_yam".into() },
-        CropDef { id: "taro".into(), name: "芋头".into(), category: CropCategory::Root, grow_secs: 75.0, base_yield: 30.0, base_price: 8.0, asset_key: "farming/crop_taro".into() },
-        CropDef { id: "carrot".into(), name: "胡萝卜".into(), category: CropCategory::Root, grow_secs: 55.0, base_yield: 22.0, base_price: 6.5, asset_key: "farming/crop_carrot".into() },
-        CropDef { id: "beet".into(), name: "甜菜".into(), category: CropCategory::Root, grow_secs: 65.0, base_yield: 25.0, base_price: 7.5, asset_key: "farming/crop_beet".into() },
+        // 3. 根茎 (6) - 6m..=12m
+        CropDef { id: "potato".into(), name: "马铃薯".into(), category: CropCategory::Root, grow_secs: 360.0, base_yield: 85.0, base_price: 6.0, asset_key: "farming/crop_potato".into() },
+        CropDef { id: "sweet_potato".into(), name: "红薯".into(), category: CropCategory::Root, grow_secs: 600.0, base_yield: 140.0, base_price: 7.0, asset_key: "farming/crop_sweet_potato".into() },
+        CropDef { id: "yam".into(), name: "山药".into(), category: CropCategory::Root, grow_secs: 720.0, base_yield: 170.0, base_price: 8.5, asset_key: "farming/crop_yam".into() },
+        CropDef { id: "taro".into(), name: "芋头".into(), category: CropCategory::Root, grow_secs: 540.0, base_yield: 125.0, base_price: 8.0, asset_key: "farming/crop_taro".into() },
+        CropDef { id: "carrot".into(), name: "胡萝卜".into(), category: CropCategory::Root, grow_secs: 420.0, base_yield: 95.0, base_price: 6.5, asset_key: "farming/crop_carrot".into() },
+        CropDef { id: "beet".into(), name: "甜菜".into(), category: CropCategory::Root, grow_secs: 480.0, base_yield: 110.0, base_price: 7.5, asset_key: "farming/crop_beet".into() },
 
-        // 4. 豆科固氮 (5)
-        CropDef { id: "soybean".into(), name: "黄豆".into(), category: CropCategory::Legume, grow_secs: 45.0, base_yield: 14.0, base_price: 5.0, asset_key: "farming/crop_soybean".into() },
-        CropDef { id: "mungbean".into(), name: "绿豆".into(), category: CropCategory::Legume, grow_secs: 55.0, base_yield: 18.0, base_price: 6.0, asset_key: "farming/crop_mungbean".into() },
-        CropDef { id: "redbean".into(), name: "红豆".into(), category: CropCategory::Legume, grow_secs: 60.0, base_yield: 20.0, base_price: 6.5, asset_key: "farming/crop_redbean".into() },
-        CropDef { id: "peanut".into(), name: "花生".into(), category: CropCategory::Legume, grow_secs: 70.0, base_yield: 24.0, base_price: 7.5, asset_key: "farming/crop_peanut".into() },
-        CropDef { id: "broadbean".into(), name: "蚕豆".into(), category: CropCategory::Legume, grow_secs: 65.0, base_yield: 22.0, base_price: 7.0, asset_key: "farming/crop_broadbean".into() },
+        // 4. 豆科固氮 (5) - 4m..=10m
+        CropDef { id: "soybean".into(), name: "黄豆".into(), category: CropCategory::Legume, grow_secs: 240.0, base_yield: 50.0, base_price: 5.0, asset_key: "farming/crop_soybean".into() },
+        CropDef { id: "mungbean".into(), name: "绿豆".into(), category: CropCategory::Legume, grow_secs: 300.0, base_yield: 65.0, base_price: 6.0, asset_key: "farming/crop_mungbean".into() },
+        CropDef { id: "redbean".into(), name: "红豆".into(), category: CropCategory::Legume, grow_secs: 360.0, base_yield: 78.0, base_price: 6.5, asset_key: "farming/crop_redbean".into() },
+        CropDef { id: "peanut".into(), name: "花生".into(), category: CropCategory::Legume, grow_secs: 600.0, base_yield: 130.0, base_price: 7.5, asset_key: "farming/crop_peanut".into() },
+        CropDef { id: "broadbean".into(), name: "蚕豆".into(), category: CropCategory::Legume, grow_secs: 480.0, base_yield: 105.0, base_price: 7.0, asset_key: "farming/crop_broadbean".into() },
 
-        // 5. 藤蔓与瓜果 (6)
-        CropDef { id: "pumpkin".into(), name: "南瓜".into(), category: CropCategory::VineFruit, grow_secs: 90.0, base_yield: 36.0, base_price: 9.0, asset_key: "farming/crop_pumpkin".into() },
-        CropDef { id: "watermelon".into(), name: "西瓜".into(), category: CropCategory::VineFruit, grow_secs: 110.0, base_yield: 42.0, base_price: 11.0, asset_key: "farming/crop_watermelon".into() },
-        CropDef { id: "winter_melon".into(), name: "冬瓜".into(), category: CropCategory::VineFruit, grow_secs: 100.0, base_yield: 40.0, base_price: 9.5, asset_key: "farming/crop_winter_melon".into() },
-        CropDef { id: "cucumber".into(), name: "黄瓜".into(), category: CropCategory::VineFruit, grow_secs: 55.0, base_yield: 22.0, base_price: 7.0, asset_key: "farming/crop_cucumber".into() },
-        CropDef { id: "tomato".into(), name: "番茄".into(), category: CropCategory::VineFruit, grow_secs: 65.0, base_yield: 26.0, base_price: 8.0, asset_key: "farming/crop_tomato".into() },
-        CropDef { id: "strawberry".into(), name: "草莓".into(), category: CropCategory::VineFruit, grow_secs: 80.0, base_yield: 28.0, base_price: 12.0, asset_key: "farming/crop_strawberry".into() },
+        // 5. 藤蔓与瓜果 (6) - 15m..=40m
+        CropDef { id: "pumpkin".into(), name: "南瓜".into(), category: CropCategory::VineFruit, grow_secs: 1680.0, base_yield: 320.0, base_price: 9.0, asset_key: "farming/crop_pumpkin".into() },
+        CropDef { id: "watermelon".into(), name: "西瓜".into(), category: CropCategory::VineFruit, grow_secs: 2400.0, base_yield: 440.0, base_price: 11.0, asset_key: "farming/crop_watermelon".into() },
+        CropDef { id: "winter_melon".into(), name: "冬瓜".into(), category: CropCategory::VineFruit, grow_secs: 2040.0, base_yield: 380.0, base_price: 9.5, asset_key: "farming/crop_winter_melon".into() },
+        CropDef { id: "cucumber".into(), name: "黄瓜".into(), category: CropCategory::VineFruit, grow_secs: 900.0, base_yield: 180.0, base_price: 7.0, asset_key: "farming/crop_cucumber".into() },
+        CropDef { id: "tomato".into(), name: "番茄".into(), category: CropCategory::VineFruit, grow_secs: 1140.0, base_yield: 225.0, base_price: 8.0, asset_key: "farming/crop_tomato".into() },
+        CropDef { id: "strawberry".into(), name: "草莓".into(), category: CropCategory::VineFruit, grow_secs: 1380.0, base_yield: 260.0, base_price: 12.0, asset_key: "farming/crop_strawberry".into() },
 
-        // 6. 纤维与经济药草 (5)
-        CropDef { id: "cotton".into(), name: "棉花".into(), category: CropCategory::FiberHerb, grow_secs: 95.0, base_yield: 32.0, base_price: 10.0, asset_key: "farming/crop_cotton".into() },
-        CropDef { id: "flax".into(), name: "亚麻".into(), category: CropCategory::FiberHerb, grow_secs: 85.0, base_yield: 28.0, base_price: 9.5, asset_key: "farming/crop_flax".into() },
-        CropDef { id: "sunflower".into(), name: "向日葵".into(), category: CropCategory::FiberHerb, grow_secs: 105.0, base_yield: 35.0, base_price: 11.5, asset_key: "farming/crop_sunflower".into() },
-        CropDef { id: "mint".into(), name: "薄荷".into(), category: CropCategory::FiberHerb, grow_secs: 50.0, base_yield: 18.0, base_price: 8.5, asset_key: "farming/crop_mint".into() },
-        CropDef { id: "wild_chrysanthemum".into(), name: "野菊".into(), category: CropCategory::FiberHerb, grow_secs: 75.0, base_yield: 25.0, base_price: 10.5, asset_key: "farming/crop_chrysanthemum".into() },
+        // 6. 纤维与经济药草 (5) - 10m..=25m
+        CropDef { id: "cotton".into(), name: "棉花".into(), category: CropCategory::FiberHerb, grow_secs: 1200.0, base_yield: 250.0, base_price: 10.0, asset_key: "farming/crop_cotton".into() },
+        CropDef { id: "flax".into(), name: "亚麻".into(), category: CropCategory::FiberHerb, grow_secs: 960.0, base_yield: 200.0, base_price: 9.5, asset_key: "farming/crop_flax".into() },
+        CropDef { id: "sunflower".into(), name: "向日葵".into(), category: CropCategory::FiberHerb, grow_secs: 1500.0, base_yield: 310.0, base_price: 11.5, asset_key: "farming/crop_sunflower".into() },
+        CropDef { id: "mint".into(), name: "薄荷".into(), category: CropCategory::FiberHerb, grow_secs: 600.0, base_yield: 120.0, base_price: 8.5, asset_key: "farming/crop_mint".into() },
+        CropDef { id: "wild_chrysanthemum".into(), name: "野菊".into(), category: CropCategory::FiberHerb, grow_secs: 780.0, base_yield: 160.0, base_price: 10.5, asset_key: "farming/crop_chrysanthemum".into() },
 
-        // 7. 多年生果树与经济林 (8)
-        CropDef { id: "apple_tree".into(), name: "苹果树".into(), category: CropCategory::Perennial, grow_secs: 1800.0, base_yield: 420.0, base_price: 12.0, asset_key: "farming/tree_apple".into() },
-        CropDef { id: "pear_tree".into(), name: "梨树".into(), category: CropCategory::Perennial, grow_secs: 2000.0, base_yield: 470.0, base_price: 12.5, asset_key: "farming/tree_pear".into() },
-        CropDef { id: "peach_tree".into(), name: "桃树".into(), category: CropCategory::Perennial, grow_secs: 2100.0, base_yield: 500.0, base_price: 13.0, asset_key: "farming/tree_peach".into() },
-        CropDef { id: "citrus_tree".into(), name: "柑橘树".into(), category: CropCategory::Perennial, grow_secs: 2200.0, base_yield: 540.0, base_price: 13.5, asset_key: "farming/tree_citrus".into() },
-        CropDef { id: "jujube_tree".into(), name: "枣树".into(), category: CropCategory::Perennial, grow_secs: 2300.0, base_yield: 580.0, base_price: 14.0, asset_key: "farming/tree_jujube".into() },
-        CropDef { id: "mulberry_tree".into(), name: "桑树".into(), category: CropCategory::Perennial, grow_secs: 2350.0, base_yield: 610.0, base_price: 14.5, asset_key: "farming/tree_mulberry".into() },
-        CropDef { id: "tea_tree".into(), name: "茶树".into(), category: CropCategory::Perennial, grow_secs: 2400.0, base_yield: 650.0, base_price: 15.0, asset_key: "farming/tree_tea".into() },
-        CropDef { id: "walnut_tree".into(), name: "核桃树".into(), category: CropCategory::Perennial, grow_secs: 2600.0, base_yield: 720.0, base_price: 16.0, asset_key: "farming/tree_walnut".into() },
+        // 7. 多年生果树与经济林 (8) - 1h..=3h
+        CropDef { id: "apple_tree".into(), name: "苹果树".into(), category: CropCategory::Perennial, grow_secs: 3600.0, base_yield: 960.0, base_price: 12.0, asset_key: "farming/tree_apple".into() },
+        CropDef { id: "pear_tree".into(), name: "梨树".into(), category: CropCategory::Perennial, grow_secs: 4200.0, base_yield: 1100.0, base_price: 12.5, asset_key: "farming/tree_pear".into() },
+        CropDef { id: "peach_tree".into(), name: "桃树".into(), category: CropCategory::Perennial, grow_secs: 4800.0, base_yield: 1240.0, base_price: 13.0, asset_key: "farming/tree_peach".into() },
+        CropDef { id: "citrus_tree".into(), name: "柑橘树".into(), category: CropCategory::Perennial, grow_secs: 5400.0, base_yield: 1380.0, base_price: 13.5, asset_key: "farming/tree_citrus".into() },
+        CropDef { id: "jujube_tree".into(), name: "枣树".into(), category: CropCategory::Perennial, grow_secs: 6300.0, base_yield: 1550.0, base_price: 14.0, asset_key: "farming/tree_jujube".into() },
+        CropDef { id: "mulberry_tree".into(), name: "桑树".into(), category: CropCategory::Perennial, grow_secs: 7200.0, base_yield: 1720.0, base_price: 14.5, asset_key: "farming/tree_mulberry".into() },
+        CropDef { id: "tea_tree".into(), name: "茶树".into(), category: CropCategory::Perennial, grow_secs: 8400.0, base_yield: 1950.0, base_price: 15.0, asset_key: "farming/tree_tea".into() },
+        CropDef { id: "walnut_tree".into(), name: "核桃树".into(), category: CropCategory::Perennial, grow_secs: 10800.0, base_yield: 2400.0, base_price: 16.0, asset_key: "farming/tree_walnut".into() },
     ]
 }
 
@@ -439,53 +441,21 @@ pub fn default_solar_terms() -> Vec<SolarTermDef> {
 }
 
 pub fn starter_plots() -> Vec<PlotState> {
-    vec![
-        PlotState {
-            plot_id: 1,
-            crop_id: "radish".into(),
-            progress_secs: 0.0,
-            ready_count: 0,
-            fertility: 90.0,
-            moisture: 85.0,
-            ph: 6.8,
-            microbe: 80.0,
-            last_category: Some(CropCategory::FastVeg),
-            rotation_streak: 0,
-            terrain: MicroTerrain::SunnySlope,
-            land_tier: 0,
-            intercrop: IntercropKind::None,
-        },
-        PlotState {
-            plot_id: 2,
-            crop_id: "wheat".into(),
-            progress_secs: 0.0,
-            ready_count: 0,
-            fertility: 85.0,
-            moisture: 80.0,
-            ph: 6.7,
-            microbe: 75.0,
-            last_category: Some(CropCategory::Grain),
-            rotation_streak: 0,
-            terrain: MicroTerrain::LowlandWetland,
-            land_tier: 0,
-            intercrop: IntercropKind::None,
-        },
-        PlotState {
-            plot_id: 3,
-            crop_id: "soybean".into(),
-            progress_secs: 0.0,
-            ready_count: 0,
-            fertility: 80.0,
-            moisture: 85.0,
-            ph: 6.9,
-            microbe: 78.0,
-            last_category: Some(CropCategory::Legume),
-            rotation_streak: 0,
-            terrain: MicroTerrain::Chernozem,
-            land_tier: 0,
-            intercrop: IntercropKind::None,
-        },
-    ]
+    vec![PlotState {
+        plot_id: 1,
+        crop_id: "radish".into(),
+        progress_secs: 0.0,
+        ready_count: 0,
+        fertility: 90.0,
+        moisture: 85.0,
+        ph: 6.8,
+        microbe: 80.0,
+        last_category: Some(CropCategory::FastVeg),
+        rotation_streak: 0,
+        terrain: MicroTerrain::SunnySlope,
+        land_tier: 0,
+        intercrop: IntercropKind::None,
+    }]
 }
 
 pub fn current_solar_term(world_time_secs: f64, terms: &[SolarTermDef]) -> &SolarTermDef {
@@ -672,7 +642,7 @@ mod tests {
         switch_plot_crop(&mut plot, soybean);
         assert_eq!(plot.rotation_streak, 2);
 
-        advance_plot(&mut plot, soybean, &terms[0], 1.0, 1.0, 0.0, 0.0, 60.0, true);
+        advance_plot(&mut plot, soybean, &terms[0], 1.0, 1.0, 0.0, 0.0, 260.0, true);
         assert!(plot.ready_count >= 1);
         assert!(plot.fertility > 50.0);
     }
@@ -695,12 +665,12 @@ mod tests {
         let terms = default_solar_terms();
         let radish = find_crop(&crops, "radish").unwrap();
         let mut plot = starter_plots()[0].clone();
-        advance_plot(&mut plot, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 30.0, true);
+        advance_plot(&mut plot, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 60.0, true);
         assert!(plot.ready_count >= 1);
 
         // Untended plot caps at ready_count == 1 waiting for manual harvest.
         let mut untended = starter_plots()[0].clone();
-        advance_plot(&mut untended, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 120.0, false);
+        advance_plot(&mut untended, radish, &terms[0], 1.0, 1.0, 0.0, 0.0, 180.0, false);
         assert_eq!(untended.ready_count, 1);
         assert_eq!(untended.progress_secs, 0.0);
     }

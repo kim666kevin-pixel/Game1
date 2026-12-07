@@ -375,8 +375,8 @@ pub fn cold_storage_tiers() -> Vec<ColdStorageTierDef> {
     vec![
         ColdStorageTierDef { tier: 0, name: "普通木仓".into(), silver_cost: 0, price_mult: 1.0 },
         ColdStorageTierDef { tier: 1, name: "防潮青砖仓".into(), silver_cost: 2_500, price_mult: 1.25 },
-        ColdStorageTierDef { tier: 2, name: "恒温冰窖".into(), silver_cost: 15_000, price_mult: 1.60 },
-        ColdStorageTierDef { tier: 3, name: "真空珍品库".into(), silver_cost: 80_000, price_mult: 2.00 },
+        ColdStorageTierDef { tier: 2, name: "恒温冰窖".into(), silver_cost: 40_000, price_mult: 1.60 },
+        ColdStorageTierDef { tier: 3, name: "真空珍品库".into(), silver_cost: 200_000, price_mult: 2.00 },
     ]
 }
 

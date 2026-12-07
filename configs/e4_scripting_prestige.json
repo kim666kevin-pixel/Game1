@@ -1,0 +1,808 @@
+{
+  "conditions": [
+    {
+      "id": "cond_01",
+      "name": "总仓库存水位高于",
+      "category": "warehouse",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_02",
+      "name": "总仓库存水位低于",
+      "category": "warehouse",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_03",
+      "name": "本城现货饱和度低于",
+      "category": "warehouse",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_04",
+      "name": "煤炭库存高于",
+      "category": "steam",
+      "value_unit": "件"
+    },
+    {
+      "id": "cond_05",
+      "name": "煤炭库存低于",
+      "category": "steam",
+      "value_unit": "件"
+    },
+    {
+      "id": "cond_06",
+      "name": "锅炉压力高于",
+      "category": "steam",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_07",
+      "name": "锅炉压力低于",
+      "category": "steam",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_08",
+      "name": "锅炉过热风险大于",
+      "category": "steam",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_09",
+      "name": "蒸汽动力余量高于",
+      "category": "steam",
+      "value_unit": "Bar"
+    },
+    {
+      "id": "cond_10",
+      "name": "蒸汽动力余量低于",
+      "category": "steam",
+      "value_unit": "Bar"
+    },
+    {
+      "id": "cond_11",
+      "name": "盐湖城物价百分位低于",
+      "category": "trade",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_12",
+      "name": "铁砧堡物价百分位高于",
+      "category": "trade",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_13",
+      "name": "丝绸港物价百分位高于",
+      "category": "trade",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_14",
+      "name": "任意城邦套利价差大于",
+      "category": "trade",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_15",
+      "name": "在途商队全部空闲",
+      "category": "trade",
+      "value_unit": "bool"
+    },
+    {
+      "id": "cond_16",
+      "name": "商埠金币高于",
+      "category": "finance",
+      "value_unit": "金币"
+    },
+    {
+      "id": "cond_17",
+      "name": "商会银行活期利率高于",
+      "category": "finance",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_18",
+      "name": "定期存款即将到期",
+      "category": "finance",
+      "value_unit": "bool"
+    },
+    {
+      "id": "cond_19",
+      "name": "信用贷款已清零",
+      "category": "finance",
+      "value_unit": "bool"
+    },
+    {
+      "id": "cond_20",
+      "name": "市民士气高于",
+      "category": "civic",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_21",
+      "name": "市民士气低于",
+      "category": "civic",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_22",
+      "name": "全城污染高于",
+      "category": "civic",
+      "value_unit": "点"
+    },
+    {
+      "id": "cond_23",
+      "name": "卫生治安达标",
+      "category": "civic",
+      "value_unit": "bool"
+    },
+    {
+      "id": "cond_24",
+      "name": "当前季节为冬季",
+      "category": "world",
+      "value_unit": "bool"
+    },
+    {
+      "id": "cond_25",
+      "name": "专注槽高于",
+      "category": "focus",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_26",
+      "name": "超频商机高于",
+      "category": "focus",
+      "value_unit": "点"
+    },
+    {
+      "id": "cond_27",
+      "name": "远征战损高于",
+      "category": "combat",
+      "value_unit": "%"
+    },
+    {
+      "id": "cond_28",
+      "name": "远征当前关卡停滞",
+      "category": "combat",
+      "value_unit": "bool"
+    },
+    {
+      "id": "cond_29",
+      "name": "预计薪火传承点数高于",
+      "category": "prestige",
+      "value_unit": "点"
+    },
+    {
+      "id": "cond_30",
+      "name": "文化点数高于",
+      "category": "culture",
+      "value_unit": "点"
+    }
+  ],
+  "actions": [
+    {
+      "id": "act_01",
+      "name": "一键出售非滞销溢出品",
+      "category": "warehouse",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_02",
+      "name": "切换总仓自动锁留",
+      "category": "warehouse",
+      "cooldown_secs": 15
+    },
+    {
+      "id": "act_03",
+      "name": "开启锅炉自动泄压",
+      "category": "steam",
+      "cooldown_secs": 10
+    },
+    {
+      "id": "act_04",
+      "name": "将锅炉调至标准稳态100%",
+      "category": "steam",
+      "cooldown_secs": 15
+    },
+    {
+      "id": "act_05",
+      "name": "将锅炉调至高负荷超频140%",
+      "category": "steam",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_06",
+      "name": "将锅炉调至极限超频160%",
+      "category": "steam",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_07",
+      "name": "触发全城蒸汽安全超频",
+      "category": "focus",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_08",
+      "name": "切换蒸汽工厂至高利润配方",
+      "category": "steam",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_09",
+      "name": "派遣商队执行三角套利",
+      "category": "trade",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_10",
+      "name": "触发八城商队瞬移套利",
+      "category": "focus",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_11",
+      "name": "领取已到期银行定期复利",
+      "category": "finance",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_12",
+      "name": "闲置资金自动转入12h定期",
+      "category": "finance",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_13",
+      "name": "闲置资金自动转入24h定期",
+      "category": "finance",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_14",
+      "name": "触发金融复利时间折跃",
+      "category": "focus",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_15",
+      "name": "认购高息城邦基建债券",
+      "category": "finance",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_16",
+      "name": "切换报社舆论为科技专刊",
+      "category": "culture",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_17",
+      "name": "切换报社舆论为财经快讯",
+      "category": "culture",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_18",
+      "name": "切换报社舆论为民生副刊",
+      "category": "culture",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_19",
+      "name": "切换报社舆论为招募启事",
+      "category": "culture",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_20",
+      "name": "切换市民排班至蒸汽重工",
+      "category": "workforce",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_21",
+      "name": "切换市民排班至城邦商贸",
+      "category": "workforce",
+      "cooldown_secs": 30
+    },
+    {
+      "id": "act_22",
+      "name": "切换议会法案至白天重商组",
+      "category": "council",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_23",
+      "name": "触发远征火力齐射冲关",
+      "category": "focus",
+      "cooldown_secs": 60
+    },
+    {
+      "id": "act_24",
+      "name": "发送薪火传承转生就绪提醒",
+      "category": "prestige",
+      "cooldown_secs": 120
+    }
+  ],
+  "blueprint_nodes": [
+    {
+      "id": "bp_rush_01",
+      "school": "rush",
+      "tier": 1,
+      "name": "极速拓荒流·第1阶蓝图",
+      "cost_legacy_points": 10,
+      "effect_key": "early_speed_mult",
+      "effect_value": 0.15
+    },
+    {
+      "id": "bp_rush_02",
+      "school": "rush",
+      "tier": 2,
+      "name": "极速拓荒流·第2阶蓝图",
+      "cost_legacy_points": 40,
+      "effect_key": "early_speed_mult",
+      "effect_value": 0.3
+    },
+    {
+      "id": "bp_rush_03",
+      "school": "rush",
+      "tier": 3,
+      "name": "极速拓荒流·第3阶蓝图",
+      "cost_legacy_points": 90,
+      "effect_key": "early_speed_mult",
+      "effect_value": 0.45
+    },
+    {
+      "id": "bp_rush_04",
+      "school": "rush",
+      "tier": 4,
+      "name": "极速拓荒流·第4阶蓝图",
+      "cost_legacy_points": 160,
+      "effect_key": "early_speed_mult",
+      "effect_value": 0.6
+    },
+    {
+      "id": "bp_rush_05",
+      "school": "rush",
+      "tier": 5,
+      "name": "极速拓荒流·第5阶蓝图",
+      "cost_legacy_points": 250,
+      "effect_key": "early_speed_mult",
+      "effect_value": 0.75
+    },
+    {
+      "id": "bp_rush_06",
+      "school": "rush",
+      "tier": 6,
+      "name": "极速拓荒流·第6阶蓝图",
+      "cost_legacy_points": 360,
+      "effect_key": "early_speed_mult",
+      "effect_value": 0.9
+    },
+    {
+      "id": "bp_rush_07",
+      "school": "rush",
+      "tier": 7,
+      "name": "极速拓荒流·第7阶蓝图",
+      "cost_legacy_points": 490,
+      "effect_key": "early_speed_mult",
+      "effect_value": 1.05
+    },
+    {
+      "id": "bp_rush_08",
+      "school": "rush",
+      "tier": 8,
+      "name": "极速拓荒流·第8阶蓝图",
+      "cost_legacy_points": 640,
+      "effect_key": "early_speed_mult",
+      "effect_value": 1.2
+    },
+    {
+      "id": "bp_rush_09",
+      "school": "rush",
+      "tier": 9,
+      "name": "极速拓荒流·第9阶蓝图",
+      "cost_legacy_points": 810,
+      "effect_key": "early_speed_mult",
+      "effect_value": 1.35
+    },
+    {
+      "id": "bp_rush_10",
+      "school": "rush",
+      "tier": 10,
+      "name": "极速拓荒流·第10阶蓝图",
+      "cost_legacy_points": 1000,
+      "effect_key": "early_speed_mult",
+      "effect_value": 1.5
+    },
+    {
+      "id": "bp_rush_11",
+      "school": "rush",
+      "tier": 11,
+      "name": "极速拓荒流·第11阶蓝图",
+      "cost_legacy_points": 1210,
+      "effect_key": "early_speed_mult",
+      "effect_value": 1.65
+    },
+    {
+      "id": "bp_rush_12",
+      "school": "rush",
+      "tier": 12,
+      "name": "极速拓荒流·第12阶蓝图",
+      "cost_legacy_points": 1440,
+      "effect_key": "early_speed_mult",
+      "effect_value": 1.8
+    },
+    {
+      "id": "bp_industry_01",
+      "school": "industry",
+      "tier": 1,
+      "name": "工业倍增流·第1阶蓝图",
+      "cost_legacy_points": 10,
+      "effect_key": "steam_output_mult",
+      "effect_value": 0.15
+    },
+    {
+      "id": "bp_industry_02",
+      "school": "industry",
+      "tier": 2,
+      "name": "工业倍增流·第2阶蓝图",
+      "cost_legacy_points": 40,
+      "effect_key": "steam_output_mult",
+      "effect_value": 0.3
+    },
+    {
+      "id": "bp_industry_03",
+      "school": "industry",
+      "tier": 3,
+      "name": "工业倍增流·第3阶蓝图",
+      "cost_legacy_points": 90,
+      "effect_key": "steam_output_mult",
+      "effect_value": 0.45
+    },
+    {
+      "id": "bp_industry_04",
+      "school": "industry",
+      "tier": 4,
+      "name": "工业倍增流·第4阶蓝图",
+      "cost_legacy_points": 160,
+      "effect_key": "steam_output_mult",
+      "effect_value": 0.6
+    },
+    {
+      "id": "bp_industry_05",
+      "school": "industry",
+      "tier": 5,
+      "name": "工业倍增流·第5阶蓝图",
+      "cost_legacy_points": 250,
+      "effect_key": "steam_output_mult",
+      "effect_value": 0.75
+    },
+    {
+      "id": "bp_industry_06",
+      "school": "industry",
+      "tier": 6,
+      "name": "工业倍增流·第6阶蓝图",
+      "cost_legacy_points": 360,
+      "effect_key": "steam_output_mult",
+      "effect_value": 0.9
+    },
+    {
+      "id": "bp_industry_07",
+      "school": "industry",
+      "tier": 7,
+      "name": "工业倍增流·第7阶蓝图",
+      "cost_legacy_points": 490,
+      "effect_key": "steam_output_mult",
+      "effect_value": 1.05
+    },
+    {
+      "id": "bp_industry_08",
+      "school": "industry",
+      "tier": 8,
+      "name": "工业倍增流·第8阶蓝图",
+      "cost_legacy_points": 640,
+      "effect_key": "steam_output_mult",
+      "effect_value": 1.2
+    },
+    {
+      "id": "bp_industry_09",
+      "school": "industry",
+      "tier": 9,
+      "name": "工业倍增流·第9阶蓝图",
+      "cost_legacy_points": 810,
+      "effect_key": "steam_output_mult",
+      "effect_value": 1.35
+    },
+    {
+      "id": "bp_industry_10",
+      "school": "industry",
+      "tier": 10,
+      "name": "工业倍增流·第10阶蓝图",
+      "cost_legacy_points": 1000,
+      "effect_key": "steam_output_mult",
+      "effect_value": 1.5
+    },
+    {
+      "id": "bp_industry_11",
+      "school": "industry",
+      "tier": 11,
+      "name": "工业倍增流·第11阶蓝图",
+      "cost_legacy_points": 1210,
+      "effect_key": "steam_output_mult",
+      "effect_value": 1.65
+    },
+    {
+      "id": "bp_industry_12",
+      "school": "industry",
+      "tier": 12,
+      "name": "工业倍增流·第12阶蓝图",
+      "cost_legacy_points": 1440,
+      "effect_key": "steam_output_mult",
+      "effect_value": 1.8
+    },
+    {
+      "id": "bp_finance_01",
+      "school": "finance",
+      "tier": 1,
+      "name": "商业金融流·第1阶蓝图",
+      "cost_legacy_points": 10,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 0.15
+    },
+    {
+      "id": "bp_finance_02",
+      "school": "finance",
+      "tier": 2,
+      "name": "商业金融流·第2阶蓝图",
+      "cost_legacy_points": 40,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 0.3
+    },
+    {
+      "id": "bp_finance_03",
+      "school": "finance",
+      "tier": 3,
+      "name": "商业金融流·第3阶蓝图",
+      "cost_legacy_points": 90,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 0.45
+    },
+    {
+      "id": "bp_finance_04",
+      "school": "finance",
+      "tier": 4,
+      "name": "商业金融流·第4阶蓝图",
+      "cost_legacy_points": 160,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 0.6
+    },
+    {
+      "id": "bp_finance_05",
+      "school": "finance",
+      "tier": 5,
+      "name": "商业金融流·第5阶蓝图",
+      "cost_legacy_points": 250,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 0.75
+    },
+    {
+      "id": "bp_finance_06",
+      "school": "finance",
+      "tier": 6,
+      "name": "商业金融流·第6阶蓝图",
+      "cost_legacy_points": 360,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 0.9
+    },
+    {
+      "id": "bp_finance_07",
+      "school": "finance",
+      "tier": 7,
+      "name": "商业金融流·第7阶蓝图",
+      "cost_legacy_points": 490,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 1.05
+    },
+    {
+      "id": "bp_finance_08",
+      "school": "finance",
+      "tier": 8,
+      "name": "商业金融流·第8阶蓝图",
+      "cost_legacy_points": 640,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 1.2
+    },
+    {
+      "id": "bp_finance_09",
+      "school": "finance",
+      "tier": 9,
+      "name": "商业金融流·第9阶蓝图",
+      "cost_legacy_points": 810,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 1.35
+    },
+    {
+      "id": "bp_finance_10",
+      "school": "finance",
+      "tier": 10,
+      "name": "商业金融流·第10阶蓝图",
+      "cost_legacy_points": 1000,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 1.5
+    },
+    {
+      "id": "bp_finance_11",
+      "school": "finance",
+      "tier": 11,
+      "name": "商业金融流·第11阶蓝图",
+      "cost_legacy_points": 1210,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 1.65
+    },
+    {
+      "id": "bp_finance_12",
+      "school": "finance",
+      "tier": 12,
+      "name": "商业金融流·第12阶蓝图",
+      "cost_legacy_points": 1440,
+      "effect_key": "bank_trade_mult",
+      "effect_value": 1.8
+    },
+    {
+      "id": "bp_valor_01",
+      "school": "valor",
+      "tier": 1,
+      "name": "名士战魂流·第1阶蓝图",
+      "cost_legacy_points": 10,
+      "effect_key": "notable_army_mult",
+      "effect_value": 0.15
+    },
+    {
+      "id": "bp_valor_02",
+      "school": "valor",
+      "tier": 2,
+      "name": "名士战魂流·第2阶蓝图",
+      "cost_legacy_points": 40,
+      "effect_key": "notable_army_mult",
+      "effect_value": 0.3
+    },
+    {
+      "id": "bp_valor_03",
+      "school": "valor",
+      "tier": 3,
+      "name": "名士战魂流·第3阶蓝图",
+      "cost_legacy_points": 90,
+      "effect_key": "notable_army_mult",
+      "effect_value": 0.45
+    },
+    {
+      "id": "bp_valor_04",
+      "school": "valor",
+      "tier": 4,
+      "name": "名士战魂流·第4阶蓝图",
+      "cost_legacy_points": 160,
+      "effect_key": "notable_army_mult",
+      "effect_value": 0.6
+    },
+    {
+      "id": "bp_valor_05",
+      "school": "valor",
+      "tier": 5,
+      "name": "名士战魂流·第5阶蓝图",
+      "cost_legacy_points": 250,
+      "effect_key": "notable_army_mult",
+      "effect_value": 0.75
+    },
+    {
+      "id": "bp_valor_06",
+      "school": "valor",
+      "tier": 6,
+      "name": "名士战魂流·第6阶蓝图",
+      "cost_legacy_points": 360,
+      "effect_key": "notable_army_mult",
+      "effect_value": 0.9
+    },
+    {
+      "id": "bp_valor_07",
+      "school": "valor",
+      "tier": 7,
+      "name": "名士战魂流·第7阶蓝图",
+      "cost_legacy_points": 490,
+      "effect_key": "notable_army_mult",
+      "effect_value": 1.05
+    },
+    {
+      "id": "bp_valor_08",
+      "school": "valor",
+      "tier": 8,
+      "name": "名士战魂流·第8阶蓝图",
+      "cost_legacy_points": 640,
+      "effect_key": "notable_army_mult",
+      "effect_value": 1.2
+    },
+    {
+      "id": "bp_valor_09",
+      "school": "valor",
+      "tier": 9,
+      "name": "名士战魂流·第9阶蓝图",
+      "cost_legacy_points": 810,
+      "effect_key": "notable_army_mult",
+      "effect_value": 1.35
+    },
+    {
+      "id": "bp_valor_10",
+      "school": "valor",
+      "tier": 10,
+      "name": "名士战魂流·第10阶蓝图",
+      "cost_legacy_points": 1000,
+      "effect_key": "notable_army_mult",
+      "effect_value": 1.5
+    },
+    {
+      "id": "bp_valor_11",
+      "school": "valor",
+      "tier": 11,
+      "name": "名士战魂流·第11阶蓝图",
+      "cost_legacy_points": 1210,
+      "effect_key": "notable_army_mult",
+      "effect_value": 1.65
+    },
+    {
+      "id": "bp_valor_12",
+      "school": "valor",
+      "tier": 12,
+      "name": "名士战魂流·第12阶蓝图",
+      "cost_legacy_points": 1440,
+      "effect_key": "notable_army_mult",
+      "effect_value": 1.8
+    }
+  ],
+  "relocation_terrains": [
+    {
+      "id": "canal_city",
+      "name": "运河水城",
+      "bonus_summary": "内河与城邦水运贸易利润×2，搬运损耗归零",
+      "effect_key": "water_trade_mult",
+      "effect_value": 2
+    },
+    {
+      "id": "mining_mountain",
+      "name": "矿脉山城",
+      "bonus_summary": "煤炭与冶金基础产率×2，深井采煤耗时减半",
+      "effect_key": "coal_metallurgy_mult",
+      "effect_value": 2
+    },
+    {
+      "id": "harbor_port",
+      "name": "海港商埠",
+      "bonus_summary": "8大城邦商队往返航程耗时减半，奇货刷新翻倍",
+      "effect_key": "caravan_speed_mult",
+      "effect_value": 2
+    },
+    {
+      "id": "ancient_pass",
+      "name": "古道关隘",
+      "bonus_summary": "武装护航零战损，60关远征掉落与经验×2",
+      "effect_key": "expedition_loot_mult",
+      "effect_value": 2
+    },
+    {
+      "id": "snow_fortress",
+      "name": "雪原堡垒",
+      "bonus_summary": "科研点数与精密工业产率+60%，锅炉天然冷却免过热",
+      "effect_key": "science_precision_bonus",
+      "effect_value": 0.6
+    },
+    {
+      "id": "oasis_pearl",
+      "name": "绿洲明珠",
+      "bonus_summary": "时代1-2农牧温室复利×2，全城初始士气+30%",
+      "effect_key": "cross_era_agri_mult",
+      "effect_value": 2
+    }
+  ]
+}

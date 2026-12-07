@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { DrawerQuickDto, Era2OverviewPanelDto, Era3OverviewPanelDto } from "../../tauriBridge";
+import type {
+  DrawerQuickDto,
+  Era2OverviewPanelDto,
+  Era3OverviewPanelDto,
+  Era4OverviewPanelDto,
+} from "../../tauriBridge";
 import {
   CoinIcon,
   HomeIcon,
@@ -11,7 +16,7 @@ import {
   UsersIcon,
 } from "./Icons";
 
-export type EraMode = "era1" | "era2" | "era3";
+export type EraMode = "era1" | "era2" | "era3" | "era4";
 
 interface UnifiedTopBarProps {
   eraMode: EraMode;
@@ -19,8 +24,10 @@ interface UnifiedTopBarProps {
   drawer: DrawerQuickDto;
   era2Overview: Era2OverviewPanelDto | null;
   era3Overview: Era3OverviewPanelDto | null;
+  era4Overview: Era4OverviewPanelDto | null;
   festivalCompleted: boolean;
   expoCompleted: boolean;
+  townCharterCompleted: boolean;
   themeDim: boolean;
   onToggleTheme: () => void;
   onCommand: (cmd: Record<string, unknown>, floatText?: string, evt?: React.MouseEvent) => Promise<void>;
@@ -66,6 +73,15 @@ const ERA3_NODE_TAB_MAP: Record<string, string> = {
   militia: "militia",
 };
 
+const ERA4_NODE_TAB_MAP: Record<string, string> = {
+  steam_worker: "steam_factories",
+  caravan_crew: "trade_warehouse",
+  printer: "print_luxury",
+  precision_artisan: "print_luxury",
+  soldier: "army_council",
+  municipal_worker: "army_council",
+};
+
 function focusColor(pct: number): string {
   if (pct >= 70) return "var(--amber-600)";
   if (pct >= 30) return "var(--sage-600)";
@@ -78,8 +94,10 @@ export function UnifiedTopBar({
   drawer,
   era2Overview,
   era3Overview,
+  era4Overview,
   festivalCompleted,
   expoCompleted,
+  townCharterCompleted,
   themeDim,
   onToggleTheme,
   onCommand,
@@ -116,41 +134,55 @@ export function UnifiedTopBar({
   const { hud } = drawer;
   const isE2 = eraMode === "era2";
   const isE3 = eraMode === "era3";
+  const isE4 = eraMode === "era4";
   const era2Unlocked = Boolean(hud.era2_unlocked || era2Overview?.unlocked);
   const era3Unlocked = Boolean(hud.era3_unlocked || era3Overview?.unlocked);
+  const era4Unlocked = Boolean(hud.era4_unlocked || era4Overview?.unlocked);
   const focusPct = hud.focus_pct;
 
-  const wf = isE3 && era3Overview
-    ? era3Overview.workforce
-    : isE2 && era2Overview
-      ? era2Overview.workforce
-      : drawer.workforce;
-  const wfAlloc = isE3
-    ? hud.era3_workforce_allocated ?? wf.allocated_total
-    : isE2
-      ? hud.era2_workforce_allocated ?? wf.allocated_total
-      : hud.workforce_allocated;
-  const wfCap = isE3
-    ? hud.era3_workforce_capacity ?? wf.total_capacity
-    : isE2
-      ? hud.era2_workforce_capacity ?? wf.total_capacity
-      : hud.workforce_capacity;
-  const wfIdle = isE3
-    ? hud.era3_workforce_idle ?? wf.idle_count
-    : isE2
-      ? hud.era2_workforce_idle ?? wf.idle_count
-      : hud.workforce_idle;
+  const wf = isE4 && era4Overview
+    ? era4Overview.workforce
+    : isE3 && era3Overview
+      ? era3Overview.workforce
+      : isE2 && era2Overview
+        ? era2Overview.workforce
+        : drawer.workforce;
+  const wfAlloc = isE4
+    ? hud.era4_workforce_allocated ?? wf.allocated_total
+    : isE3
+      ? hud.era3_workforce_allocated ?? wf.allocated_total
+      : isE2
+        ? hud.era2_workforce_allocated ?? wf.allocated_total
+        : hud.workforce_allocated;
+  const wfCap = isE4
+    ? hud.era4_workforce_capacity ?? wf.total_capacity
+    : isE3
+      ? hud.era3_workforce_capacity ?? wf.total_capacity
+      : isE2
+        ? hud.era2_workforce_capacity ?? wf.total_capacity
+        : hud.workforce_capacity;
+  const wfIdle = isE4
+    ? hud.era4_workforce_idle ?? wf.idle_count
+    : isE3
+      ? hud.era3_workforce_idle ?? wf.idle_count
+      : isE2
+        ? hud.era2_workforce_idle ?? wf.idle_count
+        : hud.workforce_idle;
 
-  const energyCur = isE3
-    ? hud.collective_flow_energy ?? 0
-    : isE2
-      ? hud.craftsmanship_energy ?? 0
-      : hud.workflow_energy;
-  const energyMax = isE3
-    ? hud.collective_flow_energy_max ?? 200
-    : isE2
-      ? hud.craftsmanship_energy_max ?? 150
-      : hud.workflow_energy_max;
+  const energyCur = isE4
+    ? hud.overclock_energy ?? 0
+    : isE3
+      ? hud.collective_flow_energy ?? 0
+      : isE2
+        ? hud.craftsmanship_energy ?? 0
+        : hud.workflow_energy;
+  const energyMax = isE4
+    ? hud.overclock_energy_max ?? 250
+    : isE3
+      ? hud.collective_flow_energy_max ?? 200
+      : isE2
+        ? hud.craftsmanship_energy_max ?? 150
+        : hud.workflow_energy_max;
   const sandglassMins = Math.floor(drawer.offline_flux_secs / 60);
 
   return (
@@ -159,7 +191,7 @@ export function UnifiedTopBar({
         <div className="hmi-era-switcher">
           <button
             type="button"
-            className={`hmi-era-btn pressable ${!isE2 && !isE3 ? "active" : ""}`}
+            className={`hmi-era-btn pressable ${!isE2 && !isE3 && !isE4 ? "active" : ""}`}
             onClick={() => onChangeEra("era1")}
           >
             <SproutIcon size={13} />
@@ -205,14 +237,36 @@ export function UnifiedTopBar({
               开启时代 3 ↗
             </button>
           ) : null}
+          {era4Unlocked ? (
+            <button
+              type="button"
+              className={`hmi-era-btn pressable ${isE4 ? "active" : ""}`}
+              onClick={() => onChangeEra("era4")}
+            >
+              <HomeIcon size={13} />
+              时代 4 城镇
+            </button>
+          ) : townCharterCompleted ? (
+            <button
+              type="button"
+              className="hmi-era-btn pressable"
+              style={{ color: "var(--amber-600)", fontWeight: 600 }}
+              onClick={(e) => void onCommand({ cmd: "enter_era4" }, "迈入时代 4！", e)}
+            >
+              <HomeIcon size={13} />
+              开启时代 4 ↗
+            </button>
+          ) : null}
         </div>
 
         <span className="hmi-env-pill tabular">
-          {isE3
-            ? `士气 ${hud.era3_morale_pct ?? 100}% · 水力 ${hud.era3_hydro_kw ?? 0} kW · 科研 ${hud.era3_science_display ?? "0"}`
-            : isE2
-              ? `${hud.era2_nobility_title || "1 级 · 见习庄园主"} · 口碑 ${hud.era2_reputation ?? 0}`
-              : `${hud.season_label} · ${hud.weather_label}`}
+          {isE4
+            ? `士气 ${hud.era4_morale_pct ?? 120}% · 文化 ${hud.era4_culture_display ?? "0"} · 远征 ${hud.era4_expedition_stage ?? 0}/60`
+            : isE3
+              ? `士气 ${hud.era3_morale_pct ?? 100}% · 水力 ${hud.era3_hydro_kw ?? 0} kW · 科研 ${hud.era3_science_display ?? "0"}`
+              : isE2
+                ? `${hud.era2_nobility_title || "1 级 · 见习庄园主"} · 口碑 ${hud.era2_reputation ?? 0}`
+                : `${hud.season_label} · ${hud.weather_label}`}
         </span>
       </div>
 
@@ -221,13 +275,13 @@ export function UnifiedTopBar({
         <div className="hmi-kpi-pill tabular">
           <span className="hmi-kpi-label">
             <CoinIcon size={13} />
-            {isE3 ? "通宝" : isE2 ? "银币" : "铜钱"}
+            {isE4 ? "金币" : isE3 ? "通宝" : isE2 ? "银币" : "铜钱"}
           </span>
           <span className="hmi-kpi-val">
-            {isE3 ? hud.town_coins_display ?? "0" : isE2 ? hud.silver_display ?? "0" : hud.coin_display}
+            {isE4 ? hud.guild_gold_display ?? "0" : isE3 ? hud.town_coins_display ?? "0" : isE2 ? hud.silver_display ?? "0" : hud.coin_display}
           </span>
           <span className="hmi-kpi-rate">
-            +{isE3 ? hud.era3_rate_display ?? "0/s" : isE2 ? hud.era2_rate_display ?? "0/s" : hud.rate_display}
+            +{isE4 ? hud.era4_rate_display ?? "0/s" : isE3 ? hud.era3_rate_display ?? "0/s" : isE2 ? hud.era2_rate_display ?? "0/s" : hud.rate_display}
           </span>
         </div>
 
@@ -244,7 +298,7 @@ export function UnifiedTopBar({
           >
             <SparkIcon size={13} style={{ color: "var(--amber-600)" }} />
             <span>
-              {isE3 ? "干劲" : isE2 ? "匠心" : "精力"} <strong>{energyCur}/{energyMax}</strong>
+              {isE4 ? "超频" : isE3 ? "干劲" : isE2 ? "匠心" : "精力"} <strong>{energyCur}/{energyMax}</strong>
             </span>
             <span className="hmi-mini-bar" title={`专注槽 ${focusPct}%（${hud.focus_tier_label}）`}>
               <span style={{ width: `${focusPct}%`, background: focusColor(focusPct) }} />
@@ -286,7 +340,62 @@ export function UnifiedTopBar({
                   : "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 2 点。"}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {isE3 ? (
+                {isE4 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 35}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era4_focus_steam_overclock" }, "蒸汽安全超频 ×2", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>全城蒸汽安全超频（15m ×2 免过压）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-35</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 30}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era4_focus_caravan_warp" }, "八城商队瞬移套利", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>八城商队瞬移套利（即刻结算）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-30</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 35}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era4_focus_bank_time_warp" }, "银行复利 +4h", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>金融复利时间折跃（金库/债券 +4h）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-35</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-plain pressable"
+                      style={{ display: "flex", justifyContent: "space-between" }}
+                      disabled={energyCur < 25}
+                      onClick={(e) => {
+                        void onCommand({ cmd: "era4_focus_expedition_volley" }, "远征火力齐射 +50%", e);
+                        setEnergyOpen(false);
+                      }}
+                    >
+                      <span>远征火力齐射（20m 攻防 +50%）</span>
+                      <strong className="tabular" style={{ color: "var(--amber-600)" }}>-25</strong>
+                    </button>
+                  </>
+                ) : isE3 ? (
                   <>
                     <button
                       type="button"
@@ -470,7 +579,7 @@ export function UnifiedTopBar({
           >
             <UsersIcon size={13} />
             <span>
-              {isE3 ? "村民" : isE2 ? "雇工" : "人口"} {wfAlloc}/{wfCap}
+              {isE4 ? "市民" : isE3 ? "村民" : isE2 ? "雇工" : "人口"} {wfAlloc}/{wfCap}
             </span>
             {wfIdle > 0 && <span className="hmi-idle-chip">闲 {wfIdle}</span>}
             <span style={{ fontSize: 10, opacity: 0.65 }}>▾</span>
@@ -479,11 +588,30 @@ export function UnifiedTopBar({
           {wfOpen && (
             <div className="hmi-popover">
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                <strong>{isE3 ? "村落 18 职业分布概览" : isE2 ? "庄园雇工分布概览" : "农田人口分布概览"}</strong>
+                <strong>{isE4 ? "商业城镇 6 工种分布" : isE3 ? "村落 18 职业分布概览" : isE2 ? "庄园雇工分布概览" : "农田人口分布概览"}</strong>
                 <span className="tabular" style={{ color: "var(--sage-600)", fontWeight: 600 }}>
                   {wfAlloc}/{wfCap}（闲 {wfIdle}）
                 </span>
               </div>
+              {isE4 && (
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}>
+                  {[
+                    ["balanced", "均衡流"],
+                    ["industrial", "重工流"],
+                    ["commerce", "商贸流"],
+                    ["expedition", "远征流"],
+                  ].map(([pid, pname]) => (
+                    <button
+                      key={pid}
+                      type="button"
+                      className={`btn-tiny pressable ${era4Overview?.active_preset === pid ? "active" : ""}`}
+                      onClick={(e) => void onCommand({ cmd: "apply_era4_workforce_preset", preset_id: pid }, `切换${pname}`, e)}
+                    >
+                      {pname}
+                    </button>
+                  ))}
+                </div>
+              )}
               {isE3 && (
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}>
                   {[
@@ -519,7 +647,7 @@ export function UnifiedTopBar({
                 }}
               >
                 {wf.allocations.map((a) => {
-                  const targetTab = (isE3 ? ERA3_NODE_TAB_MAP : isE2 ? ERA2_NODE_TAB_MAP : ERA1_NODE_TAB_MAP)[a.node_id];
+                  const targetTab = (isE4 ? ERA4_NODE_TAB_MAP : isE3 ? ERA3_NODE_TAB_MAP : isE2 ? ERA2_NODE_TAB_MAP : ERA1_NODE_TAB_MAP)[a.node_id];
                   return (
                     <button
                       key={a.node_id}
@@ -565,7 +693,7 @@ export function UnifiedTopBar({
                   disabled={wfAlloc === 0}
                   onClick={(e) => {
                     void onCommand(
-                      { cmd: isE3 ? "reclaim_era3_idle_workforce" : isE2 ? "reclaim_era2_idle_workforce" : "reclaim_idle_workforce" },
+                      { cmd: isE4 ? "reclaim_era4_idle_workforce" : isE3 ? "reclaim_era3_idle_workforce" : isE2 ? "reclaim_era2_idle_workforce" : "reclaim_idle_workforce" },
                       "已召回全部人力",
                       e
                     );

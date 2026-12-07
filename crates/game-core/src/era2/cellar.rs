@@ -84,6 +84,8 @@ pub struct CellarState {
     pub master_brewer_enabled: bool,
     pub master_brewer_target_tier: u8,
     pub total_uncorked: u64,
+    #[serde(default)]
+    pub tier2_plus_uncorked: u64,
     pub legendary_uncorked: u64,
 }
 
@@ -102,6 +104,7 @@ impl Default for CellarState {
             master_brewer_enabled: false,
             master_brewer_target_tier: 3,
             total_uncorked: 0,
+            tier2_plus_uncorked: 0,
             legendary_uncorked: 0,
         }
     }
@@ -158,6 +161,8 @@ pub struct CellarPanelDto {
     pub master_brewer_cost: u64,
     pub powered_slots_cap: usize,
     pub total_uncorked: u64,
+    #[serde(default)]
+    pub tier2_plus_uncorked: u64,
     pub legendary_uncorked: u64,
 }
 
@@ -397,6 +402,9 @@ pub fn uncork_cellar_slot(
     let silver = (recipe.base_silver_value as f64) * tier_mult * barrel.value_mult * cat_mult * affix_mult;
     let rep_gain = ((tier as u64) * 5).max(2);
     cellar.total_uncorked += 1;
+    if tier >= 2 {
+        cellar.tier2_plus_uncorked += 1;
+    }
     let is_legendary = tier >= 7;
     if is_legendary {
         cellar.legendary_uncorked += 1;

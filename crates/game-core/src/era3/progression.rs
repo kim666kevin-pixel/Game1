@@ -89,13 +89,23 @@ pub struct Era3ProgressionPanelDto {
 
 impl Era3ProgressionState {
     pub fn validate_unlock_tech(&self, tech_id: &str) -> Result<(String, f64, f64), String> {
-        let def = automation_tech_compendium_catalog()
+        let cat = automation_tech_compendium_catalog();
+        let idx = cat
             .techs
             .iter()
-            .find(|t| t.id == tech_id)
+            .position(|t| t.id == tech_id)
             .ok_or_else(|| format!("未知村落科技：{tech_id}"))?;
+        let def = &cat.techs[idx];
         if self.unlocked_techs.iter().any(|t| t == tech_id) {
             return Err(format!("科技「{}」已研发", def.name));
+        }
+        if let Some(prev) = cat.techs[..idx]
+            .iter()
+            .rfind(|t| t.branch == def.branch)
+        {
+            if !self.unlocked_techs.iter().any(|t| t == &prev.id) {
+                return Err(format!("需先研发前置科技「{}」", prev.name));
+            }
         }
         Ok((def.name.clone(), def.science_cost, def.town_coins_cost))
     }
@@ -359,16 +369,26 @@ impl Era3ProgressionState {
         metallurgy_batches: u64,
     ) -> Era3ProgressionPanelDto {
         let cat = automation_tech_compendium_catalog();
+        let mut seen_unclaimed_branches: Vec<&str> = Vec::new();
         let techs = cat
             .techs
             .iter()
-            .map(|t| Era3TechViewDto {
-                id: t.id.clone(),
-                branch: t.branch.clone(),
-                name: t.name.clone(),
-                science_cost: t.science_cost,
-                town_coins_cost: t.town_coins_cost,
-                unlocked: self.unlocked_techs.iter().any(|u| u == &t.id),
+            .filter_map(|t| {
+                let unlocked = self.unlocked_techs.iter().any(|u| u == &t.id);
+                if !unlocked {
+                    if seen_unclaimed_branches.iter().any(|b| *b == t.branch) {
+                        return None;
+                    }
+                    seen_unclaimed_branches.push(t.branch.as_str());
+                }
+                Some(Era3TechViewDto {
+                    id: t.id.clone(),
+                    branch: t.branch.clone(),
+                    name: t.name.clone(),
+                    science_cost: t.science_cost,
+                    town_coins_cost: t.town_coins_cost,
+                    unlocked,
+                })
             })
             .collect();
         let clues = cat

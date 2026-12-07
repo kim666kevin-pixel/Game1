@@ -1,0 +1,1216 @@
+{
+  "guilds": [
+    {
+      "id": "agri_trade",
+      "name": "农商行会",
+      "domain": "农产与跨城粮贸"
+    },
+    {
+      "id": "metallurgy_steam",
+      "name": "冶金蒸汽公会",
+      "domain": "煤炭高压与精钢重工"
+    },
+    {
+      "id": "brewing_cuisine",
+      "name": "酿造美食协会",
+      "domain": "传世佳酿与顶奢宴席"
+    },
+    {
+      "id": "textile_luxury",
+      "name": "纺织奢品公会",
+      "domain": "高定丝绸与奢华礼盒"
+    },
+    {
+      "id": "architecture_survey",
+      "name": "建筑测绘公会",
+      "domain": "城区规划与市政工程"
+    },
+    {
+      "id": "finance_chamber",
+      "name": "金融商帮公会",
+      "domain": "商会银行与八城债券"
+    }
+  ],
+  "master_recipes": [
+    {
+      "id": "mrec_agri_trade_01",
+      "guild_id": "agri_trade",
+      "name": "农商行会·大师秘方1号",
+      "required_guild_level": 1,
+      "base_value": 50000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_agri_trade_02",
+      "guild_id": "agri_trade",
+      "name": "农商行会·大师秘方2号",
+      "required_guild_level": 3,
+      "base_value": 200000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_agri_trade_03",
+      "guild_id": "agri_trade",
+      "name": "农商行会·大师秘方3号",
+      "required_guild_level": 5,
+      "base_value": 450000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_agri_trade_04",
+      "guild_id": "agri_trade",
+      "name": "农商行会·大师秘方4号",
+      "required_guild_level": 7,
+      "base_value": 800000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_agri_trade_05",
+      "guild_id": "agri_trade",
+      "name": "农商行会·大师秘方5号",
+      "required_guild_level": 9,
+      "base_value": 1250000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_agri_trade_06",
+      "guild_id": "agri_trade",
+      "name": "农商行会·大师秘方6号",
+      "required_guild_level": 10,
+      "base_value": 1800000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_metallurgy_steam_01",
+      "guild_id": "metallurgy_steam",
+      "name": "冶金蒸汽公会·大师秘方1号",
+      "required_guild_level": 1,
+      "base_value": 50000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_metallurgy_steam_02",
+      "guild_id": "metallurgy_steam",
+      "name": "冶金蒸汽公会·大师秘方2号",
+      "required_guild_level": 3,
+      "base_value": 200000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_metallurgy_steam_03",
+      "guild_id": "metallurgy_steam",
+      "name": "冶金蒸汽公会·大师秘方3号",
+      "required_guild_level": 5,
+      "base_value": 450000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_metallurgy_steam_04",
+      "guild_id": "metallurgy_steam",
+      "name": "冶金蒸汽公会·大师秘方4号",
+      "required_guild_level": 7,
+      "base_value": 800000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_metallurgy_steam_05",
+      "guild_id": "metallurgy_steam",
+      "name": "冶金蒸汽公会·大师秘方5号",
+      "required_guild_level": 9,
+      "base_value": 1250000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_metallurgy_steam_06",
+      "guild_id": "metallurgy_steam",
+      "name": "冶金蒸汽公会·大师秘方6号",
+      "required_guild_level": 10,
+      "base_value": 1800000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_brewing_cuisine_01",
+      "guild_id": "brewing_cuisine",
+      "name": "酿造美食协会·大师秘方1号",
+      "required_guild_level": 1,
+      "base_value": 50000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_brewing_cuisine_02",
+      "guild_id": "brewing_cuisine",
+      "name": "酿造美食协会·大师秘方2号",
+      "required_guild_level": 3,
+      "base_value": 200000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_brewing_cuisine_03",
+      "guild_id": "brewing_cuisine",
+      "name": "酿造美食协会·大师秘方3号",
+      "required_guild_level": 5,
+      "base_value": 450000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_brewing_cuisine_04",
+      "guild_id": "brewing_cuisine",
+      "name": "酿造美食协会·大师秘方4号",
+      "required_guild_level": 7,
+      "base_value": 800000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_brewing_cuisine_05",
+      "guild_id": "brewing_cuisine",
+      "name": "酿造美食协会·大师秘方5号",
+      "required_guild_level": 9,
+      "base_value": 1250000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_brewing_cuisine_06",
+      "guild_id": "brewing_cuisine",
+      "name": "皇家典藏礼盒（时代2传世酒×水晶瓶）",
+      "required_guild_level": 10,
+      "base_value": 1800000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_textile_luxury_01",
+      "guild_id": "textile_luxury",
+      "name": "纺织奢品公会·大师秘方1号",
+      "required_guild_level": 1,
+      "base_value": 50000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_textile_luxury_02",
+      "guild_id": "textile_luxury",
+      "name": "纺织奢品公会·大师秘方2号",
+      "required_guild_level": 3,
+      "base_value": 200000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_textile_luxury_03",
+      "guild_id": "textile_luxury",
+      "name": "纺织奢品公会·大师秘方3号",
+      "required_guild_level": 5,
+      "base_value": 450000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_textile_luxury_04",
+      "guild_id": "textile_luxury",
+      "name": "纺织奢品公会·大师秘方4号",
+      "required_guild_level": 7,
+      "base_value": 800000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_textile_luxury_05",
+      "guild_id": "textile_luxury",
+      "name": "纺织奢品公会·大师秘方5号",
+      "required_guild_level": 9,
+      "base_value": 1250000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_textile_luxury_06",
+      "guild_id": "textile_luxury",
+      "name": "纺织奢品公会·大师秘方6号",
+      "required_guild_level": 10,
+      "base_value": 1800000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_architecture_survey_01",
+      "guild_id": "architecture_survey",
+      "name": "建筑测绘公会·大师秘方1号",
+      "required_guild_level": 1,
+      "base_value": 50000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_architecture_survey_02",
+      "guild_id": "architecture_survey",
+      "name": "建筑测绘公会·大师秘方2号",
+      "required_guild_level": 3,
+      "base_value": 200000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_architecture_survey_03",
+      "guild_id": "architecture_survey",
+      "name": "建筑测绘公会·大师秘方3号",
+      "required_guild_level": 5,
+      "base_value": 450000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_architecture_survey_04",
+      "guild_id": "architecture_survey",
+      "name": "建筑测绘公会·大师秘方4号",
+      "required_guild_level": 7,
+      "base_value": 800000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_architecture_survey_05",
+      "guild_id": "architecture_survey",
+      "name": "建筑测绘公会·大师秘方5号",
+      "required_guild_level": 9,
+      "base_value": 1250000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_architecture_survey_06",
+      "guild_id": "architecture_survey",
+      "name": "建筑测绘公会·大师秘方6号",
+      "required_guild_level": 10,
+      "base_value": 1800000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_finance_chamber_01",
+      "guild_id": "finance_chamber",
+      "name": "金融商帮公会·大师秘方1号",
+      "required_guild_level": 1,
+      "base_value": 50000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_finance_chamber_02",
+      "guild_id": "finance_chamber",
+      "name": "金融商帮公会·大师秘方2号",
+      "required_guild_level": 3,
+      "base_value": 200000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_finance_chamber_03",
+      "guild_id": "finance_chamber",
+      "name": "金融商帮公会·大师秘方3号",
+      "required_guild_level": 5,
+      "base_value": 450000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_finance_chamber_04",
+      "guild_id": "finance_chamber",
+      "name": "金融商帮公会·大师秘方4号",
+      "required_guild_level": 7,
+      "base_value": 800000,
+      "cross_era_tag": "era4"
+    },
+    {
+      "id": "mrec_finance_chamber_05",
+      "guild_id": "finance_chamber",
+      "name": "金融商帮公会·大师秘方5号",
+      "required_guild_level": 9,
+      "base_value": 1250000,
+      "cross_era_tag": "era2_era4"
+    },
+    {
+      "id": "mrec_finance_chamber_06",
+      "guild_id": "finance_chamber",
+      "name": "金融商帮公会·大师秘方6号",
+      "required_guild_level": 10,
+      "base_value": 1800000,
+      "cross_era_tag": "era2_era4"
+    }
+  ],
+  "notables": [
+    {
+      "id": "notable_01",
+      "name": "蒸汽总师",
+      "tab_id": "steam_factories",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "industry_core",
+      "effect_key": "steam_output",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 15000
+    },
+    {
+      "id": "notable_02",
+      "name": "纺织发明家",
+      "tab_id": "steam_factories",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "industry_core",
+      "effect_key": "steam_output",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 30000
+    },
+    {
+      "id": "notable_03",
+      "name": "高压锅炉宗师",
+      "tab_id": "steam_factories",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "industry_core",
+      "effect_key": "boiler_safety",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 45000
+    },
+    {
+      "id": "notable_04",
+      "name": "商业巨擘",
+      "tab_id": "trade_warehouse",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "capital_core",
+      "effect_key": "trade_profit",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 60000
+    },
+    {
+      "id": "notable_05",
+      "name": "首席银行家",
+      "tab_id": "bank_bonds",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "capital_core",
+      "effect_key": "bank_rate",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 75000
+    },
+    {
+      "id": "notable_06",
+      "name": "金融精算师",
+      "tab_id": "bank_bonds",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "capital_core",
+      "effect_key": "bond_yield",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 90000
+    },
+    {
+      "id": "notable_07",
+      "name": "活字印刷先驱",
+      "tab_id": "print_luxury",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "culture_core",
+      "effect_key": "culture_output",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 105000
+    },
+    {
+      "id": "notable_08",
+      "name": "报业大亨",
+      "tab_id": "print_luxury",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "culture_core",
+      "effect_key": "opinion_boost",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 120000
+    },
+    {
+      "id": "notable_09",
+      "name": "大戏剧家",
+      "tab_id": "print_luxury",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "culture_core",
+      "effect_key": "morale_cap",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 135000
+    },
+    {
+      "id": "notable_10",
+      "name": "精密钟表大师",
+      "tab_id": "print_luxury",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "craft_core",
+      "effect_key": "luxury_value",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 150000
+    },
+    {
+      "id": "notable_11",
+      "name": "光学镜片泰斗",
+      "tab_id": "print_luxury",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "craft_core",
+      "effect_key": "science_output",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 165000
+    },
+    {
+      "id": "notable_12",
+      "name": "顶奢珠宝匠",
+      "tab_id": "print_luxury",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "craft_core",
+      "effect_key": "luxury_value",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 180000
+    },
+    {
+      "id": "notable_13",
+      "name": "大建筑师",
+      "tab_id": "city_grid",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "civic_core",
+      "effect_key": "land_value",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 195000
+    },
+    {
+      "id": "notable_14",
+      "name": "城市规划师",
+      "tab_id": "city_grid",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "civic_core",
+      "effect_key": "grid_synergy",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 210000
+    },
+    {
+      "id": "notable_15",
+      "name": "公共卫生先驱",
+      "tab_id": "army_council",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "civic_core",
+      "effect_key": "hygiene_bonus",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 225000
+    },
+    {
+      "id": "notable_16",
+      "name": "传奇护航统帅",
+      "tab_id": "army_council",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "valor_core",
+      "effect_key": "army_power",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 240000
+    },
+    {
+      "id": "notable_17",
+      "name": "火炮工程专家",
+      "tab_id": "army_council",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "valor_core",
+      "effect_key": "artillery_dmg",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 255000
+    },
+    {
+      "id": "notable_18",
+      "name": "战地医学家",
+      "tab_id": "army_council",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "valor_core",
+      "effect_key": "army_sustain",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 270000
+    },
+    {
+      "id": "notable_19",
+      "name": "大农学家",
+      "tab_id": "guilds_notables",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "agri_core",
+      "effect_key": "cross_era_farm",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 285000
+    },
+    {
+      "id": "notable_20",
+      "name": "博物学家",
+      "tab_id": "e4_compendium",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "scholar_core",
+      "effect_key": "compendium_mult",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 300000
+    },
+    {
+      "id": "notable_21",
+      "name": "算法逻辑先驱",
+      "tab_id": "scripting",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "geek_core",
+      "effect_key": "script_eff",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 315000
+    },
+    {
+      "id": "notable_22",
+      "name": "八城外交特使",
+      "tab_id": "trade_warehouse",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "diplomat_core",
+      "effect_key": "city_affinity",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 330000
+    },
+    {
+      "id": "notable_23",
+      "name": "首席立法议长",
+      "tab_id": "army_council",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "council_core",
+      "effect_key": "faction_sat",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 345000
+    },
+    {
+      "id": "notable_24",
+      "name": "薪火博物导师",
+      "tab_id": "legacy_prestige",
+      "workforce_cost": 0,
+      "max_level": 50,
+      "synergy_group": "legacy_core",
+      "effect_key": "legacy_gain",
+      "base_bonus": 0.12,
+      "hire_cost_guild_gold": 360000
+    }
+  ],
+  "notable_synergies": [
+    {
+      "id": "nsyn_01",
+      "name": "工业双璧",
+      "required_group": "industry_core",
+      "min_stationed": 2,
+      "bonus_key": "synergy_industry_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_02",
+      "name": "蒸汽铁三角",
+      "required_group": "industry_core",
+      "min_stationed": 3,
+      "bonus_key": "synergy_industry_core",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "nsyn_03",
+      "name": "资本双雄",
+      "required_group": "capital_core",
+      "min_stationed": 2,
+      "bonus_key": "synergy_capital_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_04",
+      "name": "金融帝国核心",
+      "required_group": "capital_core",
+      "min_stationed": 3,
+      "bonus_key": "synergy_capital_core",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "nsyn_05",
+      "name": "文教双星",
+      "required_group": "culture_core",
+      "min_stationed": 2,
+      "bonus_key": "synergy_culture_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_06",
+      "name": "启蒙思想沙龙",
+      "required_group": "culture_core",
+      "min_stationed": 3,
+      "bonus_key": "synergy_culture_core",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "nsyn_07",
+      "name": "精密匠魂",
+      "required_group": "craft_core",
+      "min_stationed": 2,
+      "bonus_key": "synergy_craft_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_08",
+      "name": "皇家御用工坊",
+      "required_group": "craft_core",
+      "min_stationed": 3,
+      "bonus_key": "synergy_craft_core",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "nsyn_09",
+      "name": "筑城双杰",
+      "required_group": "civic_core",
+      "min_stationed": 2,
+      "bonus_key": "synergy_civic_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_10",
+      "name": "模范都市之父",
+      "required_group": "civic_core",
+      "min_stationed": 3,
+      "bonus_key": "synergy_civic_core",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "nsyn_11",
+      "name": "铁血双将",
+      "required_group": "valor_core",
+      "min_stationed": 2,
+      "bonus_key": "synergy_valor_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_12",
+      "name": "远征常胜军团",
+      "required_group": "valor_core",
+      "min_stationed": 3,
+      "bonus_key": "synergy_valor_core",
+      "bonus_value": 0.35
+    },
+    {
+      "id": "nsyn_13",
+      "name": "实业兴农",
+      "required_group": "agri_core",
+      "min_stationed": 1,
+      "bonus_key": "synergy_agri_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_14",
+      "name": "博物致知",
+      "required_group": "scholar_core",
+      "min_stationed": 1,
+      "bonus_key": "synergy_scholar_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_15",
+      "name": "极客自动化先驱",
+      "required_group": "geek_core",
+      "min_stationed": 1,
+      "bonus_key": "synergy_geek_core",
+      "bonus_value": 0.2
+    },
+    {
+      "id": "nsyn_16",
+      "name": "议会外交中枢",
+      "required_group": "council_core",
+      "min_stationed": 1,
+      "bonus_key": "synergy_council_core",
+      "bonus_value": 0.2
+    }
+  ],
+  "army_units": [
+    {
+      "id": "heavy_shield",
+      "name": "重甲盾卫",
+      "row_pref": "front",
+      "base_hp": 420,
+      "base_atk": 38,
+      "crew_needed": 15,
+      "cost_guild_gold": 8000
+    },
+    {
+      "id": "flintlock_musketeer",
+      "name": "燧发火枪兵",
+      "row_pref": "mid",
+      "base_hp": 190,
+      "base_atk": 92,
+      "crew_needed": 12,
+      "cost_guild_gold": 10000
+    },
+    {
+      "id": "light_cavalry",
+      "name": "轻骑兵",
+      "row_pref": "front",
+      "base_hp": 260,
+      "base_atk": 85,
+      "crew_needed": 14,
+      "cost_guild_gold": 14000
+    },
+    {
+      "id": "siege_mortar",
+      "name": "工程迫击炮手",
+      "row_pref": "back",
+      "base_hp": 160,
+      "base_atk": 165,
+      "crew_needed": 18,
+      "cost_guild_gold": 24000
+    },
+    {
+      "id": "field_medic",
+      "name": "战地军医",
+      "row_pref": "mid",
+      "base_hp": 210,
+      "base_atk": 25,
+      "crew_needed": 10,
+      "cost_guild_gold": 16000
+    },
+    {
+      "id": "sharpshooter",
+      "name": "远程狙击手",
+      "row_pref": "back",
+      "base_hp": 150,
+      "base_atk": 145,
+      "crew_needed": 10,
+      "cost_guild_gold": 20000
+    },
+    {
+      "id": "combat_engineer",
+      "name": "武装工兵",
+      "row_pref": "mid",
+      "base_hp": 280,
+      "base_atk": 68,
+      "crew_needed": 14,
+      "cost_guild_gold": 18000
+    },
+    {
+      "id": "banner_bearer",
+      "name": "旗手光环兵",
+      "row_pref": "mid",
+      "base_hp": 240,
+      "base_atk": 45,
+      "crew_needed": 10,
+      "cost_guild_gold": 22000
+    }
+  ],
+  "expedition_stages": [
+    {
+      "stage": 1,
+      "zone": "黑岩匪巢",
+      "enemy_power": 610,
+      "reward_guild_gold": 2950,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 2,
+      "zone": "黑岩匪巢",
+      "enemy_power": 744.2,
+      "reward_guild_gold": 3481,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 3,
+      "zone": "黑岩匪巢",
+      "enemy_power": 907.9,
+      "reward_guild_gold": 4107.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 4,
+      "zone": "黑岩匪巢",
+      "enemy_power": 1107.7,
+      "reward_guild_gold": 4846.9,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 5,
+      "zone": "黑岩匪巢",
+      "enemy_power": 1351.4,
+      "reward_guild_gold": 5719.4,
+      "milestone_reward": "blueprint_token_5"
+    },
+    {
+      "stage": 6,
+      "zone": "黑岩匪巢",
+      "enemy_power": 1648.7,
+      "reward_guild_gold": 6748.9,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 7,
+      "zone": "黑岩匪巢",
+      "enemy_power": 2011.4,
+      "reward_guild_gold": 7963.7,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 8,
+      "zone": "黑岩匪巢",
+      "enemy_power": 2453.9,
+      "reward_guild_gold": 9397.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 9,
+      "zone": "黑岩匪巢",
+      "enemy_power": 2993.7,
+      "reward_guild_gold": 11088.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 10,
+      "zone": "黑岩匪巢",
+      "enemy_power": 3652.3,
+      "reward_guild_gold": 13084.6,
+      "milestone_reward": "blueprint_token_10"
+    },
+    {
+      "stage": 11,
+      "zone": "黑岩匪巢",
+      "enemy_power": 4455.8,
+      "reward_guild_gold": 15439.8,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 12,
+      "zone": "黑岩匪巢",
+      "enemy_power": 5436.1,
+      "reward_guild_gold": 18219,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 13,
+      "zone": "黑岩匪巢",
+      "enemy_power": 6632.1,
+      "reward_guild_gold": 21498.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 14,
+      "zone": "黑岩匪巢",
+      "enemy_power": 8091.1,
+      "reward_guild_gold": 25368.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 15,
+      "zone": "黑岩匪巢",
+      "enemy_power": 9871.1,
+      "reward_guild_gold": 29934.4,
+      "milestone_reward": "blueprint_token_15"
+    },
+    {
+      "stage": 16,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 12042.8,
+      "reward_guild_gold": 35322.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 17,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 14692.2,
+      "reward_guild_gold": 41680.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 18,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 17924.5,
+      "reward_guild_gold": 49183.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 19,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 21867.9,
+      "reward_guild_gold": 58036.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 20,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 26678.8,
+      "reward_guild_gold": 68482.6,
+      "milestone_reward": "blueprint_token_20"
+    },
+    {
+      "stage": 21,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 32548.2,
+      "reward_guild_gold": 80809.5,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 22,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 39708.8,
+      "reward_guild_gold": 95355.2,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 23,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 48444.7,
+      "reward_guild_gold": 112519.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 24,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 59102.5,
+      "reward_guild_gold": 132772.5,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 25,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 72105.1,
+      "reward_guild_gold": 156671.6,
+      "milestone_reward": "blueprint_token_25"
+    },
+    {
+      "stage": 26,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 87968.2,
+      "reward_guild_gold": 184872.5,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 27,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 107321.2,
+      "reward_guild_gold": 218149.5,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 28,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 130931.8,
+      "reward_guild_gold": 257416.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 29,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 159736.8,
+      "reward_guild_gold": 303751.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 30,
+      "zone": "失控蒸汽旧厂",
+      "enemy_power": 194878.9,
+      "reward_guild_gold": 358426.6,
+      "milestone_reward": "blueprint_token_30"
+    },
+    {
+      "stage": 31,
+      "zone": "地下王室古陵",
+      "enemy_power": 237752.3,
+      "reward_guild_gold": 422943.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 32,
+      "zone": "地下王室古陵",
+      "enemy_power": 290057.8,
+      "reward_guild_gold": 499073.2,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 33,
+      "zone": "地下王室古陵",
+      "enemy_power": 353870.5,
+      "reward_guild_gold": 588906.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 34,
+      "zone": "地下王室古陵",
+      "enemy_power": 431722.1,
+      "reward_guild_gold": 694909.5,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 35,
+      "zone": "地下王室古陵",
+      "enemy_power": 526700.9,
+      "reward_guild_gold": 819993.2,
+      "milestone_reward": "blueprint_token_35"
+    },
+    {
+      "stage": 36,
+      "zone": "地下王室古陵",
+      "enemy_power": 642575.1,
+      "reward_guild_gold": 967592,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 37,
+      "zone": "地下王室古陵",
+      "enemy_power": 783941.7,
+      "reward_guild_gold": 1141758.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 38,
+      "zone": "地下王室古陵",
+      "enemy_power": 956408.8,
+      "reward_guild_gold": 1347275.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 39,
+      "zone": "地下王室古陵",
+      "enemy_power": 1166818.8,
+      "reward_guild_gold": 1589784.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 40,
+      "zone": "地下王室古陵",
+      "enemy_power": 1423518.9,
+      "reward_guild_gold": 1875945.9,
+      "milestone_reward": "blueprint_token_40"
+    },
+    {
+      "stage": 41,
+      "zone": "地下王室古陵",
+      "enemy_power": 1736693,
+      "reward_guild_gold": 2213616.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 42,
+      "zone": "地下王室古陵",
+      "enemy_power": 2118765.5,
+      "reward_guild_gold": 2612067,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 43,
+      "zone": "地下王室古陵",
+      "enemy_power": 2584893.9,
+      "reward_guild_gold": 3082239.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 44,
+      "zone": "地下王室古陵",
+      "enemy_power": 3153570.6,
+      "reward_guild_gold": 3637042.1,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 45,
+      "zone": "地下王室古陵",
+      "enemy_power": 3847356.1,
+      "reward_guild_gold": 4291709.7,
+      "milestone_reward": "blueprint_token_45"
+    },
+    {
+      "stage": 46,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 4693774.4,
+      "reward_guild_gold": 5064217.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 47,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 5726404.8,
+      "reward_guild_gold": 5975776.6,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 48,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 6986213.9,
+      "reward_guild_gold": 7051416.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 49,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 8523180.9,
+      "reward_guild_gold": 8320671.3,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 50,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 10398280.7,
+      "reward_guild_gold": 9818392.1,
+      "milestone_reward": "blueprint_token_50"
+    },
+    {
+      "stage": 51,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 12685902.5,
+      "reward_guild_gold": 11585702.7,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 52,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 15476801,
+      "reward_guild_gold": 13671129.2,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 53,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 18881697.3,
+      "reward_guild_gold": 16131932.5,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 54,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 23035670.7,
+      "reward_guild_gold": 19035680.3,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 55,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 28103518.2,
+      "reward_guild_gold": 22462102.8,
+      "milestone_reward": "blueprint_token_55"
+    },
+    {
+      "stage": 56,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 34286292.2,
+      "reward_guild_gold": 26505281.3,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 57,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 41829276.5,
+      "reward_guild_gold": 31276231.9,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 58,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 51031717.3,
+      "reward_guild_gold": 36905953.7,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 59,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 62258695.1,
+      "reward_guild_gold": 43549025.4,
+      "milestone_reward": ""
+    },
+    {
+      "stage": 60,
+      "zone": "边境钢铁佣兵团",
+      "enemy_power": 75955608.1,
+      "reward_guild_gold": 51387849.9,
+      "milestone_reward": "jade_seal_fragment"
+    }
+  ]
+}

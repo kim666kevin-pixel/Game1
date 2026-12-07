@@ -23,6 +23,18 @@ import {
   Era3ResearchPanelDto,
   Era3ShippingPanelDto,
   Era3WildernessPanelDto,
+  Era4BankPanelDto,
+  Era4GuildsPanelDto,
+  Era4MilitaryCouncilPanelDto,
+  Era4NotablesPanelDto,
+  Era4OverviewPanelDto,
+  Era4PrestigePanelDto,
+  Era4PrintLuxuryPanelDto,
+  Era4ProgressionPanelDto,
+  Era4ScriptingPanelDto,
+  Era4SteamPanelDto,
+  Era4TradePanelDto,
+  CityGridPanelDto,
   FarmingPanelDto,
   fetchCompanionsPanel,
   fetchCompendiumPanel,
@@ -53,9 +65,22 @@ import {
   fetchEra3ResearchPanel,
   fetchEra3ShippingPanel,
   fetchEra3WildernessPanel,
+  fetchEra4BankPanel,
+  fetchEra4GridPanel,
+  fetchEra4GuildsPanel,
+  fetchEra4MilitaryCouncilPanel,
+  fetchEra4NotablesPanel,
+  fetchEra4OverviewPanel,
+  fetchEra4PrestigePanel,
+  fetchEra4PrintLuxuryPanel,
+  fetchEra4ProgressionPanel,
+  fetchEra4ScriptingPanel,
+  fetchEra4SteamPanel,
+  fetchEra4TradePanel,
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchForagingPanel,
+  fetchHeirloomChroniclePanel,
   fetchHudSummary,
   fetchInventoryPanel,
   fetchSensorMode,
@@ -68,6 +93,7 @@ import {
   GameCommand,
   GreenhousePanelDto,
   getL1Position,
+  HeirloomChroniclePanelDto,
   hideL2Drawer,
   HudSummary,
   InventoryPanelDto,
@@ -89,6 +115,7 @@ import {
 } from "./tauriBridge";
 import { Era2Console, Era2Tab } from "./Era2Console";
 import { Era3Console, Era3Tab } from "./Era3Console";
+import { Era4Console, Era4TabId } from "./Era4Console";
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import {
@@ -100,6 +127,9 @@ import {
   UsersIcon,
 } from "./components/hmi/Icons";
 import { NavGroupDef, SidebarNav } from "./components/hmi/SidebarNav";
+import { OfflineDigestCard } from "./components/hmi/OfflineDigestCard";
+import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
+import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
 import { GlobalToast, ToastState, spawnFloatGain } from "./components/hmi/ToastAndFloatGain";
 import { UnifiedTopBar } from "./components/hmi/UnifiedTopBar";
 
@@ -151,8 +181,8 @@ const DEFAULT_DRAWER: DrawerQuickDto = {
     { id: "irrigate_all", label: "一键灌溉", badge: null, enabled: true },
     { id: "sell_warehouse", label: "出售仓库", badge: null, enabled: false },
   ],
-  next_unlock_hint: "收获 1 次解锁「任务旅人与竞猜」",
-  unlocked_tabs: ["farming", "inventory"],
+  next_unlock_hint: "需农田 1/2 · 累计收获 0/15 解锁「任务旅人与竞猜」",
+  unlocked_tabs: ["farming", "inventory", "compendium"],
   workforce: {
     pool_id: "era1_labor",
     display_name: "垦荒人力",
@@ -180,6 +210,21 @@ function getRoute(): "l1" | "l2" | "l3" {
 }
 
 function formatL1Ticker(hud: HudSummary, frame: number): string {
+  if (hud.offline_digest_pending_label && frame % 4 === 3) {
+    return hud.offline_digest_pending_label;
+  }
+  if (hud.era4_unlocked) {
+    switch (frame % 4) {
+      case 0:
+        return `士气 ${hud.era4_morale_pct ?? 120}% · 文化 ${hud.era4_culture_display ?? "0"}`;
+      case 1:
+        return `市民 ${hud.era4_workforce_allocated ?? 0}/${hud.era4_workforce_capacity ?? 500} · 闲 ${hud.era4_workforce_idle ?? 0}`;
+      case 2:
+        return `超频 ${hud.overclock_energy ?? 0}/${hud.overclock_energy_max ?? 250} · 远征 ${hud.era4_expedition_stage ?? 0}/60`;
+      default:
+        return `传承预计 +${hud.era4_preview_legacy_points ?? 0} · 专注 ${hud.focus_pct}%`;
+    }
+  }
   if (hud.era3_unlocked) {
     switch (frame % 4) {
       case 0:
@@ -288,11 +333,27 @@ export function App() {
   const [era3Militia, setEra3Militia] = useState<Era3MilitiaPanelDto | null>(null);
   const [era3Governance, setEra3Governance] = useState<Era3GovernancePanelDto | null>(null);
   const [era3Progression, setEra3Progression] = useState<Era3ProgressionPanelDto | null>(null);
-  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3">("era1");
+  const [era4Overview, setEra4Overview] = useState<Era4OverviewPanelDto | null>(null);
+  const [era4Grid, setEra4Grid] = useState<CityGridPanelDto | null>(null);
+  const [era4Steam, setEra4Steam] = useState<Era4SteamPanelDto | null>(null);
+  const [era4Trade, setEra4Trade] = useState<Era4TradePanelDto | null>(null);
+  const [era4Bank, setEra4Bank] = useState<Era4BankPanelDto | null>(null);
+  const [era4Prestige, setEra4Prestige] = useState<Era4PrestigePanelDto | null>(null);
+  const [era4Scripting, setEra4Scripting] = useState<Era4ScriptingPanelDto | null>(null);
+  const [era4Guilds, setEra4Guilds] = useState<Era4GuildsPanelDto | null>(null);
+  const [era4Notables, setEra4Notables] = useState<Era4NotablesPanelDto | null>(null);
+  const [era4PrintLuxury, setEra4PrintLuxury] = useState<Era4PrintLuxuryPanelDto | null>(null);
+  const [era4MilitaryCouncil, setEra4MilitaryCouncil] = useState<Era4MilitaryCouncilPanelDto | null>(null);
+  const [era4Progression, setEra4Progression] = useState<Era4ProgressionPanelDto | null>(null);
+  const [heirloomPanel, setHeirloomPanel] = useState<HeirloomChroniclePanelDto | null>(null);
+  const [e1CompSubView, setE1CompSubView] = useState<"compendium" | "heirloom">("compendium");
+  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3" | "era4">("era1");
   const [era2Tab, setEra2Tab] = useState<Era2Tab>("trusteeship");
   const [era3Tab, setEra3Tab] = useState<Era3Tab>("wilderness");
+  const [era4Tab, setEra4Tab] = useState<Era4TabId>("city_grid");
   const era2AutoSwitchedRef = useRef<boolean>(false);
   const era3AutoSwitchedRef = useRef<boolean>(false);
+  const era4AutoSwitchedRef = useRef<boolean>(false);
   const [themeDim, setThemeDim] = useState<boolean>(() => {
     try {
       return localStorage.getItem("game1_theme_dim") === "1";
@@ -340,7 +401,11 @@ export function App() {
     if (next) {
       setDrawer(next);
       setHud(next.hud);
-      if (next.hud.era3_unlocked && !era3AutoSwitchedRef.current) {
+      if (next.hud.era4_unlocked && !era4AutoSwitchedRef.current) {
+        era4AutoSwitchedRef.current = true;
+        effectiveEraMode = "era4";
+        setEraMode("era4");
+      } else if (next.hud.era3_unlocked && !era3AutoSwitchedRef.current) {
         era3AutoSwitchedRef.current = true;
         effectiveEraMode = "era3";
         setEraMode("era3");
@@ -351,6 +416,58 @@ export function App() {
       }
     }
     if (route !== "l3") return;
+
+    if (next?.hud.era4_unlocked && effectiveEraMode === "era4") {
+      const ov4Promise = fetchEra4OverviewPanel();
+      if (era4Tab === "city_grid") {
+        const [ov, gr] = await Promise.all([ov4Promise, fetchEra4GridPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (gr) setEra4Grid(gr);
+      } else if (era4Tab === "steam_factories") {
+        const [ov, st] = await Promise.all([ov4Promise, fetchEra4SteamPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (st) setEra4Steam(st);
+      } else if (era4Tab === "trade_warehouse") {
+        const [ov, tr] = await Promise.all([ov4Promise, fetchEra4TradePanel()]);
+        if (ov) setEra4Overview(ov);
+        if (tr) setEra4Trade(tr);
+      } else if (era4Tab === "bank_bonds") {
+        const [ov, bk] = await Promise.all([ov4Promise, fetchEra4BankPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (bk) setEra4Bank(bk);
+      } else if (era4Tab === "legacy_prestige") {
+        const [ov, pr] = await Promise.all([ov4Promise, fetchEra4PrestigePanel()]);
+        if (ov) setEra4Overview(ov);
+        if (pr) setEra4Prestige(pr);
+      } else if (era4Tab === "scripting") {
+        const [ov, sc] = await Promise.all([ov4Promise, fetchEra4ScriptingPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (sc) setEra4Scripting(sc);
+      } else if (era4Tab === "guilds_notables") {
+        const [ov, gu, nt] = await Promise.all([ov4Promise, fetchEra4GuildsPanel(), fetchEra4NotablesPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (gu) setEra4Guilds(gu);
+        if (nt) setEra4Notables(nt);
+      } else if (era4Tab === "print_luxury") {
+        const [ov, pl] = await Promise.all([ov4Promise, fetchEra4PrintLuxuryPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (pl) setEra4PrintLuxury(pl);
+      } else if (era4Tab === "army_council") {
+        const [ov, mc] = await Promise.all([ov4Promise, fetchEra4MilitaryCouncilPanel()]);
+        if (ov) setEra4Overview(ov);
+        if (mc) setEra4MilitaryCouncil(mc);
+      } else if (era4Tab === "e4_tech" || era4Tab === "e4_compendium") {
+        const [ov, pg, hc] = await Promise.all([
+          ov4Promise,
+          fetchEra4ProgressionPanel(),
+          era4Tab === "e4_compendium" ? fetchHeirloomChroniclePanel() : Promise.resolve(null),
+        ]);
+        if (ov) setEra4Overview(ov);
+        if (pg) setEra4Progression(pg);
+        if (hc) setHeirloomPanel(hc);
+      }
+      return;
+    }
 
     if (next?.hud.era3_unlocked && effectiveEraMode === "era3") {
       const ov3Promise = fetchEra3OverviewPanel();
@@ -391,9 +508,14 @@ export function App() {
         if (ov) setEra3Overview(ov);
         if (gv) setEra3Governance(gv);
       } else if (era3Tab === "e3_tech" || era3Tab === "e3_compendium") {
-        const [ov, pr] = await Promise.all([ov3Promise, fetchEra3ProgressionPanel()]);
+        const [ov, pr, hc] = await Promise.all([
+          ov3Promise,
+          fetchEra3ProgressionPanel(),
+          era3Tab === "e3_compendium" ? fetchHeirloomChroniclePanel() : Promise.resolve(null),
+        ]);
         if (ov) setEra3Overview(ov);
         if (pr) setEra3Progression(pr);
+        if (hc) setHeirloomPanel(hc);
       }
       return;
     }
@@ -446,9 +568,14 @@ export function App() {
         if (ov) setEra2Overview(ov);
         if (tk) setEra2Tech(tk);
       } else if (era2Tab === "e2_compendium") {
-        const [ov, cp] = await Promise.all([ovPromise, fetchEra2CompendiumPanel()]);
+        const [ov, cp, hc] = await Promise.all([
+          ovPromise,
+          fetchEra2CompendiumPanel(),
+          fetchHeirloomChroniclePanel(),
+        ]);
         if (ov) setEra2Overview(ov);
         if (cp) setEra2Compendium(cp);
+        if (hc) setHeirloomPanel(hc);
       } else if (era2Tab === "warehouse") {
         const [ov, wh] = await Promise.all([ovPromise, fetchEra2WarehousePanel()]);
         if (ov) setEra2Overview(ov);
@@ -486,10 +613,11 @@ export function App() {
       const te = await fetchTechPanel();
       if (te) setTechPanel(te);
     } else if (l3Tab === "compendium") {
-      const cmp = await fetchCompendiumPanel();
+      const [cmp, hc] = await Promise.all([fetchCompendiumPanel(), fetchHeirloomChroniclePanel()]);
       if (cmp) setCompendiumPanel(cmp);
+      if (hc) setHeirloomPanel(hc);
     }
-  }, [route, eraMode, era2Tab, era3Tab, l3Tab]);
+  }, [route, eraMode, era2Tab, era3Tab, era4Tab, l3Tab]);
 
   useEffect(() => {
     document.body.classList.toggle("theme-dim", themeDim);
@@ -611,13 +739,13 @@ export function App() {
   if (route === "l1") {
     const frame = Math.floor(tickerTick / 3) % 4;
     const rightText = formatL1Ticker(hud, frame);
-    const hasAlert = hud.era2_unlocked
+    const hasAlert = Boolean(hud.offline_digest_pending_label) || (hud.ready_heirloom_count ?? 0) > 0 || (hud.era2_unlocked
       ? Boolean(
           (hud.era2_pending_count ?? 0) > 0 ||
             (hud.era2_workforce_idle ?? 0) > 0 ||
             (hud.era2_highlight_hint ?? "").includes("可")
         )
-      : hud.pending_count > 0 || hud.bottle_count > 0 || hud.workforce_idle > 0 || hud.has_traveler;
+      : hud.pending_count > 0 || hud.bottle_count > 0 || hud.workforce_idle > 0 || hud.has_traveler);
     const focusColor =
       hud.focus_pct >= 70
         ? "var(--amber-600)"
@@ -710,11 +838,13 @@ export function App() {
             {hud.era2_unlocked ? <HomeIcon size={12} /> : <SproutIcon size={12} />}
           </span>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-            {hud.era3_unlocked
-              ? `村落 · ${hud.town_coins_display ?? "0"}`
-              : hud.era2_unlocked
-                ? `庄园 · ${hud.silver_display ?? "0"}`
-                : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
+            {hud.era4_unlocked
+              ? `商埠 · ${hud.guild_gold_display ?? "0"}`
+              : hud.era3_unlocked
+                ? `村落 · ${hud.town_coins_display ?? "0"}`
+                : hud.era2_unlocked
+                  ? `庄园 · ${hud.silver_display ?? "0"}`
+                  : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
           </span>
         </span>
         <span className={`l1-right tabular ${hasAlert ? "alert" : ""}`}>
@@ -738,33 +868,44 @@ export function App() {
   }
 
   if (route === "l2") {
-    const isEra3 = Boolean(drawer.hud.era3_unlocked);
-    const isEra2 = !isEra3 && Boolean(drawer.hud.era2_unlocked);
-    const wfAlloc = isEra3
-      ? drawer.hud.era3_workforce_allocated ?? 0
-      : isEra2
-        ? drawer.hud.era2_workforce_allocated ?? 0
-        : drawer.hud.workforce_allocated;
-    const wfCap = isEra3
-      ? drawer.hud.era3_workforce_capacity ?? 30
-      : isEra2
-        ? drawer.hud.era2_workforce_capacity ?? 12
-        : drawer.hud.workforce_capacity;
-    const wfIdle = isEra3
-      ? drawer.hud.era3_workforce_idle ?? 0
-      : isEra2
-        ? drawer.hud.era2_workforce_idle ?? 0
-        : drawer.hud.workforce_idle;
-    const eCur = isEra3
-      ? drawer.hud.collective_flow_energy ?? 0
-      : isEra2
-        ? drawer.hud.craftsmanship_energy ?? 0
-        : drawer.hud.workflow_energy;
-    const eMax = isEra3
-      ? drawer.hud.collective_flow_energy_max ?? 200
-      : isEra2
-        ? drawer.hud.craftsmanship_energy_max ?? 150
-        : drawer.hud.workflow_energy_max;
+    const isEra4 = Boolean(drawer.hud.era4_unlocked);
+    const isEra3 = !isEra4 && Boolean(drawer.hud.era3_unlocked);
+    const isEra2 = !isEra4 && !isEra3 && Boolean(drawer.hud.era2_unlocked);
+    const wfAlloc = isEra4
+      ? drawer.hud.era4_workforce_allocated ?? 0
+      : isEra3
+        ? drawer.hud.era3_workforce_allocated ?? 0
+        : isEra2
+          ? drawer.hud.era2_workforce_allocated ?? 0
+          : drawer.hud.workforce_allocated;
+    const wfCap = isEra4
+      ? drawer.hud.era4_workforce_capacity ?? 500
+      : isEra3
+        ? drawer.hud.era3_workforce_capacity ?? 30
+        : isEra2
+          ? drawer.hud.era2_workforce_capacity ?? 12
+          : drawer.hud.workforce_capacity;
+    const wfIdle = isEra4
+      ? drawer.hud.era4_workforce_idle ?? 0
+      : isEra3
+        ? drawer.hud.era3_workforce_idle ?? 0
+        : isEra2
+          ? drawer.hud.era2_workforce_idle ?? 0
+          : drawer.hud.workforce_idle;
+    const eCur = isEra4
+      ? drawer.hud.overclock_energy ?? 0
+      : isEra3
+        ? drawer.hud.collective_flow_energy ?? 0
+        : isEra2
+          ? drawer.hud.craftsmanship_energy ?? 0
+          : drawer.hud.workflow_energy;
+    const eMax = isEra4
+      ? drawer.hud.overclock_energy_max ?? 250
+      : isEra3
+        ? drawer.hud.collective_flow_energy_max ?? 200
+        : isEra2
+          ? drawer.hud.craftsmanship_energy_max ?? 150
+          : drawer.hud.workflow_energy_max;
 
     return (
       <div className="l2-drawer">
@@ -772,22 +913,26 @@ export function App() {
         <div className="l2-header">
           <span className="l2-header-title">
             <span style={{ color: "var(--sage-600)", display: "inline-flex" }}>
-              {isEra2 ? <HomeIcon size={13} /> : <SproutIcon size={13} />}
+              {isEra4 || isEra2 ? <HomeIcon size={13} /> : <SproutIcon size={13} />}
             </span>
             <span>
-              {isEra3
-                ? `繁荣村庄 · 士气 ${drawer.hud.era3_morale_pct ?? 100}%`
-                : isEra2
-                  ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
-                  : `一亩农田 · ${drawer.hud.season_label}`}
+              {isEra4
+                ? `商业城镇 · 士气 ${drawer.hud.era4_morale_pct ?? 120}%`
+                : isEra3
+                  ? `繁荣村庄 · 士气 ${drawer.hud.era3_morale_pct ?? 100}%`
+                  : isEra2
+                    ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
+                    : `一亩农田 · ${drawer.hud.season_label}`}
             </span>
           </span>
           <span className="l2-header-rate tabular">
-            {isEra3
-              ? `${drawer.hud.town_coins_display ?? "0"} 通宝`
-              : isEra2
-                ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
-                : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
+            {isEra4
+              ? `${drawer.hud.guild_gold_display ?? "0"} 金币`
+              : isEra3
+                ? `${drawer.hud.town_coins_display ?? "0"} 通宝`
+                : isEra2
+                  ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
+                  : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
           </span>
         </div>
 
@@ -815,6 +960,16 @@ export function App() {
             {Math.floor(drawer.offline_flux_secs / 60)}m
           </span>
         </div>
+
+        {/* 2.5 Offline Harvest Digest (≥15m) */}
+        {drawer.last_offline_report?.show_digest && (
+          <OfflineDigestCard
+            report={drawer.last_offline_report}
+            compact
+            onNavigate={(era, tab) => void openL3Console(era, tab)}
+            onDismiss={() => void execCommand({ cmd: "dismiss_offline_digest" })}
+          />
+        )}
 
         {/* 3. 3x2 Tiered Action Grid */}
         <div className="l2-actions">
@@ -879,7 +1034,7 @@ export function App() {
     );
   }
 
-  const unlockedTabs = drawer.unlocked_tabs?.length ? drawer.unlocked_tabs : ["farming", "inventory"];
+  const unlockedTabs = drawer.unlocked_tabs?.length ? drawer.unlocked_tabs : ["farming", "inventory", "compendium"];
   const activeTab = unlockedTabs.includes(l3Tab) ? l3Tab : "farming";
   const seedCountMap: Record<string, number> = {};
   for (const s of inventory?.seeds ?? []) {
@@ -891,23 +1046,88 @@ export function App() {
   const filteredTechs =
     techPanel?.techs.filter((t) => techBranch === "all" || t.branch === techBranch) ?? [];
 
+  const e1Alloc = (id: string) =>
+    drawer.workforce.allocations.find((a) => a.node_id === id)?.allocated ?? 0;
+  const e2Alloc = (id: string) =>
+    era2Overview?.workforce.allocations.find((a) => a.node_id === id)?.allocated ?? 0;
+  const e3Alloc = (id: string) =>
+    era3Overview?.workforce.allocations.find((a) => a.node_id === id)?.allocated ?? 0;
+  const e2Idle = era2Overview?.workforce.idle_count ?? 0;
+  const e3Idle = era3Overview?.workforce.idle_count ?? 0;
+  const readyHeirloomBadge = (drawer.hud.ready_heirloom_count ?? 0) > 0
+    ? `封存${drawer.hud.ready_heirloom_count}`
+    : null;
+
+  const isEra4Active = Boolean(drawer.hud.era4_unlocked && eraMode === "era4");
+  const era4UnlockedTabs = era4Overview?.unlocked_tabs ?? drawer.era4_unlocked_tabs ?? ["city_grid", "trade_warehouse", "e4_compendium"];
+  const era4NavGroups: NavGroupDef[] = [
+    {
+      title: "核心产线与空间",
+      items: [
+        { id: "city_grid", label: "城区网格与地价", badge: era4Grid ? `${era4Grid.size}×${era4Grid.size}` : "" },
+        { id: "steam_factories", label: "煤炭与蒸汽工厂", bottleneck: era4Steam && era4Steam.steam_bar_demand > era4Steam.steam_bar_supply ? "缺汽" : null },
+        { id: "print_luxury", label: "印刷报社与精密奢品" },
+        { id: "scripting", label: "极客脚本中心" },
+      ].filter((it) => era4UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "经营金融与治理",
+      items: [
+        {
+          id: "trade_warehouse",
+          label: "商埠总仓与城邦贸易",
+          bottleneck: era4Trade?.warehouse_items.some((i) => i.sluggish) ? "滞销" : null,
+        },
+        { id: "bank_bonds", label: "商会银行与债券" },
+        { id: "guilds_notables", label: "六大行会与名士" },
+        { id: "army_council", label: "正规军团与市政议会", badge: drawer.hud.era4_expedition_stage ? `${drawer.hud.era4_expedition_stage}/60` : "" },
+      ].filter((it) => era4UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "成长转生与收藏",
+      items: [
+        { id: "legacy_prestige", label: "薪火传承与迁都", badge: drawer.hud.era4_preview_legacy_points ? `+${drawer.hud.era4_preview_legacy_points}` : "" },
+        { id: "e4_tech", label: "城镇科技" },
+        { id: "e4_compendium", label: "线索图鉴", badge: readyHeirloomBadge ?? "" },
+      ].filter((it) => era4UnlockedTabs.includes(it.id)),
+    },
+  ];
+
   const isEra3Active = Boolean(drawer.hud.era3_unlocked && eraMode === "era3");
-  const era3UnlockedTabs = era3Overview?.unlocked_tabs ?? drawer.era3_unlocked_tabs ?? ["wilderness", "market_warehouse"];
+  const era3UnlockedTabs = era3Overview?.unlocked_tabs ?? drawer.era3_unlocked_tabs ?? ["wilderness", "market_warehouse", "e3_compendium"];
   const era3NavGroups: NavGroupDef[] = [
     {
       title: "核心产线",
       items: [
-        { id: "wilderness", label: "8大野外地图" },
-        { id: "metallurgy", label: "冶金窑炉与铁匠" },
-        { id: "hydro", label: "水力动能网", badge: drawer.hud.era3_hydro_kw ? `${drawer.hud.era3_hydro_kw}kW` : "" },
+        {
+          id: "wilderness",
+          label: "8大野外地图",
+          bottleneck: e3Idle > 0 && e3Alloc("miner") + e3Alloc("lumberjack") + e3Alloc("hunter") === 0 ? "0人停摆" : null,
+        },
+        {
+          id: "metallurgy",
+          label: "冶金窑炉与铁匠",
+          bottleneck: e3Idle > 0 && e3Alloc("smelter") + e3Alloc("blacksmith") === 0 ? "0人停摆" : null,
+        },
+        {
+          id: "hydro",
+          label: "水力动能网",
+          badge: drawer.hud.era3_hydro_kw ? `${drawer.hud.era3_hydro_kw}kW` : "",
+          bottleneck: era3Hydro && era3Hydro.total_demand_kw > era3Hydro.effective_output_kw ? "缺电" : null,
+        },
         { id: "shipping", label: "内河造船与航运" },
       ].filter((it) => era3UnlockedTabs.includes(it.id)),
     },
     {
       title: "经营与治理",
       items: [
-        { id: "market_warehouse", label: "村落大仓与大集市" },
+        {
+          id: "market_warehouse",
+          label: "村落大仓与大集市",
+          bottleneck: era3Market?.items.some((g) => g.quantity > 0 && g.saturation_pct <= 50) ? "滞销" : null,
+        },
         { id: "civic", label: "酒馆民生与医馆" },
+        { id: "research", label: "学堂科研与考古" },
         { id: "militia", label: "民兵清剿与村规", badge: drawer.hud.era3_combat_stage ? `${drawer.hud.era3_combat_stage}/40` : "" },
         { id: "governance", label: "政务台自动化" },
       ].filter((it) => era3UnlockedTabs.includes(it.id)),
@@ -915,22 +1135,30 @@ export function App() {
     {
       title: "成长与收藏",
       items: [
-        { id: "research", label: "学堂科研与考古" },
         { id: "e3_tech", label: "村落科技" },
-        { id: "e3_compendium", label: "线索图鉴" },
+        { id: "e3_compendium", label: "线索图鉴", badge: readyHeirloomBadge ?? "" },
       ].filter((it) => era3UnlockedTabs.includes(it.id)),
     },
   ];
 
   const isEra2Active = Boolean(drawer.hud.era2_unlocked && eraMode === "era2");
-  const era2UnlockedTabs = era2Overview?.unlocked_tabs ?? drawer.era2_unlocked_tabs ?? ["trusteeship", "livestock", "warehouse"];
+  const era2UnlockedTabs = era2Overview?.unlocked_tabs ?? drawer.era2_unlocked_tabs ?? ["trusteeship", "livestock", "warehouse", "e2_compendium"];
   const era2NavGroups: NavGroupDef[] = [
     {
       title: "核心产线",
       items: [
         { id: "trusteeship", label: "农田托管", badge: "0占" },
-        { id: "livestock", label: "牧场与百兽血统", badge: drawer.hud.era2_pending_count || "" },
-        { id: "workshops", label: "四系加工坊" },
+        {
+          id: "livestock",
+          label: "牧场与百兽血统",
+          badge: drawer.hud.era2_pending_count || "",
+          bottleneck: e2Idle > 0 && e2Alloc("livestock") === 0 ? "0人停摆" : null,
+        },
+        {
+          id: "workshops",
+          label: "四系加工坊",
+          bottleneck: e2Idle > 0 && e2Alloc("workshops") === 0 ? "0人停摆" : null,
+        },
         { id: "cellar", label: "地下陈酿酒窖" },
         { id: "kitchen", label: "灶台料理与套餐" },
         { id: "crafts", label: "纺织印染与手工艺" },
@@ -940,7 +1168,12 @@ export function App() {
     {
       title: "经营与事件",
       items: [
-        { id: "warehouse", label: "庄园总仓与自由市集", badge: era2Warehouse?.total_items || "" },
+        {
+          id: "warehouse",
+          label: "庄园总仓与自由市集",
+          badge: era2Warehouse?.total_items || "",
+          bottleneck: era2Warehouse?.items.some((i) => i.saturation_pct <= 50) ? "滞销" : null,
+        },
         {
           id: "commerce",
           label: "订单沙龙与拍卖",
@@ -953,7 +1186,7 @@ export function App() {
       title: "成长与收藏",
       items: [
         { id: "e2_tech", label: "工艺科技" },
-        { id: "e2_compendium", label: "线索图鉴" },
+        { id: "e2_compendium", label: "线索图鉴", badge: readyHeirloomBadge ?? "" },
       ].filter((it) => era2UnlockedTabs.includes(it.id)),
     },
   ];
@@ -962,15 +1195,34 @@ export function App() {
     {
       title: "核心产线",
       items: [
-        { id: "farming", label: "农田与节气", badge: drawer.hud.pending_count || "" },
-        { id: "fishing", label: "溪畔垂钓", badge: drawer.hud.bottle_count ? `瓶 ${drawer.hud.bottle_count}` : "" },
-        { id: "foraging", label: "荒野采集与伴侣" },
+        {
+          id: "farming",
+          label: "农田与节气",
+          badge: drawer.hud.pending_count || "",
+          bottleneck: drawer.hud.workforce_idle > 0 && e1Alloc("farming") === 0 ? "0人停摆" : null,
+        },
+        {
+          id: "fishing",
+          label: "溪畔垂钓",
+          badge: drawer.hud.bottle_count ? `瓶 ${drawer.hud.bottle_count}` : "",
+          bottleneck: drawer.hud.workforce_idle > 0 && e1Alloc("fishing") === 0 ? "0人停摆" : null,
+        },
+        {
+          id: "foraging",
+          label: "荒野采集与伴侣",
+          bottleneck: drawer.hud.workforce_idle > 0 && e1Alloc("foraging") === 0 ? "0人停摆" : null,
+        },
       ].filter((it) => unlockedTabs.includes(it.id)),
     },
     {
       title: "经营与事件",
       items: [
-        { id: "inventory", label: "背包集市与物价", badge: `${drawer.hud.warehouse_used}/${drawer.hud.warehouse_capacity}` },
+        {
+          id: "inventory",
+          label: "背包集市与物价",
+          badge: `${drawer.hud.warehouse_used}/${drawer.hud.warehouse_capacity}`,
+          bottleneck: (inventory?.items.some((i) => i.sluggish) ?? false) ? "滞销" : null,
+        },
         {
           id: "tasks",
           label: "任务旅人与竞猜",
@@ -984,7 +1236,7 @@ export function App() {
       items: [
         { id: "wonder", label: "育种嫁接与盆景" },
         { id: "tech", label: "农学科技" },
-        { id: "compendium", label: "线索图鉴与丰收祭" },
+        { id: "compendium", label: "线索图鉴与丰收祭", badge: readyHeirloomBadge ?? "" },
       ].filter((it) => unlockedTabs.includes(it.id)),
     },
   ];
@@ -997,8 +1249,10 @@ export function App() {
         drawer={drawer}
         era2Overview={era2Overview}
         era3Overview={era3Overview}
+        era4Overview={era4Overview}
         festivalCompleted={Boolean(compendiumPanel?.endgame.festival_completed)}
         expoCompleted={Boolean(era2Compendium?.expo_completed)}
+        townCharterCompleted={Boolean(era3Progression?.town_charter_completed)}
         themeDim={themeDim}
         onToggleTheme={() => setThemeDim((v) => !v)}
         onCommand={async (cmd, ft, evt) => {
@@ -1006,7 +1260,9 @@ export function App() {
         }}
         onJumpTab={(era, tab) => {
           setEraMode(era);
-          if (era === "era3") {
+          if (era === "era4") {
+            setEra4Tab(tab as Era4TabId);
+          } else if (era === "era3") {
             setEra3Tab(tab as Era3Tab);
           } else if (era === "era2") {
             setEra2Tab(tab as Era2Tab);
@@ -1018,10 +1274,12 @@ export function App() {
 
       <div className="hmi-body">
         <SidebarNav
-          groups={isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
-          activeTab={isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
+          groups={isEra4Active ? era4NavGroups : isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
+          activeTab={isEra4Active ? era4Tab : isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
           onSelectTab={(tabId) => {
-            if (isEra3Active) {
+            if (isEra4Active) {
+              setEra4Tab(tabId as Era4TabId);
+            } else if (isEra3Active) {
               setEra3Tab(tabId as Era3Tab);
             } else if (isEra2Active) {
               setEra2Tab(tabId as Era2Tab);
@@ -1030,11 +1288,22 @@ export function App() {
             }
           }}
           nextUnlockHint={
-            isEra3Active
-              ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
-              : isEra2Active
-                ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
-                : drawer.next_unlock_hint
+            isEra4Active
+              ? drawer.era4_next_unlock_hint ?? era4Overview?.next_unlock_hint
+              : isEra3Active
+                ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
+                : isEra2Active
+                  ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
+                  : drawer.next_unlock_hint
+          }
+          unlockRoadmap={
+            isEra4Active
+              ? drawer.era4_unlock_roadmap
+              : isEra3Active
+                ? drawer.era3_unlock_roadmap
+                : isEra2Active
+                  ? drawer.era2_unlock_roadmap
+                  : drawer.era1_unlock_roadmap
           }
           captureExcluded={captureExcluded}
           onToggleCaptureExcluded={(next) => {
@@ -1053,7 +1322,48 @@ export function App() {
         />
 
         <main className="hmi-workspace">
-      {isEra3Active ? (
+      {drawer.last_offline_report?.show_digest && (
+        <OfflineDigestCard
+          report={drawer.last_offline_report}
+          onNavigate={(era, tab) => {
+            setEraMode(era);
+            if (era === "era4") {
+              setEra4Tab(tab as Era4TabId);
+            } else if (era === "era3") {
+              setEra3Tab(tab as Era3Tab);
+            } else if (era === "era2") {
+              setEra2Tab(tab as Era2Tab);
+            } else {
+              setL3Tab(tab as typeof l3Tab);
+            }
+          }}
+          onDismiss={() => void execCommand({ cmd: "dismiss_offline_digest" })}
+        />
+      )}
+      {isEra4Active ? (
+        <Era4Console
+          activeTab={era4Tab}
+          overview={era4Overview}
+          grid={era4Grid}
+          steam={era4Steam}
+          trade={era4Trade}
+          bank={era4Bank}
+          prestige={era4Prestige}
+          scripting={era4Scripting}
+          guilds={era4Guilds}
+          notables={era4Notables}
+          printLuxury={era4PrintLuxury}
+          militaryCouncil={era4MilitaryCouncil}
+          progression={era4Progression}
+          heirloomPanel={heirloomPanel}
+          onRefreshHeirloom={() => {
+            void fetchHeirloomChroniclePanel().then((hc) => {
+              if (hc) setHeirloomPanel(hc);
+            });
+          }}
+          onCommand={execCommand}
+        />
+      ) : isEra3Active ? (
         <Era3Console
           activeTab={era3Tab}
           overview={era3Overview}
@@ -1067,6 +1377,12 @@ export function App() {
           militia={era3Militia}
           governance={era3Governance}
           progression={era3Progression}
+          heirloomPanel={heirloomPanel}
+          onRefreshHeirloom={() => {
+            void fetchHeirloomChroniclePanel().then((hc) => {
+              if (hc) setHeirloomPanel(hc);
+            });
+          }}
           onCommand={execCommand}
         />
       ) : isEra2Active ? (
@@ -1086,12 +1402,26 @@ export function App() {
           manor={era2Manor}
           techPanel={era2Tech}
           compendiumPanel={era2Compendium}
+          heirloomPanel={heirloomPanel}
+          onRefreshHeirloom={() => {
+            void fetchHeirloomChroniclePanel().then((hc) => {
+              if (hc) setHeirloomPanel(hc);
+            });
+          }}
           onCommand={execCommand}
         />
       ) : (
         <>
       {activeTab === "farming" && farming && (
         <div className="l3-panel">
+          <MicroGuideStrip
+            guideKey="e1_farming"
+            steps={[
+              { label: "派驻 ≥1 名农田人力", done: e1Alloc("farming") > 0 || farming.plots.length >= 2 },
+              { label: "收获任意作物", done: drawer.hud.warehouse_used > 0 || drawer.hud.coin_display !== "0" || farming.plots.length >= 2 },
+              { label: "开垦第 2 块农田", done: farming.plots.length >= 2 },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               农田与节气 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）·
@@ -1389,6 +1719,14 @@ export function App() {
 
       {activeTab === "fishing" && fishing && (
         <div className="l3-panel">
+          <MicroGuideStrip
+            guideKey="e1_fishing"
+            steps={[
+              { label: "派驻 ≥1 名垂钓人力", done: e1Alloc("fishing") > 0 || fishing.total_catches > 0 },
+              { label: "钓起首条渔获", done: fishing.total_catches > 0 },
+              { label: "拆开 1 只漂流瓶", done: fishing.journal_fragments > 0 || fishing.journal_chapters > 0 },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               溪畔垂钓 · 进度 {fishing.cast_progress_pct}% · 总渔获 {fishing.total_catches} · 图鉴{" "}
@@ -1703,8 +2041,8 @@ export function App() {
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
               时代里程碑 · 已达成 {tasksPanel.claimed_milestones_count}/
-              {tasksPanel.milestones.length}
-              <HelpTip text="时代 1 共 80 项阶梯里程碑，涵盖农田收割、垂钓、采集、贸易、科研、手账与奇遇。达成后可领取铜钱与精通经验。" />
+              {tasksPanel.total_milestones_count ?? tasksPanel.milestones.length}
+              <HelpTip text="时代 1 共 80 项阶梯里程碑，涵盖农田收割、垂钓、采集、贸易、科研、手账与奇遇。每条分支仅显示当前阶段，领取后自动解锁下一阶。" />
             </strong>
             <button
               className="btn-plain btn-primary"
@@ -1720,13 +2058,13 @@ export function App() {
               className={`btn-plain ${milestoneFilter === "todo" ? "btn-active" : ""}`}
               onClick={() => setMilestoneFilter("todo")}
             >
-              仅看未领
+              仅看当前阶段
             </button>
             <button
               className={`btn-plain ${milestoneFilter === "all" ? "btn-active" : ""}`}
               onClick={() => setMilestoneFilter("all")}
             >
-              显示全部 (80)
+              显示全部已见 ({tasksPanel.milestones.length})
             </button>
           </div>
           <table className="l3-table">
@@ -1860,11 +2198,19 @@ export function App() {
 
       {activeTab === "tech" && techPanel && (
         <div className="l3-panel">
+          <MicroGuideStrip
+            guideKey="e1_tech"
+            steps={[
+              { label: "解锁首项农学科技", done: techPanel.unlocked_tech_count > 0 },
+              { label: "解锁 ≥4 项科技扩展照料上限", done: techPanel.unlocked_tech_count >= 4 },
+              { label: "触发 1 条隐藏灵感", done: techPanel.unlocked_inspirations_count > 0 },
+            ]}
+          />
           <div className="l3-toolbar">
             <strong>
               科技研发 · 已解锁 {techPanel.unlocked_tech_count}/{techPanel.total_tech_count} ·
               全局精通加成 {techPanel.mastery_global_mult_pct}%
-              <HelpTip text="科技按固定公式 (Base + Add) × (1 + AddMul) × Mul^Exp 叠加，确保前期线性提速与后期指数成长稳健衔接。" />
+              <HelpTip text="科技树按前置阶梯渐进解锁（如研发精耕细作 I 后开放 II）。同乘区加法叠加（如 +30% 与 +45% 合计 +75%），独立乘算科技（×1.60）按乘积生效：总产率 = (基础 + Add) × (1 + AddMul) × Mul。" />
             </strong>
           </div>
           <div className="l3-toolbar">
@@ -1943,6 +2289,39 @@ export function App() {
 
       {activeTab === "compendium" && compendiumPanel && (
         <div className="l3-panel">
+          <div className="heirloom-subnav">
+            <button
+              type="button"
+              className={`btn-tiny ${e1CompSubView === "compendium" ? "active" : ""}`}
+              onClick={() => setE1CompSubView("compendium")}
+            >
+              线索图鉴与丰收祭
+            </button>
+            <button
+              type="button"
+              className={`btn-tiny ${e1CompSubView === "heirloom" ? "active" : ""}`}
+              onClick={() => {
+                setE1CompSubView("heirloom");
+                void fetchHeirloomChroniclePanel().then((hc) => {
+                  if (hc) setHeirloomPanel(hc);
+                });
+              }}
+            >
+              传家宝与编年史{readyHeirloomBadge ? ` (${readyHeirloomBadge})` : ""}
+            </button>
+          </div>
+          {e1CompSubView === "heirloom" ? (
+            <HeirloomChronicleView
+              panel={heirloomPanel}
+              onCommand={(cmd) => execCommand(cmd)}
+              onRefresh={() => {
+                void fetchHeirloomChroniclePanel().then((hc) => {
+                  if (hc) setHeirloomPanel(hc);
+                });
+              }}
+            />
+          ) : (
+            <>
           <div className="l3-toolbar">
             <strong>
               全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
@@ -2109,6 +2488,8 @@ export function App() {
                   </ul>
                 </div>
               </div>
+            </>
+          )}
         </div>
       )}
 

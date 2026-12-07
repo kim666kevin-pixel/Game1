@@ -215,7 +215,7 @@ impl Era2State {
         self.unlocked_tabs_with_compendium(0)
     }
 
-    pub fn unlocked_tabs_with_compendium(&self, discovered_compendium: usize) -> Vec<String> {
+    pub fn unlocked_tabs_with_compendium(&self, _discovered_compendium: usize) -> Vec<String> {
         if !self.unlocked {
             return Vec::new();
         }
@@ -225,6 +225,7 @@ impl Era2State {
         let batches = self.workshops.total_batches;
         let techs = self.progression.unlocked_techs.len();
         let uncorked = self.cellar.total_uncorked;
+        let tier2_uncorked = self.cellar.tier2_plus_uncorked;
         let orders = self.commerce.total_orders_completed;
         let nobles = self.commerce.total_noble_orders_completed;
         let auctions = self.commerce.auctions_completed;
@@ -237,23 +238,27 @@ impl Era2State {
             "trusteeship".to_string(),
             "livestock".to_string(),
             "warehouse".to_string(),
+            "e2_compendium".to_string(),
         ];
-        if legacy || batches > 0 || (barns_cnt >= 2 && harvests >= 60 && earned >= 2_000.0) {
+        if legacy || batches > 0 || (barns_cnt >= 2 && harvests >= 60 && earned >= 15_000.0) {
             tabs.push("workshops".to_string());
         }
-        if legacy || techs > 0 || (batches >= 25 && earned >= 8_000.0) {
+        if legacy || techs > 0 || (batches >= 25 && earned >= 60_000.0) {
             tabs.push("e2_tech".to_string());
         }
         if legacy || uncorked > 0 || (batches >= 80 && barns_cnt >= 3 && techs >= 8) {
             tabs.push("cellar".to_string());
         }
-        if legacy || orders > 0 || (uncorked >= 3 && earned >= 30_000.0) {
+        if legacy
+            || orders > 0
+            || (uncorked >= 3 && tier2_uncorked >= 1 && earned >= 250_000.0)
+        {
             tabs.push("commerce".to_string());
         }
         if legacy || cooked > 0 || (orders >= 10 && self.reputation >= 60 && techs >= 18) {
             tabs.push("kitchen".to_string());
         }
-        if legacy || crafted > 0 || (cooked >= 20 && nob_lv >= 3 && earned >= 120_000.0) {
+        if legacy || crafted > 0 || (cooked >= 20 && nob_lv >= 3 && earned >= 1_000_000.0) {
             tabs.push("crafts".to_string());
         }
         if legacy
@@ -268,72 +273,221 @@ impl Era2State {
         {
             tabs.push("manor".to_string());
         }
-        if legacy || (discovered_compendium >= 60 && techs >= 55 && self.reputation >= 450) {
-            tabs.push("e2_compendium".to_string());
-        }
         tabs
     }
 
-    pub fn next_unlock_hint(&self, discovered_compendium: usize) -> Option<String> {
+    pub fn unlock_roadmap(&self) -> Vec<crate::command::UnlockRoadmapItemDto> {
+        use crate::command::{UnlockConditionDto, UnlockRoadmapItemDto};
         if !self.unlocked {
-            return None;
+            return Vec::new();
         }
-        let tabs = self.unlocked_tabs_with_compendium(discovered_compendium);
-        let earned_s = BigNumber::from_f64(self.total_silver_earned.to_f64_clamped()).format_short();
+        let earned = self.total_silver_earned.to_f64_clamped();
+        let earned_s = BigNumber::from_f64(earned).format_short();
         let barns_cnt = self.livestock.barns.len();
         let harvests = self.livestock.total_animal_harvests;
         let batches = self.workshops.total_batches;
         let techs = self.progression.unlocked_techs.len();
         let uncorked = self.cellar.total_uncorked;
+        let tier2_uncorked = self.cellar.tier2_plus_uncorked;
         let orders = self.commerce.total_orders_completed;
         let nobles = self.commerce.total_noble_orders_completed;
         let auctions = self.commerce.auctions_completed;
         let cooked = self.kitchen.total_cooked;
         let crafted = self.crafts.total_crafted;
         let nob_lv = nobility_level_for_rep(self.reputation);
+        let tabs = self.unlocked_tabs();
+        let has = |id: &str| tabs.iter().any(|t| t == id);
 
-        if !tabs.iter().any(|t| t == "workshops") {
-            Some(format!(
-                "需牧舍 {barns_cnt}/2 · 牧场收获 {harvests}/60 · 新增银币 {earned_s}/2.0k 解锁「四系加工坊」"
-            ))
-        } else if !tabs.iter().any(|t| t == "e2_tech") {
-            Some(format!(
-                "需加工 {batches}/25 批 · 新增银币 {earned_s}/8.0k 解锁「工艺科技」"
-            ))
-        } else if !tabs.iter().any(|t| t == "cellar") {
-            Some(format!(
-                "需加工 {batches}/80 批 · 牧舍 {barns_cnt}/3 · 科技 {techs}/8 解锁「地下陈酿酒窖」"
-            ))
-        } else if !tabs.iter().any(|t| t == "commerce") {
-            Some(format!(
-                "需出窖 {uncorked}/3 桶 · 新增银币 {earned_s}/30.0k 解锁「订单沙龙与拍卖」"
-            ))
-        } else if !tabs.iter().any(|t| t == "kitchen") {
-            Some(format!(
-                "需订单 {orders}/10 单 · 口碑 {}/60 · 科技 {techs}/18 解锁「灶台料理与套餐」",
-                self.reputation
-            ))
-        } else if !tabs.iter().any(|t| t == "crafts") {
-            Some(format!(
-                "需料理 {cooked}/20 道 · 爵位 {nob_lv}/3 级 · 新增银币 {earned_s}/120.0k 解锁「纺织印染与手工艺」"
-            ))
-        } else if !tabs.iter().any(|t| t == "greenhouse") {
-            Some(format!(
-                "需工艺品 {crafted}/15 件 · 口碑 {}/200 · 科技 {techs}/35 解锁「温室蜂场与内部物流」",
-                self.reputation
-            ))
-        } else if !tabs.iter().any(|t| t == "manor") {
-            Some(format!(
-                "需贵族单 {nobles}/3 套 · 拍卖 {auctions}/2 场 · 爵位 {nob_lv}/5 级 解锁「宅院装潢」"
-            ))
-        } else if !tabs.iter().any(|t| t == "e2_compendium") {
-            Some(format!(
-                "需图鉴 {discovered_compendium}/60 格 · 科技 {techs}/55 · 口碑 {}/450 解锁「线索图鉴」",
-                self.reputation
-            ))
-        } else {
-            None
+        vec![
+            UnlockRoadmapItemDto {
+                tab_id: "workshops".to_string(),
+                tab_name: "四系加工坊".to_string(),
+                unlocked: has("workshops"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("牧舍 {barns_cnt}/2"),
+                        met: barns_cnt >= 2,
+                        source_hint: Some("在「牧舍畜牧」建造第 2 座牧舍".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("牧场收获 {harvests}/60"),
+                        met: harvests >= 60,
+                        source_hint: Some("派驻雇工自动收获牧舍物产".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增银币 {earned_s}/15k"),
+                        met: earned >= 15_000.0,
+                        source_hint: Some("在「庄园仓库」出售牧舍物产".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "e2_tech".to_string(),
+                tab_name: "工艺科技".to_string(),
+                unlocked: has("e2_tech"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("加工 {batches}/25 批"),
+                        met: batches >= 25,
+                        source_hint: Some("在「四系加工坊」派驻雇工加工".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增银币 {earned_s}/60k"),
+                        met: earned >= 60_000.0,
+                        source_hint: Some("出售加工品累计庄园银币".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "cellar".to_string(),
+                tab_name: "地下陈酿酒窖".to_string(),
+                unlocked: has("cellar"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("加工 {batches}/80 批"),
+                        met: batches >= 80,
+                        source_hint: Some("在「四系加工坊」累计加工".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("牧舍 {barns_cnt}/3"),
+                        met: barns_cnt >= 3,
+                        source_hint: Some("在「牧舍畜牧」扩建至 3 座牧舍".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {techs}/8"),
+                        met: techs >= 8,
+                        source_hint: Some("在「工艺科技」研发 8 项科技".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "commerce".to_string(),
+                tab_name: "订单沙龙与拍卖".to_string(),
+                unlocked: has("commerce"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("出窖 {uncorked}/3 桶"),
+                        met: uncorked >= 3,
+                        source_hint: Some("在「地下陈酿酒窖」入桶并开窖".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("含2阶+陈酿 {tier2_uncorked}/1"),
+                        met: tier2_uncorked >= 1,
+                        source_hint: Some("等待酒桶达 2 阶陈酿后开窖".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增银币 {earned_s}/250k"),
+                        met: earned >= 250_000.0,
+                        source_hint: Some("出售陈酿与加工品累计银币".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "kitchen".to_string(),
+                tab_name: "灶台料理与套餐".to_string(),
+                unlocked: has("kitchen"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("订单 {orders}/10 单"),
+                        met: orders >= 10,
+                        source_hint: Some("在「订单沙龙与拍卖」交付商会订单".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("口碑 {}/60", self.reputation),
+                        met: self.reputation >= 60,
+                        source_hint: Some("完成订单、科技或沙龙提升口碑".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {techs}/18"),
+                        met: techs >= 18,
+                        source_hint: Some("在「工艺科技」研发 18 项科技".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "crafts".to_string(),
+                tab_name: "纺织印染与手工艺".to_string(),
+                unlocked: has("crafts"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("料理 {cooked}/20 道"),
+                        met: cooked >= 20,
+                        source_hint: Some("在「灶台料理与套餐」烹制菜肴".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("爵位 {nob_lv}/3 级"),
+                        met: nob_lv >= 3,
+                        source_hint: Some("积累庄园口碑晋升爵位".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("新增银币 {earned_s}/1M"),
+                        met: earned >= 1_000_000.0,
+                        source_hint: Some("持续经营加工、订单与料理".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "greenhouse".to_string(),
+                tab_name: "温室蜂场与内部物流".to_string(),
+                unlocked: has("greenhouse"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("工艺品 {crafted}/15 件"),
+                        met: crafted >= 15,
+                        source_hint: Some("在「纺织印染与手工艺」制作工艺品".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("口碑 {}/200", self.reputation),
+                        met: self.reputation >= 200,
+                        source_hint: Some("完成贵族订单与沙龙提升口碑".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("已研科技 {techs}/35"),
+                        met: techs >= 35,
+                        source_hint: Some("在「工艺科技」研发 35 项科技".to_string()),
+                    },
+                ],
+            },
+            UnlockRoadmapItemDto {
+                tab_id: "manor".to_string(),
+                tab_name: "宅院装潢".to_string(),
+                unlocked: has("manor"),
+                conditions: vec![
+                    UnlockConditionDto {
+                        label: format!("贵族单 {nobles}/3 套"),
+                        met: nobles >= 3,
+                        source_hint: Some("在「订单沙龙与拍卖」交付贵族订单".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("拍卖 {auctions}/2 场"),
+                        met: auctions >= 2,
+                        source_hint: Some("在「订单沙龙与拍卖」举办私密拍卖".to_string()),
+                    },
+                    UnlockConditionDto {
+                        label: format!("爵位 {nob_lv}/5 级"),
+                        met: nob_lv >= 5,
+                        source_hint: Some("积累庄园口碑晋升至 5 级爵位".to_string()),
+                    },
+                ],
+            },
+        ]
+    }
+
+    pub fn next_unlock_hint(&self, _discovered_compendium: usize) -> Option<String> {
+        if !self.unlocked {
+            return None;
         }
+        self.unlock_roadmap()
+            .into_iter()
+            .find(|item| !item.unlocked)
+            .map(|item| {
+                let conds: Vec<String> = item
+                    .conditions
+                    .iter()
+                    .map(|c| format!("{} {}", c.label, if c.met { "✓" } else { "✗" }))
+                    .collect();
+                format!("需{} 解锁「{}」", conds.join(" · "), item.tab_name)
+            })
     }
 
     pub fn workforce_overview(&self) -> WorkforceOverviewDto {
