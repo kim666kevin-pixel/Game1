@@ -70,6 +70,16 @@ export interface HudSummary {
   era4_expedition_stage?: number;
   era4_rate_display?: string;
   era4_preview_legacy_points?: number;
+  era5_unlocked?: boolean;
+  treasury_pounds_display?: string;
+  era5_soft_power_display?: string;
+  era5_workforce_allocated?: number;
+  era5_workforce_capacity?: number;
+  era5_workforce_idle?: number;
+  executive_energy?: number;
+  executive_energy_max?: number;
+  era5_frontier_stage?: number;
+  era5_rate_display?: string;
 }
 
 export interface WorkforceAllocationDto {
@@ -192,6 +202,9 @@ export interface DrawerQuickDto {
   era4_unlocked_tabs?: string[];
   era4_next_unlock_hint?: string | null;
   era4_unlock_roadmap?: UnlockRoadmapItemDto[];
+  era5_unlocked_tabs?: string[];
+  era5_next_unlock_hint?: string | null;
+  era5_unlock_roadmap?: UnlockRoadmapItemDto[];
 }
 
 export interface Era2OverviewPanelDto {
@@ -2640,6 +2653,501 @@ export async function fetchEra4MilitaryCouncilPanel(): Promise<Era4MilitaryCounc
 export async function fetchEra4ProgressionPanel(): Promise<Era4ProgressionPanelDto | null> {
   if (isTauriRuntime()) return invoke<Era4ProgressionPanelDto>("get_era4_progression_panel");
   return httpJson<Era4ProgressionPanelDto>("/api/panel/era4_progression");
+}
+
+// ---------------------------------------------------------------------------
+// Era 5 (Iron-Blooded Nations) DTOs & Fetchers
+// ---------------------------------------------------------------------------
+export interface Era5SecondaryGates {
+  high_tier_provinces_ready: boolean;
+  futures_5x_ready: boolean;
+  peaceful_assimilation_ready: boolean;
+  world_wonders_ready: boolean;
+  electrification_expo_ready: boolean;
+}
+
+export interface Era5OverviewPanelDto {
+  unlocked: boolean;
+  treasury_pounds_display: string;
+  treasury_pounds_raw: number;
+  era5_earned_display: string;
+  era5_rate_display: string;
+  soft_power: number;
+  total_soft_power_earned: number;
+  executive_energy: number;
+  executive_energy_max: number;
+  active_preset: string;
+  opened_provinces_count: number;
+  workforce: WorkforceOverviewDto;
+  unlocked_tabs: string[];
+  next_unlock_hint?: string | null;
+  secondary_gates: Era5SecondaryGates;
+}
+
+export interface Era5ProvinceSpecialtyDto {
+  id: string;
+  name: string;
+  kind: string;
+  base_price_pounds: number;
+  pending_qty: number;
+}
+
+export interface Era5ProvinceViewDto {
+  id: string;
+  name: string;
+  climate: string;
+  unlocked: boolean;
+  tier: number;
+  max_tier: number;
+  open_cost_pounds: number;
+  unlock_gate_desc: string;
+  can_open: boolean;
+  next_upgrade_cost?: number | null;
+  debuff_name: string;
+  debuff_active: boolean;
+  debuff_penalty_pct: number;
+  counter_facility_name: string;
+  counter_facility_cost: number;
+  counter_facility_built: boolean;
+  governor_template_id?: string | null;
+  profession_id: string;
+  assigned_workforce: number;
+  accumulated_pounds: number;
+  research_bonus_pct: number;
+  specialties: Era5ProvinceSpecialtyDto[];
+}
+
+export interface Era5ProvincesPanelDto {
+  opened_count: number;
+  total_count: number;
+  total_pending_pounds: number;
+  total_specialties_harvested: number;
+  active_research_bonus_pct: number;
+  provinces: Era5ProvinceViewDto[];
+}
+
+export interface Era5WarehouseItemDto {
+  item_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit_price_pounds: number;
+  saturation_pct: number;
+  sluggish: boolean;
+  locked_qty: number;
+  sellable_qty: number;
+}
+
+export interface Era5FuturesContractDto {
+  id: string;
+  name: string;
+  tier: number;
+  unlocked: boolean;
+  base_price: number;
+  current_price: number;
+  history: number[];
+  max_leverage: number;
+  direction_hint?: number | null;
+}
+
+export interface Era5FuturesPositionDto {
+  id: number;
+  contract_id: string;
+  contract_name: string;
+  is_long: boolean;
+  leverage: number;
+  margin_pounds: number;
+  entry_price: number;
+  current_price: number;
+  unrealized_pnl: number;
+  take_profit_pct?: number | null;
+  stop_loss_pct?: number | null;
+}
+
+export interface Era5QuantGridRule {
+  enabled: boolean;
+  contract_id: string;
+  buy_below_pct: number;
+  sell_above_pct: number;
+  margin_per_trade: number;
+  leverage: number;
+}
+
+export interface Era5FuturesWarehousePanelDto {
+  auto_lock_materials: boolean;
+  total_warehouse_items: number;
+  overflow_sell_pounds: number;
+  quote_epoch: number;
+  next_quote_in_secs: number;
+  insider_lock_secs: number;
+  profitable_closes: number;
+  total_closes: number;
+  liquidations_count: number;
+  realized_net_profit: number;
+  max_allowed_leverage: number;
+  unlocked_contract_tier: number;
+  quant_rule: Era5QuantGridRule;
+  warehouse_items: Era5WarehouseItemDto[];
+  contracts: Era5FuturesContractDto[];
+  positions: Era5FuturesPositionDto[];
+}
+
+export interface Era5IndustryRecipeDto {
+  id: string;
+  name: string;
+  line: string;
+  duration_secs: number;
+  cost_pounds: number;
+  output_good_id: string;
+  output_value_pounds: number;
+  tier: number;
+  era1_farm_mult?: number | null;
+}
+
+export interface Era5IndustryLineDto {
+  line_id: string;
+  line_name: string;
+  queues: number;
+  max_queues: number;
+  next_queue_cost?: number | null;
+  active_recipe_ids: string[];
+  progress_pcts: number[];
+  total_batches: number;
+  recipes: Era5IndustryRecipeDto[];
+}
+
+export interface Era5HeavyIndustryPanelDto {
+  total_heavy_batches: number;
+  ordnance_sets_produced: number;
+  synthetic_fertilizer_batches: number;
+  era1_farm_feedback_mult: number;
+  assigned_workforce: number;
+  lines: Era5IndustryLineDto[];
+}
+
+export interface Era5RailwayViewDto {
+  id: string;
+  name: string;
+  from_province: string;
+  to_province: string;
+  cost_pounds: number;
+  workforce_req: number;
+  throughput_bonus_pct: number;
+  built: boolean;
+}
+
+export interface Era5TrainViewDto {
+  id: string;
+  name: string;
+  cost_pounds: number;
+  bonus_key: string;
+  bonus_val: number;
+  owned: boolean;
+}
+
+export interface Era5GovernorTemplateDto {
+  id: string;
+  name: string;
+  focus_key: string;
+  output_bonus_pct: number;
+  research_bonus_pct: number;
+  disaster_guard_pct: number;
+}
+
+export interface Era5RailwaysGovernorsPanelDto {
+  built_railways_count: number;
+  total_railways_count: number;
+  owned_trains_count: number;
+  total_trains_count: number;
+  zero_loss_network_active: boolean;
+  logistics_output_mult: number;
+  assigned_workforce: number;
+  railways: Era5RailwayViewDto[];
+  trains: Era5TrainViewDto[];
+  governor_templates: Era5GovernorTemplateDto[];
+  province_governors: Record<string, string>;
+}
+
+export interface Era5CabinetPolicyPanelDto {
+  active_regime_id: string;
+  max_policy_slots: number;
+  active_policy_count: number;
+  hired_notables_count: number;
+  active_synergies_count: number;
+  global_output_mult: number;
+  regimes: { id: string; name: string; desc: string; active: boolean }[];
+  policies: {
+    id: string;
+    name: string;
+    category: string;
+    soft_power_cost: number;
+    bonus_key: string;
+    bonus_val: number;
+    unlocked: boolean;
+    equipped: boolean;
+  }[];
+  presets: { slot: number; name: string; regime_id: string; policy_ids: string[] }[];
+  notables: {
+    id: string;
+    name: string;
+    ministry: string;
+    hire_cost_pounds: number;
+    bonus_key: string;
+    bonus_val: number;
+    hired: boolean;
+    appointed: boolean;
+  }[];
+  cabinet_seats: Record<string, string>;
+  synergies: {
+    id: string;
+    name: string;
+    required_notables: string[];
+    bonus_val: number;
+    active: boolean;
+  }[];
+}
+
+export interface Era5DiplomacyMuseumPanelDto {
+  spy_workforce: number;
+  spy_cooldown_secs: number;
+  completed_spy_missions: number;
+  futures_insider_steals: number;
+  boss_hp_debuff_active: boolean;
+  displayed_wings_count: number;
+  total_wings_count: number;
+  assimilated_neighbors_count: number;
+  neighbors: {
+    id: string;
+    name: string;
+    specialty_future_id: string;
+    assimilation_soft_power: number;
+    tribute_pounds_per_sec: number;
+    affinity: number;
+    tariff_pact: boolean;
+    student_exchange: boolean;
+    assimilated: boolean;
+  }[];
+  spy_missions: {
+    id: string;
+    name: string;
+    duration_secs: number;
+    cost_pounds: number;
+    effect_key: string;
+    risk_pct: number;
+  }[];
+  active_spy_missions: {
+    mission_id: string;
+    target_neighbor_id: string;
+    remaining_secs: number;
+    total_secs: number;
+  }[];
+  museum_wings: {
+    id: string;
+    name: string;
+    source_era: string;
+    soft_power_per_item: number;
+    item_count: number;
+    displayed: boolean;
+    soft_power_per_sec: number;
+  }[];
+}
+
+export interface Era5OceanVoyagePanelDto {
+  fleet_workforce: number;
+  active_fleets_count: number;
+  max_fleets: number;
+  discovered_islands_count: number;
+  total_islands_count: number;
+  completed_voyages: number;
+  ocean_relics_count: number;
+  pending_voyage_pounds: number;
+  ships: {
+    id: string;
+    name: string;
+    cost_pounds: number;
+    speed: number;
+    cargo: number;
+    power: number;
+    workforce_req: number;
+    owned_count: number;
+  }[];
+  seas: {
+    id: string;
+    name: string;
+    duration_secs: number;
+    min_power: number;
+    discovered_islands_in_sea: number;
+    total_islands_in_sea: number;
+  }[];
+  active_fleets: {
+    fleet_idx: number;
+    ship_id: string;
+    sea_id: string;
+    remaining_secs: number;
+    total_secs: number;
+  }[];
+}
+
+export interface Era5FrontierPanelDto {
+  army_workforce: number;
+  frontier_auto_push: boolean;
+  current_stage: number;
+  max_stage_cleared: number;
+  max_stage: number;
+  stage_progress_pct: number;
+  current_army_power: number;
+  required_stage_power: number;
+  boss_hp_debuff_active: boolean;
+  barrage_buff_secs: number;
+  has_unification_emblem: boolean;
+  pending_frontier_pounds: number;
+  retreats_healed_count: number;
+  active_theater_name: string;
+  active_boss_name: string;
+  units: {
+    id: string;
+    name: string;
+    cost_pounds: number;
+    attack: number;
+    defense: number;
+    workforce_req: number;
+    owned_count: number;
+  }[];
+}
+
+export interface Era5ConstructionViewDto {
+  id: string;
+  name: string;
+  kind: string;
+  completed_stages: number;
+  total_stages: number;
+  in_progress: boolean;
+  stage_progress_pct: number;
+  next_stage_cost?: number | null;
+  effect_desc: string;
+}
+
+export interface Era5WondersPanelDto {
+  eng_workforce: number;
+  rush_buff_secs: number;
+  completed_megaprojects_count: number;
+  total_megaprojects_count: number;
+  completed_wonders_count: number;
+  total_wonders_count: number;
+  world_wonders_ready: boolean;
+  hanging_gardens_completed: boolean;
+  great_library_completed: boolean;
+  canal_stage: number;
+  megaprojects: Era5ConstructionViewDto[];
+  wonders: Era5ConstructionViewDto[];
+}
+
+export interface Era5TechPanelDto {
+  research_points: number;
+  culture_points: number;
+  unlocked_techs_count: number;
+  total_techs_count: number;
+  tech_output_mult: number;
+  unlocked_inspirations_count: number;
+  total_inspirations_count: number;
+  techs: {
+    id: string;
+    branch: string;
+    tier: number;
+    name: string;
+    prereq_id?: string | null;
+    cost_research: number;
+    cost_culture: number;
+    cost_pounds: number;
+    bonus_key: string;
+    bonus_val: number;
+    unlocked: boolean;
+  }[];
+  milestones: {
+    id: string;
+    category: string;
+    name: string;
+    target_value: number;
+    current_value: number;
+    claimable: boolean;
+    reward_pounds: number;
+    claimed: boolean;
+  }[];
+  claimed_milestones_count: number;
+  total_milestones_count: number;
+}
+
+export interface Era5CompendiumPanelDto {
+  discovered_count: number;
+  hinted_count: number;
+  total_count: number;
+  compendium_mult: number;
+  clues: { id: string; name: string; qty: number }[];
+  trials: { id: string; name: string; reward_title: string; completed: boolean }[];
+  electrification_charter_completed: boolean;
+  era6_ready: boolean;
+  electrification_requirements: string[];
+  entries: { id: string; category: string; name: string; state: "fog" | "hinted" | "discovered" }[];
+}
+
+export async function fetchEra5OverviewPanel(): Promise<Era5OverviewPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5OverviewPanelDto>("get_era5_overview_panel");
+  return httpJson<Era5OverviewPanelDto>("/api/panel/era5_overview");
+}
+
+export async function fetchEra5ProvincesPanel(): Promise<Era5ProvincesPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5ProvincesPanelDto>("get_era5_provinces_panel");
+  return httpJson<Era5ProvincesPanelDto>("/api/panel/era5_provinces");
+}
+
+export async function fetchEra5FuturesWarehousePanel(): Promise<Era5FuturesWarehousePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5FuturesWarehousePanelDto>("get_era5_futures_warehouse_panel");
+  return httpJson<Era5FuturesWarehousePanelDto>("/api/panel/era5_futures_warehouse");
+}
+
+export async function fetchEra5HeavyIndustryPanel(): Promise<Era5HeavyIndustryPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5HeavyIndustryPanelDto>("get_era5_heavy_industry_panel");
+  return httpJson<Era5HeavyIndustryPanelDto>("/api/panel/era5_heavy_industry");
+}
+
+export async function fetchEra5RailwaysGovernorsPanel(): Promise<Era5RailwaysGovernorsPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5RailwaysGovernorsPanelDto>("get_era5_railways_governors_panel");
+  return httpJson<Era5RailwaysGovernorsPanelDto>("/api/panel/era5_railways_governors");
+}
+
+export async function fetchEra5CabinetPolicyPanel(): Promise<Era5CabinetPolicyPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5CabinetPolicyPanelDto>("get_era5_cabinet_policy_panel");
+  return httpJson<Era5CabinetPolicyPanelDto>("/api/panel/era5_cabinet_policy");
+}
+
+export async function fetchEra5DiplomacyMuseumPanel(): Promise<Era5DiplomacyMuseumPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5DiplomacyMuseumPanelDto>("get_era5_diplomacy_museum_panel");
+  return httpJson<Era5DiplomacyMuseumPanelDto>("/api/panel/era5_diplomacy_museum");
+}
+
+export async function fetchEra5OceanVoyagePanel(): Promise<Era5OceanVoyagePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5OceanVoyagePanelDto>("get_era5_ocean_voyage_panel");
+  return httpJson<Era5OceanVoyagePanelDto>("/api/panel/era5_ocean_voyage");
+}
+
+export async function fetchEra5FrontierPanel(): Promise<Era5FrontierPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5FrontierPanelDto>("get_era5_frontier_panel");
+  return httpJson<Era5FrontierPanelDto>("/api/panel/era5_frontier");
+}
+
+export async function fetchEra5WondersPanel(): Promise<Era5WondersPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5WondersPanelDto>("get_era5_wonders_panel");
+  return httpJson<Era5WondersPanelDto>("/api/panel/era5_wonders");
+}
+
+export async function fetchEra5TechPanel(): Promise<Era5TechPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5TechPanelDto>("get_era5_tech_panel");
+  return httpJson<Era5TechPanelDto>("/api/panel/era5_tech");
+}
+
+export async function fetchEra5CompendiumPanel(): Promise<Era5CompendiumPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era5CompendiumPanelDto>("get_era5_compendium_panel");
+  return httpJson<Era5CompendiumPanelDto>("/api/panel/era5_compendium");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

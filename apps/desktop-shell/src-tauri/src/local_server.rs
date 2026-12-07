@@ -537,6 +537,102 @@ pub fn spawn_local_server(
                         }
                         Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
                     },
+                    (Method::Get, "/api/panel/era5_overview") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_overview_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_provinces") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_provinces_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_futures_warehouse") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_futures_warehouse_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_heavy_industry") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_heavy_industry_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_railways_governors") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_railways_governors_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_cabinet_policy") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_cabinet_policy_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_diplomacy_museum") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_diplomacy_museum_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_ocean_voyage") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_ocean_voyage_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_frontier") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_frontier_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_wonders") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_wonders_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_tech") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_tech_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era5_compendium") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era5_compendium_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
                     (Method::Post, "/api/command") => {
                         let mut body = String::new();
                         let _ = req.as_reader().read_to_string(&mut body);

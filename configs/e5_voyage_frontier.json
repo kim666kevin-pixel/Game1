@@ -1,0 +1,616 @@
+{
+  "ships": [
+    {
+      "id": "ship_galleon",
+      "name": "盖伦巨商船",
+      "cost_pounds": 4000,
+      "speed": 1,
+      "cargo": 120,
+      "power": 40,
+      "workforce_req": 4
+    },
+    {
+      "id": "ship_clipper",
+      "name": "高速飞剪船",
+      "cost_pounds": 7500,
+      "speed": 1.8,
+      "cargo": 90,
+      "power": 55,
+      "workforce_req": 4
+    },
+    {
+      "id": "ship_paddle_frigate",
+      "name": "蒸汽明轮护卫舰",
+      "cost_pounds": 14000,
+      "speed": 1.4,
+      "cargo": 100,
+      "power": 120,
+      "workforce_req": 5
+    },
+    {
+      "id": "ship_ironclad",
+      "name": "铁甲战列舰",
+      "cost_pounds": 32000,
+      "speed": 1.2,
+      "cargo": 80,
+      "power": 280,
+      "workforce_req": 6
+    },
+    {
+      "id": "ship_research",
+      "name": "深海科考船",
+      "cost_pounds": 24000,
+      "speed": 1.5,
+      "cargo": 110,
+      "power": 90,
+      "workforce_req": 5
+    },
+    {
+      "id": "ship_trawler",
+      "name": "远洋捕捞母舰",
+      "cost_pounds": 18000,
+      "speed": 1.1,
+      "cargo": 220,
+      "power": 75,
+      "workforce_req": 5
+    },
+    {
+      "id": "ship_icebreaker",
+      "name": "破冰探险船",
+      "cost_pounds": 45000,
+      "speed": 1.3,
+      "cargo": 130,
+      "power": 240,
+      "workforce_req": 6
+    },
+    {
+      "id": "ship_armored_cruiser",
+      "name": "装甲巡洋舰",
+      "cost_pounds": 68000,
+      "speed": 1.6,
+      "cargo": 110,
+      "power": 420,
+      "workforce_req": 7
+    },
+    {
+      "id": "ship_supply_tender",
+      "name": "远洋补给舰",
+      "cost_pounds": 28000,
+      "speed": 1.3,
+      "cargo": 260,
+      "power": 80,
+      "workforce_req": 5
+    },
+    {
+      "id": "ship_treasure_barge",
+      "name": "沉金打捞船",
+      "cost_pounds": 52000,
+      "speed": 1.2,
+      "cargo": 240,
+      "power": 160,
+      "workforce_req": 6
+    },
+    {
+      "id": "ship_storm_corvette",
+      "name": "风暴破浪轻巡",
+      "cost_pounds": 85000,
+      "speed": 2,
+      "cargo": 140,
+      "power": 510,
+      "workforce_req": 7
+    },
+    {
+      "id": "ship_dreadnought",
+      "name": "帝国无畏旗舰",
+      "cost_pounds": 160000,
+      "speed": 1.5,
+      "cargo": 200,
+      "power": 950,
+      "workforce_req": 8
+    }
+  ],
+  "seas": [
+    {
+      "id": "sea_emerald",
+      "name": "翡翠海",
+      "duration_secs": 3600,
+      "min_power": 80
+    },
+    {
+      "id": "sea_storm",
+      "name": "风暴洋",
+      "duration_secs": 7200,
+      "min_power": 240
+    },
+    {
+      "id": "sea_spice",
+      "name": "香料群岛海",
+      "duration_secs": 10800,
+      "min_power": 520
+    },
+    {
+      "id": "sea_polar",
+      "name": "极地冰海",
+      "duration_secs": 14400,
+      "min_power": 980
+    },
+    {
+      "id": "sea_mist",
+      "name": "迷雾禁海",
+      "duration_secs": 21600,
+      "min_power": 1800
+    }
+  ],
+  "islands": [
+    {
+      "id": "island_1_1",
+      "name": "翡翠海·第1奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 12000,
+      "relic_name": "翡翠海海洋圣物#1"
+    },
+    {
+      "id": "island_1_2",
+      "name": "翡翠海·第2奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 13800,
+      "relic_name": "翡翠海海洋圣物#2"
+    },
+    {
+      "id": "island_1_3",
+      "name": "翡翠海·第3奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 15600,
+      "relic_name": "翡翠海海洋圣物#3"
+    },
+    {
+      "id": "island_1_4",
+      "name": "翡翠海·第4奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 17400,
+      "relic_name": "翡翠海海洋圣物#4"
+    },
+    {
+      "id": "island_1_5",
+      "name": "翡翠海·第5奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 19200,
+      "relic_name": "翡翠海海洋圣物#5"
+    },
+    {
+      "id": "island_1_6",
+      "name": "翡翠海·第6奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 21000,
+      "relic_name": "翡翠海海洋圣物#6"
+    },
+    {
+      "id": "island_1_7",
+      "name": "翡翠海·第7奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 22800,
+      "relic_name": "翡翠海海洋圣物#7"
+    },
+    {
+      "id": "island_1_8",
+      "name": "翡翠海·第8奇遇岛",
+      "sea_id": "sea_emerald",
+      "reward_pounds": 24600,
+      "relic_name": "翡翠海海洋圣物#8"
+    },
+    {
+      "id": "island_2_1",
+      "name": "风暴洋·第1奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 25200,
+      "relic_name": "风暴洋海洋圣物#1"
+    },
+    {
+      "id": "island_2_2",
+      "name": "风暴洋·第2奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 28980,
+      "relic_name": "风暴洋海洋圣物#2"
+    },
+    {
+      "id": "island_2_3",
+      "name": "风暴洋·第3奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 32760,
+      "relic_name": "风暴洋海洋圣物#3"
+    },
+    {
+      "id": "island_2_4",
+      "name": "风暴洋·第4奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 36540,
+      "relic_name": "风暴洋海洋圣物#4"
+    },
+    {
+      "id": "island_2_5",
+      "name": "风暴洋·第5奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 40320,
+      "relic_name": "风暴洋海洋圣物#5"
+    },
+    {
+      "id": "island_2_6",
+      "name": "风暴洋·第6奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 44100,
+      "relic_name": "风暴洋海洋圣物#6"
+    },
+    {
+      "id": "island_2_7",
+      "name": "风暴洋·第7奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 47880,
+      "relic_name": "风暴洋海洋圣物#7"
+    },
+    {
+      "id": "island_2_8",
+      "name": "风暴洋·第8奇遇岛",
+      "sea_id": "sea_storm",
+      "reward_pounds": 51660,
+      "relic_name": "风暴洋海洋圣物#8"
+    },
+    {
+      "id": "island_3_1",
+      "name": "香料群岛海·第1奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 52920,
+      "relic_name": "香料群岛海海洋圣物#1"
+    },
+    {
+      "id": "island_3_2",
+      "name": "香料群岛海·第2奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 60858,
+      "relic_name": "香料群岛海海洋圣物#2"
+    },
+    {
+      "id": "island_3_3",
+      "name": "香料群岛海·第3奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 68796,
+      "relic_name": "香料群岛海海洋圣物#3"
+    },
+    {
+      "id": "island_3_4",
+      "name": "香料群岛海·第4奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 76734,
+      "relic_name": "香料群岛海海洋圣物#4"
+    },
+    {
+      "id": "island_3_5",
+      "name": "香料群岛海·第5奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 84672,
+      "relic_name": "香料群岛海海洋圣物#5"
+    },
+    {
+      "id": "island_3_6",
+      "name": "香料群岛海·第6奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 92610,
+      "relic_name": "香料群岛海海洋圣物#6"
+    },
+    {
+      "id": "island_3_7",
+      "name": "香料群岛海·第7奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 100548,
+      "relic_name": "香料群岛海海洋圣物#7"
+    },
+    {
+      "id": "island_3_8",
+      "name": "香料群岛海·第8奇遇岛",
+      "sea_id": "sea_spice",
+      "reward_pounds": 108486,
+      "relic_name": "香料群岛海海洋圣物#8"
+    },
+    {
+      "id": "island_4_1",
+      "name": "极地冰海·第1奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 111132,
+      "relic_name": "极地冰海海洋圣物#1"
+    },
+    {
+      "id": "island_4_2",
+      "name": "极地冰海·第2奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 127801.8,
+      "relic_name": "极地冰海海洋圣物#2"
+    },
+    {
+      "id": "island_4_3",
+      "name": "极地冰海·第3奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 144471.6,
+      "relic_name": "极地冰海海洋圣物#3"
+    },
+    {
+      "id": "island_4_4",
+      "name": "极地冰海·第4奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 161141.4,
+      "relic_name": "极地冰海海洋圣物#4"
+    },
+    {
+      "id": "island_4_5",
+      "name": "极地冰海·第5奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 177811.2,
+      "relic_name": "极地冰海海洋圣物#5"
+    },
+    {
+      "id": "island_4_6",
+      "name": "极地冰海·第6奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 194481,
+      "relic_name": "极地冰海海洋圣物#6"
+    },
+    {
+      "id": "island_4_7",
+      "name": "极地冰海·第7奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 211150.8,
+      "relic_name": "极地冰海海洋圣物#7"
+    },
+    {
+      "id": "island_4_8",
+      "name": "极地冰海·第8奇遇岛",
+      "sea_id": "sea_polar",
+      "reward_pounds": 227820.6,
+      "relic_name": "极地冰海海洋圣物#8"
+    },
+    {
+      "id": "island_5_1",
+      "name": "迷雾禁海·第1奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 233377.2,
+      "relic_name": "迷雾禁海海洋圣物#1"
+    },
+    {
+      "id": "island_5_2",
+      "name": "迷雾禁海·第2奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 268383.8,
+      "relic_name": "迷雾禁海海洋圣物#2"
+    },
+    {
+      "id": "island_5_3",
+      "name": "迷雾禁海·第3奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 303390.4,
+      "relic_name": "迷雾禁海海洋圣物#3"
+    },
+    {
+      "id": "island_5_4",
+      "name": "迷雾禁海·第4奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 338396.9,
+      "relic_name": "迷雾禁海海洋圣物#4"
+    },
+    {
+      "id": "island_5_5",
+      "name": "迷雾禁海·第5奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 373403.5,
+      "relic_name": "迷雾禁海海洋圣物#5"
+    },
+    {
+      "id": "island_5_6",
+      "name": "迷雾禁海·第6奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 408410.1,
+      "relic_name": "迷雾禁海海洋圣物#6"
+    },
+    {
+      "id": "island_5_7",
+      "name": "迷雾禁海·第7奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 443416.7,
+      "relic_name": "迷雾禁海海洋圣物#7"
+    },
+    {
+      "id": "island_5_8",
+      "name": "迷雾禁海·第8奇遇岛",
+      "sea_id": "sea_mist",
+      "reward_pounds": 478423.3,
+      "relic_name": "迷雾禁海海洋圣物#8"
+    }
+  ],
+  "army_units": [
+    {
+      "id": "unit_line_infantry",
+      "name": "线列火枪团",
+      "cost_pounds": 1500,
+      "attack": 35,
+      "defense": 30,
+      "workforce_req": 4
+    },
+    {
+      "id": "unit_dragoon",
+      "name": "重装龙骑兵",
+      "cost_pounds": 2800,
+      "attack": 60,
+      "defense": 45,
+      "workforce_req": 5
+    },
+    {
+      "id": "unit_breech_artillery",
+      "name": "后膛野战炮团",
+      "cost_pounds": 5500,
+      "attack": 115,
+      "defense": 40,
+      "workforce_req": 6
+    },
+    {
+      "id": "unit_gatling",
+      "name": "加特林速射连",
+      "cost_pounds": 8000,
+      "attack": 150,
+      "defense": 65,
+      "workforce_req": 5
+    },
+    {
+      "id": "unit_steam_tank",
+      "name": "铁甲蒸汽战车",
+      "cost_pounds": 16000,
+      "attack": 240,
+      "defense": 210,
+      "workforce_req": 7
+    },
+    {
+      "id": "unit_rail_gun",
+      "name": "装甲铁路炮支援",
+      "cost_pounds": 26000,
+      "attack": 380,
+      "defense": 160,
+      "workforce_req": 8
+    },
+    {
+      "id": "unit_sapper",
+      "name": "工兵爆破团",
+      "cost_pounds": 12000,
+      "attack": 185,
+      "defense": 130,
+      "workforce_req": 5
+    },
+    {
+      "id": "unit_telegraph",
+      "name": "战地电报指挥连",
+      "cost_pounds": 14000,
+      "attack": 120,
+      "defense": 150,
+      "workforce_req": 4
+    },
+    {
+      "id": "unit_field_medical",
+      "name": "野战医疗纵队",
+      "cost_pounds": 11000,
+      "attack": 60,
+      "defense": 260,
+      "workforce_req": 4
+    },
+    {
+      "id": "unit_marines",
+      "name": "海军陆战队",
+      "cost_pounds": 22000,
+      "attack": 310,
+      "defense": 220,
+      "workforce_req": 6
+    },
+    {
+      "id": "unit_ski_jaeger",
+      "name": "极地滑雪猎兵",
+      "cost_pounds": 29000,
+      "attack": 390,
+      "defense": 250,
+      "workforce_req": 6
+    },
+    {
+      "id": "unit_balloon_recon",
+      "name": "热气球空中侦察营",
+      "cost_pounds": 34000,
+      "attack": 440,
+      "defense": 200,
+      "workforce_req": 5
+    }
+  ],
+  "frontier_theaters": [
+    {
+      "theater_id": 1,
+      "name": "荒漠外围防线",
+      "start_stage": 1,
+      "end_stage": 10,
+      "boss_name": "沙暴前锋统领",
+      "recommended_power": 120,
+      "reward_pounds": 8000
+    },
+    {
+      "theater_id": 2,
+      "name": "荒漠要塞",
+      "start_stage": 11,
+      "end_stage": 20,
+      "boss_name": "铁壁沙皇总督",
+      "recommended_power": 222,
+      "reward_pounds": 17600
+    },
+    {
+      "theater_id": 3,
+      "name": "雨林泥沼前哨",
+      "start_stage": 21,
+      "end_stage": 30,
+      "boss_name": "丛林伏击长",
+      "recommended_power": 410,
+      "reward_pounds": 38720
+    },
+    {
+      "theater_id": 4,
+      "name": "雨林游击防线",
+      "start_stage": 31,
+      "end_stage": 40,
+      "boss_name": "毒瘴游击统帅",
+      "recommended_power": 759,
+      "reward_pounds": 85184
+    },
+    {
+      "theater_id": 5,
+      "name": "极地冰原前哨",
+      "start_stage": 41,
+      "end_stage": 50,
+      "boss_name": "寒铁破冰将",
+      "recommended_power": 1405,
+      "reward_pounds": 187404.8
+    },
+    {
+      "theater_id": 6,
+      "name": "极地冰原阵地",
+      "start_stage": 51,
+      "end_stage": 60,
+      "boss_name": "霜冻元帅",
+      "recommended_power": 2600,
+      "reward_pounds": 412290.6
+    },
+    {
+      "theater_id": 7,
+      "name": "火山外岛防线",
+      "start_stage": 61,
+      "end_stage": 70,
+      "boss_name": "黑曜石卫队长",
+      "recommended_power": 4810,
+      "reward_pounds": 907039.2
+    },
+    {
+      "theater_id": 8,
+      "name": "火山铁甲壁垒",
+      "start_stage": 71,
+      "end_stage": 80,
+      "boss_name": "熔岩要塞司令",
+      "recommended_power": 8899,
+      "reward_pounds": 1995486.3
+    },
+    {
+      "theater_id": 9,
+      "name": "深海前哨群礁",
+      "start_stage": 81,
+      "end_stage": 90,
+      "boss_name": "暴风海盗提督",
+      "recommended_power": 16464,
+      "reward_pounds": 4390069.9
+    },
+    {
+      "theater_id": 10,
+      "name": "深海海盗王舰队",
+      "start_stage": 91,
+      "end_stage": 100,
+      "boss_name": "深海海盗王",
+      "recommended_power": 30459,
+      "reward_pounds": 9658153.7
+    }
+  ]
+}

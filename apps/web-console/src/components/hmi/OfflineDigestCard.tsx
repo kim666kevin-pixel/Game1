@@ -3,7 +3,7 @@ import type { OfflineReportDto } from "../../tauriBridge";
 interface OfflineDigestCardProps {
   report: OfflineReportDto;
   compact?: boolean;
-  onNavigate: (era: "era1" | "era2" | "era3" | "era4", tab: string) => void;
+  onNavigate: (era: "era1" | "era2" | "era3" | "era4" | "era5", tab: string) => void;
   onDismiss: () => void;
 }
 

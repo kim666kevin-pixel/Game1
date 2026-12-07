@@ -6,7 +6,7 @@ import { StarIcon } from "./Icons";
 interface InPlaceWorkforceBarProps {
   nodeId: string;
   label: string;
-  era?: "era1" | "era2" | "era3" | "era4";
+  era?: "era1" | "era2" | "era3" | "era4" | "era5";
   drawer?: DrawerQuickDto;
   workforce?: WorkforceOverviewDto;
   onRefresh?: () => void;
@@ -35,21 +35,25 @@ export function InPlaceWorkforceBar({
   const cap = info?.cap ?? 0;
   const idle = wf?.idle_count ?? 0;
   const allocCmd =
-    era === "era4"
-      ? "allocate_era4_workforce"
-      : era === "era3"
-        ? "allocate_era3_workforce"
-        : era === "era2"
-          ? "allocate_era2_workforce"
-          : "allocate_workforce";
+    era === "era5"
+      ? "allocate_era5_workforce"
+      : era === "era4"
+        ? "allocate_era4_workforce"
+        : era === "era3"
+          ? "allocate_era3_workforce"
+          : era === "era2"
+            ? "allocate_era2_workforce"
+            : "allocate_workforce";
   const fillCmd =
-    era === "era4"
-      ? "fill_era4_workforce"
-      : era === "era3"
-        ? "fill_era3_workforce"
-        : era === "era2"
-          ? "fill_era2_workforce"
-          : "fill_workforce";
+    era === "era5"
+      ? "fill_era5_workforce"
+      : era === "era4"
+        ? "fill_era4_workforce"
+        : era === "era3"
+          ? "fill_era3_workforce"
+          : era === "era2"
+            ? "fill_era2_workforce"
+            : "fill_workforce";
 
   const dispatch = async (cmd: Record<string, unknown>) => {
     if (onCommand) {

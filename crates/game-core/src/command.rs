@@ -292,6 +292,76 @@ pub enum GameCommand {
     UseEra4Clue { clue_id: String },
     CompleteEra4Trial { trial_id: String },
     CompleteEra4FoundingExpo,
+    // Era 5 (M1)
+    EnterEra5,
+    AllocateEra5Workforce { node_id: String, delta: i32 },
+    FillEra5Workforce { node_id: String },
+    ReclaimEra5IdleWorkforce,
+    ApplyEra5WorkforcePreset { preset_id: String },
+    OpenEra5Province { province_id: String },
+    UpgradeEra5Province { province_id: String },
+    BuildEra5ProvinceFacility { province_id: String },
+    HarvestEra5Provinces,
+    // Era 5 (M2)
+    SetEra5WarehouseAutoLock { enabled: bool },
+    SellAllEra5Overflow,
+    OpenEra5Futures {
+        contract_id: String,
+        is_long: bool,
+        leverage: u8,
+        margin_pounds: f64,
+        take_profit_pct: Option<f64>,
+        stop_loss_pct: Option<f64>,
+    },
+    CloseEra5Futures { position_id: u64 },
+    SetEra5QuantGrid {
+        enabled: bool,
+        contract_id: String,
+        buy_below_pct: f64,
+        sell_above_pct: f64,
+        margin_per_trade: f64,
+        leverage: u8,
+    },
+    Era5FocusFuturesInsiderLock,
+    SetEra5IndustryRecipe {
+        line_id: String,
+        queue_idx: usize,
+        recipe_id: String,
+    },
+    UpgradeEra5IndustryQueues { line_id: String },
+    BuildEra5Railway { railway_id: String },
+    BuyEra5Train { train_id: String },
+    AssignEra5Governor { province_id: String, template_id: String },
+    // Era 5 (M3)
+    SwitchEra5Regime { regime_id: String },
+    UnlockEra5Policy { policy_id: String },
+    EquipEra5Policy { policy_id: String, equip: bool },
+    SaveEra5RegimePreset { slot: usize, name: String },
+    ApplyEra5RegimePreset { slot: usize },
+    HireEra5Notable { notable_id: String },
+    AppointEra5Minister { ministry: String, notable_id: String },
+    Era5DiplomacyAction { neighbor_id: String, action: String },
+    StartEra5SpyMission { mission_id: String, neighbor_id: String },
+    Era5FocusSpyLightning,
+    DisplayEra5MuseumWing { wing_id: String },
+    // Era 5 (M4)
+    BuildEra5Ship { ship_id: String },
+    DispatchEra5Fleet { ship_id: String, sea_id: String },
+    CollectEra5VoyageRewards,
+    Era5FocusFleetSurge,
+    RecruitEra5ArmyUnit { unit_id: String },
+    ToggleEra5FrontierPush { enabled: bool },
+    CollectEra5FrontierRewards,
+    Era5FocusArmyBarrage,
+    // Era 5 (M5)
+    StartEra5MegaprojectStage { project_id: String },
+    StartEra5WonderStage { wonder_id: String },
+    Era5FocusWonderRush,
+    UnlockEra5Tech { tech_id: String },
+    ClaimEra5Milestone { milestone_id: String },
+    UseEra5Clue { clue_id: String },
+    CompleteEra5Trial { trial_id: String },
+    CompleteEra5ElectrificationExpo,
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -449,6 +519,26 @@ pub struct HudSummaryDto {
     pub era4_rate_display: String,
     #[serde(default)]
     pub era4_preview_legacy_points: u32,
+    #[serde(default)]
+    pub era5_unlocked: bool,
+    #[serde(default)]
+    pub treasury_pounds_display: String,
+    #[serde(default)]
+    pub era5_soft_power_display: String,
+    #[serde(default)]
+    pub era5_workforce_allocated: u32,
+    #[serde(default)]
+    pub era5_workforce_capacity: u32,
+    #[serde(default)]
+    pub era5_workforce_idle: u32,
+    #[serde(default)]
+    pub executive_energy: u32,
+    #[serde(default)]
+    pub executive_energy_max: u32,
+    #[serde(default)]
+    pub era5_frontier_stage: u32,
+    #[serde(default)]
+    pub era5_rate_display: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -540,6 +630,12 @@ pub struct DrawerQuickDto {
     pub era4_next_unlock_hint: Option<String>,
     #[serde(default)]
     pub era4_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
+    #[serde(default)]
+    pub era5_unlocked_tabs: Vec<String>,
+    #[serde(default)]
+    pub era5_next_unlock_hint: Option<String>,
+    #[serde(default)]
+    pub era5_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

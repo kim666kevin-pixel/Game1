@@ -9,6 +9,7 @@ pub mod endgame;
 pub mod era2;
 pub mod era3;
 pub mod era4;
+pub mod era5;
 pub mod events;
 pub mod farming;
 pub mod fishing;
@@ -136,6 +137,18 @@ use crate::era4::{
     progression::Era4ProgressionPanelDto, scripting::{Era4ScriptingPanelDto, LogicOp},
     steam::Era4SteamPanelDto, trade::Era4TradePanelDto, Era4OverviewPanelDto, Era4State,
     ERA4_STARTING_GUILD_GOLD_CAP, MAX_OVERCLOCK_ENERGY,
+};
+use crate::era5::cabinet_diplomacy::{
+    CrossEraMuseumCounts, Era5CabinetPolicyPanelDto, Era5DiplomacyMuseumPanelDto,
+};
+use crate::era5::futures_warehouse::Era5FuturesWarehousePanelDto;
+use crate::era5::industry_railway::{Era5HeavyIndustryPanelDto, Era5RailwaysGovernorsPanelDto};
+use crate::era5::progression::{Era5CompendiumPanelDto, Era5TechPanelDto};
+use crate::era5::provinces::Era5ProvincesPanelDto;
+use crate::era5::voyage_frontier::{Era5FrontierPanelDto, Era5OceanVoyagePanelDto};
+use crate::era5::wonders::Era5WondersPanelDto;
+use crate::era5::{
+    Era5OverviewPanelDto, Era5State, ERA5_STARTING_POUNDS_CAP, MAX_EXECUTIVE_ENERGY,
 };
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
@@ -295,6 +308,7 @@ pub struct GameEngine {
     era2: Era2State,
     era3: Era3State,
     era4: Era4State,
+    era5: Era5State,
     lifetime_coins_earned: f64,
     heirlooms: Vec<HeirloomSlot>,
     chronicles: Vec<ChronicleEntry>,
@@ -459,6 +473,7 @@ impl GameEngine {
             era2,
             era3: snap.era3,
             era4: snap.era4,
+            era5: snap.era5,
             lifetime_coins_earned,
             heirlooms: snap.heirlooms,
             chronicles,
@@ -516,6 +531,7 @@ impl GameEngine {
             era2: self.era2.clone(),
             era3: self.era3.clone(),
             era4: self.era4.clone(),
+            era5: self.era5.clone(),
             lifetime_coins_earned: self.lifetime_coins_earned,
             heirlooms: self.heirlooms.clone(),
             chronicles: self.chronicles.clone(),
@@ -560,6 +576,7 @@ impl GameEngine {
             let e2_earned_before = self.era2.total_silver_earned.to_f64_clamped();
             let e3_earned_before = self.era3.era3_total_town_coins_earned.to_f64_clamped();
             let e4_earned_before = self.era4.era4_total_guild_gold_earned.to_f64_clamped();
+            let e5_earned_before = self.era5.era5_total_pounds_earned.to_f64_clamped();
             let e4_exp_before = self.era4.military_council.max_stage_cleared;
             let e4_trips_before = self.era4.trade.total_arbitrage_trips;
             let bottles_before = self.fishing.bottle_count;
@@ -606,7 +623,10 @@ impl GameEngine {
             let approx_gain =
                 (wheat_after.to_f64_clamped() - wheat_before.to_f64_clamped()).max(0.0);
 
-            let (era_label, currency_label, currency_gained_display) = if self.era4.unlocked {
+            let (era_label, currency_label, currency_gained_display) = if self.era5.unlocked {
+                let g = (self.era5.era5_total_pounds_earned.to_f64_clamped() - e5_earned_before).max(0.0);
+                ("时代 5·铁血邦国", "国库金镑", BigNumber::from_f64(g).format_short())
+            } else if self.era4.unlocked {
                 let g = (self.era4.era4_total_guild_gold_earned.to_f64_clamped() - e4_earned_before).max(0.0);
                 ("时代 4·商业城镇", "商埠金币", BigNumber::from_f64(g).format_short())
             } else if self.era3.unlocked {
@@ -622,7 +642,9 @@ impl GameEngine {
 
             let mut highlights: Vec<OfflineHighlightDto> = Vec::new();
             if let Some(first_ready) = self.ready_heirloom_slots().first() {
-                let target_era = if self.era4.unlocked {
+                let target_era = if self.era5.unlocked {
+                    "era5"
+                } else if self.era4.unlocked {
                     "era4"
                 } else if self.era3.unlocked {
                     "era3"
@@ -631,7 +653,9 @@ impl GameEngine {
                 } else {
                     "era1"
                 };
-                let target_tab = if self.era4.unlocked {
+                let target_tab = if self.era5.unlocked {
+                    "e5_compendium"
+                } else if self.era4.unlocked {
                     "e4_compendium"
                 } else if self.era3.unlocked {
                     "e3_compendium"
@@ -1359,7 +1383,7 @@ impl GameEngine {
 
         let protected = self.weather.defenses.is_protected(self.weather.current);
         let winter_immune = self.bonsai.winter_immunity;
-        let (weather_speed_mult, weather_moisture_delta, weather_fertility_delta) =
+        let (weather_speed_mult, weather_moisture_delta, weather_fertility_delta): (f64, f64, f64) =
             match (self.weather.current, protected) {
                 (WeatherKind::Drought, false) => (0.95, -0.25, 0.0),
                 (WeatherKind::Rainstorm, _) => (1.0, 0.5, -0.03),
@@ -1375,6 +1399,24 @@ impl GameEngine {
                 (WeatherKind::Hail, false) => (0.80, 0.05, -0.04),
                 _ => (1.0, 0.0, 0.0),
             };
+
+        let hanging_gardens =
+            self.era5.unlocked && self.era5.wonders.hanging_gardens_completed();
+        let weather_speed_mult = if hanging_gardens {
+            weather_speed_mult.max(1.0)
+        } else {
+            weather_speed_mult
+        };
+        let weather_moisture_delta = if hanging_gardens {
+            weather_moisture_delta.max(0.0)
+        } else {
+            weather_moisture_delta
+        };
+        let weather_fertility_delta = if hanging_gardens {
+            weather_fertility_delta.max(0.0)
+        } else {
+            weather_fertility_delta
+        };
 
         let rate = self.current_rate_f64();
         let gain = BigNumber::from_f64(rate * dt_secs);
@@ -1393,6 +1435,11 @@ impl GameEngine {
                 self.era4.steam.era1_farm_feedback_multiplier()
             } else {
                 1.0
+            }
+            * if self.era5.unlocked {
+                self.era5.industry_railway.era1_farm_feedback_multiplier()
+            } else {
+                1.0
             };
         let eff_weather_moisture = match (self.weather.current, self.irrigation_tier) {
             (WeatherKind::Drought, 2) => weather_moisture_delta * 0.5,
@@ -1405,11 +1452,16 @@ impl GameEngine {
                 plot.fertility = MANURE_FERTILITY_LOCK;
             }
             if let Some(crop) = find_crop(&self.crops, &plot.crop_id) {
+                let plot_speed_mult = if hanging_gardens && plot.rotation_streak >= 1 {
+                    speed_mult * 2.0
+                } else {
+                    speed_mult
+                };
                 advance_plot(
                     plot,
                     crop,
                     &term,
-                    speed_mult,
+                    plot_speed_mult,
                     weather_speed_mult,
                     eff_weather_moisture,
                     weather_fertility_delta,
@@ -1773,6 +1825,12 @@ impl GameEngine {
                     let _ = self.apply_command(GameCommand::SellAll { category: None });
                 }
             }
+        }
+
+        if self.era5.unlocked {
+            let counts = self.era5_museum_counts();
+            self.era5
+                .advance_era5_with_museum(dt_secs, self.focus_energy, counts);
         }
 
         if self.era4.unlocked {
@@ -8021,6 +8079,787 @@ impl GameEngine {
                     }
                 }
             }
+            GameCommand::EnterEra5 => {
+                if self.era5.unlocked {
+                    ok = false;
+                    "已进入时代 5：铁血邦国".to_string()
+                } else if !self.era4.progression.founding_expo_completed {
+                    ok = false;
+                    "需先完成时代 4【万商云集博览会与立国玉玺】才可迈入时代 5".to_string()
+                } else {
+                    let guild_gold = self.era4.guild_gold.to_f64_clamped();
+                    let converted = (guild_gold / 1000.0)
+                        .min(ERA5_STARTING_POUNDS_CAP)
+                        .max(200.0);
+                    self.era5.unlocked = true;
+                    // 启动国库金镑绝不计入 era5_total_pounds_earned 解锁门槛
+                    self.era5.add_starting_pounds(converted);
+                    self.era5.sync_province_metrics();
+                    let msg = format!(
+                        "正式迈入时代 5【铁血邦国】！按 1000:1 兑换启动国库金镑 {:.0}，50 标准帝国编制与大平原/赤道雨林双行省就位！",
+                        converted
+                    );
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: 5,
+                            tag: "era_start".to_string(),
+                            text: "时代 5·铁血邦国：六大生态行省画卷展开，50 标准帝国编制集结，重工与大航海时代揭幕。".to_string(),
+                        },
+                    );
+                    advance_lineages_for_era(
+                        &mut self.companion_lineages,
+                        5,
+                        self.last_tick_ms,
+                        &mut self.chronicles,
+                    );
+                    msg
+                }
+            }
+            GameCommand::AllocateEra5Workforce { node_id, delta } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.allocate_workforce(&node_id, delta) {
+                        Ok(cnt) => format!("时代 5 编制「{node_id}」当前分配 {cnt} 单位"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::FillEra5Workforce { node_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.fill_workforce(&node_id) {
+                        Ok(cnt) => format!("时代 5 编制「{node_id}」已满编至 {cnt} 单位"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ReclaimEra5IdleWorkforce => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    let cleared = self.era5.reclaim_idle_workforce();
+                    format!("已回收时代 5 全部 {cleared} 单位帝国编制")
+                }
+            }
+            GameCommand::ApplyEra5WorkforcePreset { preset_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.apply_workforce_preset(&preset_id) {
+                        Ok(name) => format!("已切换时代 5 国家排班预设：{name}"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::OpenEra5Province { province_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.open_province(&province_id) {
+                        Ok(name) => {
+                            let msg = format!("成功开拓新行省【{name}】！帝国编制上限同步扩充");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra5Province { province_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.upgrade_province(&province_id) {
+                        Ok((name, tier)) => format!("行省【{name}】建设升至第 {tier} 阶"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra5ProvinceFacility { province_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.build_province_counter_facility(&province_id) {
+                        Ok(name) => format!("行省防灾与配套设施【{name}】竣工，环境减产已破解"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::HarvestEra5Provinces => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    let (pounds, goods_cnt) = self.era5.harvest_provinces();
+                    format!(
+                        "收取六大行省产出：{pounds:.0} 国库金镑，{goods_cnt} 份行省特产入大仓"
+                    )
+                }
+            }
+            GameCommand::SetEra5WarehouseAutoLock { enabled } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    self.era5.futures_warehouse.auto_lock_materials = enabled;
+                    format!(
+                        "帝国大仓原料自动锁留：{}",
+                        if enabled { "开启" } else { "关闭" }
+                    )
+                }
+            }
+            GameCommand::SellAllEra5Overflow => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    let (units, pounds) = self.era5.sell_all_overflow();
+                    format!("帝国大仓一键清仓非滞销溢出品 {units} 件，入账 {pounds:.0} 国库金镑")
+                }
+            }
+            GameCommand::OpenEra5Futures {
+                contract_id,
+                is_long,
+                leverage,
+                margin_pounds,
+                take_profit_pct,
+                stop_loss_pct,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.open_futures_position(
+                        &contract_id,
+                        is_long,
+                        leverage,
+                        margin_pounds,
+                        take_profit_pct,
+                        stop_loss_pct,
+                    ) {
+                        Ok((pos_id, debit)) => format!(
+                            "期货持仓 #{pos_id} 已开仓（{} · {}x），扣除保证金与手续费 {debit:.0} 金镑",
+                            if is_long { "做多" } else { "做空" },
+                            leverage
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CloseEra5Futures { position_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.close_futures_position(position_id) {
+                        Ok((principal, profit, is_prof)) => {
+                            if is_prof {
+                                format!("期货 #{position_id} 盈利平仓！返还保证金 {principal:.0}，净赚 {profit:.0} 金镑")
+                            } else {
+                                format!("期货 #{position_id} 已平仓，返还剩余保证金 {principal:.0} 金镑")
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra5QuantGrid {
+                enabled,
+                contract_id,
+                buy_below_pct,
+                sell_above_pct,
+                margin_per_trade,
+                leverage,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    self.era5.futures_warehouse.quant_rule =
+                        crate::era5::futures_warehouse::QuantGridRule {
+                            enabled,
+                            contract_id,
+                            buy_below_pct,
+                            sell_above_pct,
+                            margin_per_trade,
+                            leverage: leverage.clamp(1, 5),
+                        };
+                    format!(
+                        "期货网格量化脚本已{}",
+                        if enabled { "启用" } else { "暂停" }
+                    )
+                }
+            }
+            GameCommand::Era5FocusFuturesInsiderLock => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.activate_futures_insider_lock() {
+                        Ok(()) => {
+                            let msg = "消耗 35 点行政执行力启动【期货内幕精准锁盘】10 分钟：免手续费且免疫爆仓！".to_string();
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra5IndustryRecipe {
+                line_id,
+                queue_idx,
+                recipe_id,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self
+                        .era5
+                        .industry_railway
+                        .set_line_recipe(&line_id, queue_idx, &recipe_id)
+                    {
+                        Ok(name) => format!("重工产线「{line_id}」队列 #{} 切换配方【{name}】", queue_idx + 1),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra5IndustryQueues { line_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.upgrade_heavy_industry_queues(&line_id) {
+                        Ok((name, q)) => format!("{name}并行队列扩建至 {q} 条"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra5Railway { railway_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.build_railway(&railway_id) {
+                        Ok(name) => {
+                            let msg = format!("跨省铁路干线【{name}】贯通！帝国编制上限同步提升");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuyEra5Train { train_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.buy_train(&train_id) {
+                        Ok(name) => format!("专列编组【{name}】投入运营"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::AssignEra5Governor {
+                province_id,
+                template_id,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.assign_governor(&province_id, &template_id) {
+                        Ok(name) => format!("已为行省「{province_id}」委任总督 AI【{name}】（0 编制占用）"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SwitchEra5Regime { regime_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.cabinet_diplomacy.switch_regime(&regime_id) {
+                        Ok(name) => format!("国家政体已切换为【{name}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra5Policy { policy_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.unlock_policy(&policy_id) {
+                        Ok(name) => format!("已解锁国策【{name}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::EquipEra5Policy { policy_id, equip } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.cabinet_diplomacy.equip_policy(&policy_id, equip) {
+                        Ok(msg) => {
+                            self.era5.sync_province_metrics();
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SaveEra5RegimePreset { slot, name } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.cabinet_diplomacy.save_regime_preset(slot, name) {
+                        Ok(cname) => format!("已保存昼夜政体预设【{cname}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ApplyEra5RegimePreset { slot } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.cabinet_diplomacy.apply_regime_preset(slot) {
+                        Ok(cname) => {
+                            self.era5.sync_province_metrics();
+                            format!("已切换至昼夜政体预设【{cname}】")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::HireEra5Notable { notable_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.hire_notable(&notable_id) {
+                        Ok(name) => format!("国家栋梁名士【{name}】已应召入幕（0 编制占用）"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::AppointEra5Minister {
+                ministry,
+                notable_id,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self
+                        .era5
+                        .cabinet_diplomacy
+                        .appoint_minister(&ministry, &notable_id)
+                    {
+                        Ok(name) => format!("已委任【{name}】出任 {ministry} 部大臣"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era5DiplomacyAction {
+                neighbor_id,
+                action,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.diplomacy_action(&neighbor_id, &action) {
+                        Ok(msg) => {
+                            if action == "assimilate" {
+                                self.push_event(msg.clone(), Some("fx_unlock"));
+                            }
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra5SpyMission {
+                mission_id,
+                neighbor_id,
+            } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.start_spy_mission(&mission_id, &neighbor_id) {
+                        Ok(name) => format!("已派遣潜伏特工执行【{name}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era5FocusSpyLightning => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.activate_spy_lightning() {
+                        Ok(names) => {
+                            let msg = format!(
+                                "消耗 30 点行政执行力完成特工零暴露闪电行动：{}",
+                                names.join("、")
+                            );
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::DisplayEra5MuseumWing { wing_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    let counts = self.era5_museum_counts();
+                    match self.era5.display_museum_wing(&wing_id, counts) {
+                        Ok((name, burst)) => {
+                            let msg = format!("国家博物院【{name}】正式策展开放！文化软实力 +{burst:.0}");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra5Ship { ship_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.build_ship(&ship_id) {
+                        Ok(name) => format!("皇家船厂下水新舰【{name}】"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::DispatchEra5Fleet { ship_id, sea_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.dispatch_fleet(&ship_id, &sea_id) {
+                        Ok(msg) => msg,
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CollectEra5VoyageRewards => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    let pounds = self.era5.collect_voyage_rewards();
+                    format!("领取大航海远洋舰队宝藏与贸易收益 {pounds:.0} 国库金镑")
+                }
+            }
+            GameCommand::Era5FocusFleetSurge => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.activate_fleet_surge() {
+                        Ok(cnt) => {
+                            let msg = format!("消耗 35 点行政执行力启动【远洋急航】，{cnt} 支在航舰队剩余航程瞬间减半！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::RecruitEra5ArmyUnit { unit_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.recruit_army_unit(&unit_id) {
+                        Ok(name) => format!("现代化军团整编【{name}】+1 团"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra5FrontierPush { enabled } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    self.era5.voyage_frontier.frontier_auto_push = enabled;
+                    format!(
+                        "铁血边疆军团自动推关：{}",
+                        if enabled { "开启" } else { "暂停" }
+                    )
+                }
+            }
+            GameCommand::CollectEra5FrontierRewards => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    let pounds = self.era5.collect_frontier_rewards();
+                    format!("领取铁血边疆战区战利品 {pounds:.0} 国库金镑")
+                }
+            }
+            GameCommand::Era5FocusArmyBarrage => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.activate_army_barrage() {
+                        Ok(()) => {
+                            let msg = "消耗 35 点行政执行力启动【军团饱和炮击】20 分钟：全攻防 +60%！".to_string();
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra5MegaprojectStage { project_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.start_megaproject_stage(&project_id) {
+                        Ok((name, st)) => format!("国家大工程《{name}》第 {st} 阶段正式动工"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra5WonderStage { wonder_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.start_wonder_stage(&wonder_id) {
+                        Ok((name, st)) => format!("世界奇观《{name}》第 {st} 阶段宏伟动工！"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era5FocusWonderRush => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.activate_wonder_rush() {
+                        Ok(cnt) => {
+                            let msg = format!("消耗 40 点行政执行力启动【奇观与大工程紧急督办】，{cnt} 项在建工程推进 2 小时并开启 15m ×2 提速！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra5Tech { tech_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.unlock_tech(&tech_id) {
+                        Ok(name) => format!("邦国科技【{name}】研发完成"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ClaimEra5Milestone { milestone_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.claim_milestone(&milestone_id) {
+                        Ok((name, reward)) => format!("领取里程碑【{name}】奖励 {reward:.0} 国库金镑"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UseEra5Clue { clue_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.use_clue(&clue_id) {
+                        Ok(msg) => msg,
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra5Trial { trial_id } => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.complete_trial(&trial_id) {
+                        Ok((name, title)) => {
+                            let msg = format!("通过时代 5 专属试炼【{name}】，获得永久称号：{title}");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra5ElectrificationExpo => {
+                if !self.era5.unlocked {
+                    ok = false;
+                    "尚未解锁时代 5".to_string()
+                } else {
+                    match self.era5.complete_electrification_charter() {
+                        Ok(()) => {
+                            let msg = "万国工业博览会圆满落幕！【全球电气化宪章】签署，时代 6【人类文明】正式启幕！".to_string();
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            push_chronicle(
+                                &mut self.chronicles,
+                                ChronicleEntry {
+                                    ts_ms: self.last_tick_ms,
+                                    era: 5,
+                                    tag: "endgame".to_string(),
+                                    text: "时代 5·铁血邦国：奇观落成并签署【全球电气化宪章】，迈向人类文明时代。".to_string(),
+                                },
+                            );
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
         };
 
         self.check_inspirations();
@@ -8213,6 +9052,19 @@ impl GameEngine {
                 BigNumber::from_f64(self.era4.estimated_guild_gold_per_sec()).format_short()
             ),
             era4_preview_legacy_points: self.era4.preview_legacy_points().floor() as u32,
+            era5_unlocked: self.era5.unlocked,
+            treasury_pounds_display: self.era5.treasury_pounds.format_short(),
+            era5_soft_power_display: BigNumber::from_f64(self.era5.soft_power).format_short(),
+            era5_workforce_allocated: self.era5.workforce.allocated_total(),
+            era5_workforce_capacity: self.era5.workforce.total_capacity,
+            era5_workforce_idle: self.era5.workforce.idle_count(),
+            executive_energy: self.era5.executive_energy.floor() as u32,
+            executive_energy_max: MAX_EXECUTIVE_ENERGY as u32,
+            era5_frontier_stage: self.era5.unlock_metrics.frontier_stage_cleared,
+            era5_rate_display: format!(
+                "{}/s",
+                BigNumber::from_f64(self.era5.last_pounds_rate_per_sec).format_short()
+            ),
         }
     }
 
@@ -8354,7 +9206,91 @@ impl GameEngine {
         let e3_tabs = self.era3.unlocked_tabs();
         let e3_next_hint = self.era3.next_unlock_hint();
 
-        if self.era3.unlocked {
+        let e5_tabs = self.era5.unlocked_tabs();
+        if self.era5.unlocked {
+            let fw_panel = self.era5_futures_warehouse_panel();
+            let pending_goods: u64 = self
+                .era5
+                .provinces
+                .provinces
+                .iter()
+                .map(|p| p.accumulated_goods.values().sum::<u64>())
+                .sum();
+            quick_actions = vec![
+                QuickActionItemDto {
+                    id: "e5_harvest_provinces".to_string(),
+                    label: "收行省特产".to_string(),
+                    badge: (pending_goods > 0).then(|| pending_goods.to_string()),
+                    enabled: pending_goods > 0,
+                    priority: Some(if pending_goods > 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("{pending_goods} 件待入仓")),
+                },
+                QuickActionItemDto {
+                    id: "e5_sell_overflow".to_string(),
+                    label: "卖溢出品".to_string(),
+                    badge: (fw_panel.overflow_sell_pounds > 0.0)
+                        .then(|| BigNumber::from_f64(fw_panel.overflow_sell_pounds).format_short()),
+                    enabled: fw_panel.overflow_sell_pounds > 0.0,
+                    priority: Some(
+                        if fw_panel.overflow_sell_pounds > 0.0 && pending_goods == 0 {
+                            "primary"
+                        } else {
+                            "normal"
+                        }
+                        .to_string(),
+                    ),
+                    sub_label: Some("跳过滞销/锁留".to_string()),
+                },
+                QuickActionItemDto {
+                    id: "e5_futures_lock".to_string(),
+                    label: "期货锁盘".to_string(),
+                    badge: (self.era5.futures_warehouse.insider_lock_secs > 0.0).then(|| {
+                        format!(
+                            "{}m",
+                            (self.era5.futures_warehouse.insider_lock_secs / 60.0).ceil() as u64
+                        )
+                    }),
+                    enabled: self.era5.executive_energy >= 35.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-35 执行力".to_string()),
+                },
+            ];
+            if e5_tabs.iter().any(|t| t == "diplomacy_museum") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e5_spy_lightning".to_string(),
+                    label: "特工闪电".to_string(),
+                    badge: (!self.era5.cabinet_diplomacy.active_spy_missions.is_empty())
+                        .then(|| self.era5.cabinet_diplomacy.active_spy_missions.len().to_string()),
+                    enabled: self.era5.executive_energy >= 30.0
+                        && !self.era5.cabinet_diplomacy.active_spy_missions.is_empty(),
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-30 执行力".to_string()),
+                });
+            }
+            if e5_tabs.iter().any(|t| t == "frontier") {
+                let fp = self.era5.voyage_frontier.pending_frontier_pounds;
+                quick_actions.push(QuickActionItemDto {
+                    id: "e5_collect_frontier".to_string(),
+                    label: "领边疆战利".to_string(),
+                    badge: (fp > 0.0).then(|| BigNumber::from_f64(fp).format_short()),
+                    enabled: fp > 0.0,
+                    priority: Some(if fp > 0.0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("第 {} 关", self.era5.voyage_frontier.max_stage_cleared)),
+                });
+            }
+            if e5_tabs.iter().any(|t| t == "wonders") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e5_wonder_rush".to_string(),
+                    label: "奇观督办".to_string(),
+                    badge: (self.era5.wonders.rush_buff_secs > 0.0).then(|| {
+                        format!("{}m", (self.era5.wonders.rush_buff_secs / 60.0).ceil() as u64)
+                    }),
+                    enabled: self.era5.executive_energy >= 40.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-40 执行力".to_string()),
+                });
+            }
+        } else if self.era3.unlocked {
             let w_panel = self.era3_wilderness_panel();
             let m_panel = self.era3_metallurgy_panel();
             let s_panel = self.era3_shipping_panel();
@@ -8559,6 +9495,9 @@ impl GameEngine {
             era4_unlocked_tabs: self.era4.unlocked_tabs(),
             era4_next_unlock_hint: self.era4.next_unlock_hint(),
             era4_unlock_roadmap: self.era4.unlock_roadmap(),
+            era5_unlocked_tabs: self.era5.unlocked_tabs(),
+            era5_next_unlock_hint: self.era5.next_unlock_hint(),
+            era5_unlock_roadmap: self.era5.unlock_roadmap(),
         }
     }
 
@@ -9442,6 +10381,67 @@ impl GameEngine {
                 .era2
                 .unlocked_tabs_with_compendium(self.era2_compendium_counts().0),
         }
+    }
+
+    pub fn era5_overview_panel(&self) -> Era5OverviewPanelDto {
+        self.era5.overview_panel()
+    }
+
+    pub fn era5_provinces_panel(&self) -> Era5ProvincesPanelDto {
+        self.era5.provinces_panel()
+    }
+
+    pub fn era5_futures_warehouse_panel(&self) -> Era5FuturesWarehousePanelDto {
+        self.era5.futures_warehouse_panel(self.focus_energy)
+    }
+
+    pub fn era5_heavy_industry_panel(&self) -> Era5HeavyIndustryPanelDto {
+        self.era5.heavy_industry_panel()
+    }
+
+    pub fn era5_museum_counts(&self) -> CrossEraMuseumCounts {
+        CrossEraMuseumCounts {
+            era1_fish_count: self.fishing.discovered_fish.len(),
+            era1_insect_count: self.ecology.discovered_insects.len(),
+            era2_vintage_count: self.era2.cellar.legendary_uncorked as usize,
+            era3_relics_count: self.era3.research.repaired_relics.len(),
+            era4_luxury_count: self.era4.print_luxury.total_luxury_crafted as usize,
+            era5_voyage_count: self.era5.voyage_frontier.discovered_islands.len(),
+            era5_frontier_count: self.era5.unlock_metrics.frontier_stage_cleared as usize,
+            era5_wonder_count: self.era5.unlock_metrics.completed_wonders_count,
+        }
+    }
+
+    pub fn era5_railways_governors_panel(&self) -> Era5RailwaysGovernorsPanelDto {
+        self.era5.railways_governors_panel()
+    }
+
+    pub fn era5_cabinet_policy_panel(&self) -> Era5CabinetPolicyPanelDto {
+        self.era5.cabinet_policy_panel()
+    }
+
+    pub fn era5_diplomacy_museum_panel(&self) -> Era5DiplomacyMuseumPanelDto {
+        self.era5.diplomacy_museum_panel(self.era5_museum_counts())
+    }
+
+    pub fn era5_ocean_voyage_panel(&self) -> Era5OceanVoyagePanelDto {
+        self.era5.ocean_voyage_panel()
+    }
+
+    pub fn era5_frontier_panel(&self) -> Era5FrontierPanelDto {
+        self.era5.frontier_panel(self.focus_energy)
+    }
+
+    pub fn era5_wonders_panel(&self) -> Era5WondersPanelDto {
+        self.era5.wonders_panel()
+    }
+
+    pub fn era5_tech_panel(&self) -> Era5TechPanelDto {
+        self.era5.tech_panel()
+    }
+
+    pub fn era5_compendium_panel(&self) -> Era5CompendiumPanelDto {
+        self.era5.compendium_panel()
     }
 
     pub fn era4_overview_panel(&self) -> Era4OverviewPanelDto {
@@ -10885,7 +11885,9 @@ impl GameEngine {
     }
 
     fn active_era_label(&self) -> &'static str {
-        if self.era4.unlocked {
+        if self.era5.unlocked {
+            "时代 5·铁血邦国"
+        } else if self.era4.unlocked {
             "时代 4·商业城镇"
         } else if self.era3.unlocked {
             "时代 3·繁荣村庄"
@@ -10897,7 +11899,9 @@ impl GameEngine {
     }
 
     fn active_currency_label(&self) -> &'static str {
-        if self.era4.unlocked {
+        if self.era5.unlocked {
+            "国库金镑"
+        } else if self.era4.unlocked {
             "商埠金币"
         } else if self.era3.unlocked {
             "村镇通宝"
@@ -10929,6 +11933,24 @@ impl GameEngine {
             "e4_script_stele" => self.era4.unlocked && self.era4.scripting.total_triggers >= 1,
             "e4_capital_seal" => self.era4.unlocked && self.era4.prestige.reincarnation_count >= 1,
             "e4_jade_seal" => self.era4.unlocked && self.era4.progression.founding_expo_completed,
+            "e5_peace_treaty" => {
+                self.era5.unlocked
+                    && self
+                        .era5
+                        .cabinet_diplomacy
+                        .neighbors
+                        .values()
+                        .any(|n| n.assimilated)
+            }
+            "e5_gold_compass" => {
+                self.era5.unlocked && !self.era5.voyage_frontier.discovered_islands.is_empty()
+            }
+            "e5_wonder_stone" => {
+                self.era5.unlocked && self.era5.wonders.completed_wonders_count() >= 1
+            }
+            "e5_empire_badge" => {
+                self.era5.unlocked && self.era5.voyage_frontier.has_unification_emblem
+            }
             _ => false,
         }
     }
@@ -11020,6 +12042,31 @@ impl GameEngine {
             "e4_jade_seal" => format!(
                 "立国大考通关 · 城镇市民 {}",
                 self.era4.workforce.total_capacity
+            ),
+            "e5_peace_treaty" => format!(
+                "和平同化 {} 个邻国 · 软实力 {:.0}",
+                self.era5
+                    .cabinet_diplomacy
+                    .neighbors
+                    .values()
+                    .filter(|n| n.assimilated)
+                    .count(),
+                self.era5.total_soft_power_earned
+            ),
+            "e5_gold_compass" => format!(
+                "远洋探索 {}/40 座奇遇岛 · 远洋航次 {}",
+                self.era5.voyage_frontier.discovered_islands.len(),
+                self.era5.voyage_frontier.completed_voyages
+            ),
+            "e5_wonder_stone" => format!(
+                "世界奇观落成 {}/2 · 大工程 {}/6",
+                self.era5.wonders.completed_wonders_count(),
+                self.era5.wonders.completed_megaprojects_count()
+            ),
+            "e5_empire_badge" => format!(
+                "铁血边疆首通 {}/100 关 · 帝国编制 {}",
+                self.era5.voyage_frontier.max_stage_cleared,
+                self.era5.workforce.total_capacity
             ),
             _ => format!("节气 {}·{}", term.name, weather),
         }
@@ -13609,5 +14656,983 @@ mod tests {
                 .ok
         );
         assert_eq!(engine.era4_prestige_panel().unlocked_blueprints_count, 1);
+    }
+
+    #[test]
+    fn e5_all_six_config_tables_parse_and_meet_capacity() {
+        use crate::era5::catalog::{
+            cabinet_diplomacy_catalog, futures_industry_catalog, provinces_railways_catalog,
+            tech_compendium_catalog, voyage_frontier_catalog, wonders_governors_catalog,
+        };
+
+        let pr = provinces_railways_catalog();
+        assert_eq!(pr.provinces.len(), 6);
+        let total_specs: usize = pr.provinces.iter().map(|p| p.specialties.len()).sum();
+        assert_eq!(total_specs, 60);
+        assert_eq!(pr.railways.len(), 12);
+        assert_eq!(pr.train_types.len(), 8);
+        assert_eq!(pr.imperial_professions.len(), 12);
+        assert_eq!(pr.workforce_presets.len(), 4);
+
+        let fi = futures_industry_catalog();
+        assert_eq!(fi.futures_contracts.len(), 16);
+        assert_eq!(fi.petrochemical_recipes.len(), 32);
+        assert_eq!(fi.rare_metal_recipes.len(), 30);
+        assert_eq!(fi.ordnance_recipes.len(), 28);
+        assert!(fi
+            .petrochemical_recipes
+            .iter()
+            .any(|r| r.id == "synthetic_fertilizer" && r.era1_farm_mult == Some(20.0)));
+
+        let cd = cabinet_diplomacy_catalog();
+        assert_eq!(cd.regimes.len(), 4);
+        assert_eq!(cd.policies.len(), 48);
+        assert_eq!(cd.notables.len(), 24);
+        assert_eq!(cd.cabinet_synergies.len(), 20);
+        assert_eq!(cd.neighbors.len(), 6);
+        assert_eq!(cd.spy_missions.len(), 12);
+        assert_eq!(cd.museum_wings.len(), 8);
+
+        let vf = voyage_frontier_catalog();
+        assert_eq!(vf.ships.len(), 12);
+        assert_eq!(vf.seas.len(), 5);
+        assert_eq!(vf.islands.len(), 40);
+        assert_eq!(vf.army_units.len(), 12);
+        assert_eq!(vf.frontier_theaters.len(), 10);
+
+        let wg = wonders_governors_catalog();
+        assert_eq!(wg.megaprojects.len(), 6);
+        assert_eq!(wg.wonders.len(), 2);
+        assert_eq!(wg.governor_templates.len(), 8);
+
+        let tc = tech_compendium_catalog();
+        assert_eq!(tc.techs.len(), 220);
+        assert_eq!(tc.inspirations.len(), 40);
+        assert_eq!(tc.milestones.len(), 200);
+        assert_eq!(tc.clues.len(), 5);
+        assert!(tc.compendium.len() >= 650);
+        assert_eq!(tc.trials.len(), 3);
+
+        // Verify every tech's prereq_id exists if Some.
+        let tech_ids: std::collections::HashSet<&str> =
+            tc.techs.iter().map(|t| t.id.as_str()).collect();
+        for t in &tc.techs {
+            if let Some(pid) = &t.prereq_id {
+                assert!(tech_ids.contains(pid.as_str()), "missing prereq {pid}");
+            }
+        }
+    }
+
+    #[test]
+    fn e5_enter_gate_starting_pounds_isolation_and_save_compat() {
+        let mut engine = GameEngine::new(1_000);
+        // Blocked before Era 4 founding expo.
+        let blocked = engine.apply_command(GameCommand::EnterEra5);
+        assert!(!blocked.ok);
+
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        engine.era4.guild_gold = BigNumber::from_f64(25_000_000.0); // 1000:1 -> 25,000, clamped to 10,000
+
+        let res = engine.apply_command(GameCommand::EnterEra5);
+        assert!(res.ok);
+        assert!(engine.era5.unlocked);
+        assert_eq!(
+            engine.era5.treasury_pounds.to_f64_clamped().round() as u64,
+            10_000
+        );
+        // Starting pounds MUST NOT count toward era5_total_pounds_earned!
+        assert_eq!(engine.era5.era5_total_pounds_earned.to_f64_clamped(), 0.0);
+        assert_eq!(engine.era5.workforce.total_capacity, 100); // 50 base + 25 (plains lv1) + 25 (rainforest lv1)
+
+        // Legacy snapshot JSON without `era5` field must deserialize cleanly.
+        let mut snap_val = serde_json::to_value(engine.export_snapshot()).unwrap();
+        snap_val.as_object_mut().unwrap().remove("era5");
+        let legacy_snap: SaveSnapshot = serde_json::from_value(snap_val).unwrap();
+        assert!(!legacy_snap.era5.unlocked);
+        let restored = GameEngine::from_snapshot(legacy_snap).unwrap();
+        assert!(!restored.era5.unlocked);
+    }
+
+    #[test]
+    fn e5_workforce_presets_zero_idle_and_cap_guard() {
+        let mut engine = GameEngine::new(2_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+
+        for preset_id in ["balanced", "heavy_ind", "frontier_war", "research_ocean"] {
+            let res = engine.apply_command(GameCommand::ApplyEra5WorkforcePreset {
+                preset_id: preset_id.to_string(),
+            });
+            assert!(res.ok, "preset {preset_id} failed: {}", res.message);
+            assert_eq!(
+                engine.era5.workforce.idle_count(),
+                0,
+                "preset {preset_id} left idle workforce"
+            );
+            assert_eq!(
+                engine.era5.workforce.allocated_total(),
+                engine.era5.workforce.total_capacity
+            );
+        }
+
+        // Cannot over-allocate past total capacity.
+        let over = engine.apply_command(GameCommand::AllocateEra5Workforce {
+            node_id: "prof_great_plains".to_string(),
+            delta: 1,
+        });
+        assert!(!over.ok);
+    }
+
+    #[test]
+    fn e5_provinces_lifecycle_and_debuff_mitigation() {
+        let mut engine = GameEngine::new(3_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        engine.era4.guild_gold = BigNumber::from_f64(10_000_000.0);
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+
+        let panel0 = engine.era5_provinces_panel();
+        assert_eq!(panel0.opened_count, 2);
+        assert_eq!(panel0.total_count, 6);
+
+        // Desert is gated before plains tier 3 + railway tech.
+        assert!(
+            !engine
+                .apply_command(GameCommand::OpenEra5Province {
+                    province_id: "golden_desert".to_string(),
+                })
+                .ok
+        );
+
+        // Upgrade plains to tier 3 & unlock railway tech gate.
+        assert!(
+            engine
+                .apply_command(GameCommand::UpgradeEra5Province {
+                    province_id: "great_plains".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::UpgradeEra5Province {
+                    province_id: "great_plains".to_string(),
+                })
+                .ok
+        );
+        engine.era5.unlock_metrics.railway_tech_unlocked = true;
+        assert!(
+            engine
+                .apply_command(GameCommand::OpenEra5Province {
+                    province_id: "golden_desert".to_string(),
+                })
+                .ok
+        );
+
+        // Desert has debuff until counter facility is built.
+        let before_rate = {
+            engine.era5.advance_m1(10.0, 0.0);
+            engine.era5.last_pounds_rate_per_sec
+        };
+        assert!(
+            engine
+                .apply_command(GameCommand::BuildEra5ProvinceFacility {
+                    province_id: "golden_desert".to_string(),
+                })
+                .ok
+        );
+        engine.era5.advance_m1(10.0, 85.0);
+        let after_rate = engine.era5.last_pounds_rate_per_sec;
+        assert!(after_rate > before_rate);
+        assert!(engine.era5.executive_energy > 0.0);
+        assert!(engine.era5.era5_total_pounds_earned.to_f64_clamped() > 0.0);
+    }
+
+    #[test]
+    fn e5_acyclic_11_tab_dag_and_roadmap() {
+        let mut engine = GameEngine::new(4_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+
+        let tabs0 = engine.era5.unlocked_tabs();
+        assert_eq!(tabs0, vec!["provinces", "imperial_warehouse", "e5_compendium"]);
+        let roadmap0 = engine.era5.unlock_roadmap();
+        assert_eq!(roadmap0.len(), 8);
+        assert!(engine.era5.next_unlock_hint().is_some());
+
+        // Step-by-step verify wonders unlocks before ocean_voyage (acyclic §2.5 order).
+        engine.era5.add_pounds(2_000_000.0);
+        engine.era5.workforce.total_capacity = 400;
+        engine.era5.unlock_metrics.great_plains_tier = 3;
+        engine.era5.unlock_metrics.rainforest_tier = 2;
+        engine.era5.unlock_metrics.heavy_industry_batches = 45;
+        engine.era5.unlock_metrics.futures_profitable_closes = 5;
+        engine.era5.unlock_metrics.desert_opened = true;
+        engine.era5.unlock_metrics.unlocked_techs_count = 30;
+        engine.era5.unlock_metrics.railways_built_count = 3;
+        engine.era5.unlock_metrics.governors_assigned_count = 2;
+        engine.era5.unlock_metrics.ordnance_sets_produced = 25;
+        engine.era5.unlock_metrics.frontier_stage_cleared = 35;
+        engine.era5.unlock_metrics.active_policy_slots_count = 4;
+        engine.era5.unlock_metrics.opened_provinces_count = 4;
+        engine.era5.unlock_metrics.polar_opened = true;
+
+        let tabs_mid = engine.era5.unlocked_tabs();
+        assert!(tabs_mid.contains(&"wonders".to_string()));
+        assert!(!tabs_mid.contains(&"ocean_voyage".to_string()));
+
+        // Complete Canal stage 2 -> Azure -> Museum 2 -> Tech 45 => all 11 tabs unlocked!
+        engine.era5.unlock_metrics.azure_opened = true;
+        engine.era5.unlock_metrics.museum_wings_displayed = 2;
+        engine.era5.unlock_metrics.unlocked_techs_count = 45;
+        let tabs_all = engine.era5.unlocked_tabs();
+        assert_eq!(tabs_all.len(), 11);
+        assert!(engine.era5.next_unlock_hint().is_none());
+    }
+
+    #[test]
+    fn e5_m2_warehouse_saturation_autolock_and_futures_principal_isolation() {
+        let mut engine = GameEngine::new(5_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        engine.era4.guild_gold = BigNumber::from_f64(10_000_000.0);
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+
+        // Seed 25 units of gp_winter_wheat in warehouse.
+        engine.era5.goods.insert("gp_winter_wheat".to_string(), 25);
+        let p0 = engine.era5_futures_warehouse_panel();
+        assert!(p0.auto_lock_materials);
+        assert_eq!(p0.warehouse_items[0].locked_qty, 5);
+        assert_eq!(p0.warehouse_items[0].sellable_qty, 20);
+
+        assert!(engine.apply_command(GameCommand::SellAllEra5Overflow).ok);
+        assert_eq!(engine.era5.goods.get("gp_winter_wheat").copied(), Some(5));
+        assert!(
+            engine
+                .era5
+                .futures_warehouse
+                .saturation_of("gp_winter_wheat")
+                < 100
+        );
+
+        // Activate insider lock with 35 executive energy -> 0 fees.
+        engine.era5.executive_energy = 40.0;
+        assert!(
+            engine
+                .apply_command(GameCommand::Era5FocusFuturesInsiderLock)
+                .ok
+        );
+        assert_eq!(engine.era5.futures_warehouse.insider_lock_secs, 600.0);
+
+        // Open a futures position; earned pounds should still reflect only warehouse sale so far.
+        let earned_before = engine.era5.era5_total_pounds_earned.to_f64_clamped();
+        assert!(
+            engine
+                .apply_command(GameCommand::OpenEra5Futures {
+                    contract_id: "fut_wheat".to_string(),
+                    is_long: true,
+                    leverage: 3,
+                    margin_pounds: 1_000.0,
+                    take_profit_pct: None,
+                    stop_loss_pct: None,
+                })
+                .ok
+        );
+        let pos_id = engine.era5.futures_warehouse.positions[0].id;
+        // Simulate price rising +20% and close.
+        let entry = engine.era5.futures_warehouse.positions[0].entry_price;
+        engine
+            .era5
+            .futures_warehouse
+            .prices
+            .insert("fut_wheat".to_string(), entry * 1.20);
+        assert!(
+            engine
+                .apply_command(GameCommand::CloseEra5Futures { position_id: pos_id })
+                .ok
+        );
+        // Profit = 1000 * 3 * 0.20 = 600. Principal (1000) must NOT be added to era5_total_pounds_earned.
+        let earned_after = engine.era5.era5_total_pounds_earned.to_f64_clamped();
+        assert!((earned_after - earned_before - 600.0).abs() < 1e-3);
+        assert_eq!(engine.era5.futures_warehouse.profitable_closes, 1);
+    }
+
+    #[test]
+    fn e5_m2_heavy_industry_90_recipes_and_era1_fertilizer_x20_feedback() {
+        let mut engine = GameEngine::new(6_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(500_000.0);
+
+        assert_eq!(
+            engine
+                .era5
+                .industry_railway
+                .era1_farm_feedback_multiplier(),
+            1.0
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::UpgradeEra5IndustryQueues {
+                    line_id: "petrochemical".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::SetEra5IndustryRecipe {
+                    line_id: "petrochemical".to_string(),
+                    queue_idx: 1,
+                    recipe_id: "synthetic_fertilizer".to_string(),
+                })
+                .ok
+        );
+
+        // Assign workforce & advance enough time for synthetic_fertilizer (420s base).
+        assert!(
+            engine
+                .apply_command(GameCommand::FillEra5Workforce {
+                    node_id: "prof_heavy_industry".to_string(),
+                })
+                .ok
+        );
+        engine.era5.advance_era5(600.0, 80.0);
+        let panel = engine.era5_heavy_industry_panel();
+        assert!(panel.synthetic_fertilizer_batches >= 1);
+        assert_eq!(panel.era1_farm_feedback_mult, 20.0);
+        assert!(panel.ordnance_sets_produced >= 1);
+    }
+
+    #[test]
+    fn e5_m2_railways_12_trains_8_and_governors_zero_workforce() {
+        let mut engine = GameEngine::new(7_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(200_000.0);
+
+        let cap_before = engine.era5.workforce.total_capacity;
+        assert!(
+            engine
+                .apply_command(GameCommand::BuildEra5Railway {
+                    railway_id: "rail_capital_plains".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::BuildEra5Railway {
+                    railway_id: "rail_plains_rainforest".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5.workforce.total_capacity, cap_before + 30);
+
+        assert!(
+            engine
+                .apply_command(GameCommand::BuyEra5Train {
+                    train_id: "train_cold_chain".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5.industry_railway.cold_chain_guard_pct(), 20);
+
+        // Assign governors with 0 workforce cost.
+        let idle_before = engine.era5.workforce.idle_count();
+        assert!(
+            engine
+                .apply_command(GameCommand::AssignEra5Governor {
+                    province_id: "great_plains".to_string(),
+                    template_id: "gov_max_grain".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::AssignEra5Governor {
+                    province_id: "equatorial_rainforest".to_string(),
+                    template_id: "gov_eco_balance".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5.workforce.idle_count(), idle_before);
+        assert_eq!(engine.era5.unlock_metrics.governors_assigned_count, 2);
+
+        let rg_panel = engine.era5_railways_governors_panel();
+        assert_eq!(rg_panel.built_railways_count, 2);
+        assert_eq!(rg_panel.owned_trains_count, 1);
+        assert_eq!(rg_panel.province_governors.len(), 2);
+    }
+
+    #[test]
+    fn e5_m3_regimes_policies_presets_and_24_notables_zero_workforce() {
+        let mut engine = GameEngine::new(8_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(1_000_000.0);
+        engine.era5.add_soft_power(2_000.0);
+
+        // Switch regime & unlock + equip policies
+        assert!(
+            engine
+                .apply_command(GameCommand::SwitchEra5Regime {
+                    regime_id: "industrial_empire".to_string(),
+                })
+                .ok
+        );
+        for pid in ["pol_fiscal_1", "pol_industry_1", "pol_military_1", "pol_academy_1"] {
+            assert!(
+                engine
+                    .apply_command(GameCommand::UnlockEra5Policy {
+                        policy_id: pid.to_string(),
+                    })
+                    .ok
+            );
+            assert!(
+                engine
+                    .apply_command(GameCommand::EquipEra5Policy {
+                        policy_id: pid.to_string(),
+                        equip: true,
+                    })
+                    .ok
+            );
+        }
+        assert_eq!(engine.era5.unlock_metrics.active_policy_slots_count, 4);
+
+        // Save day preset, switch regime, and restore preset
+        assert!(
+            engine
+                .apply_command(GameCommand::SaveEra5RegimePreset {
+                    slot: 0,
+                    name: "夜间重工".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::SwitchEra5Regime {
+                    regime_id: "iron_autocracy".to_string(),
+                })
+                .ok
+        );
+        assert!(engine.apply_command(GameCommand::ApplyEra5RegimePreset { slot: 0 }).ok);
+        assert_eq!(
+            engine.era5.cabinet_diplomacy.active_regime_id,
+            "industrial_empire"
+        );
+
+        // Hire notables (0 workforce cost) and appoint to cabinet to trigger synergy
+        let idle_before = engine.era5.workforce.idle_count();
+        assert!(
+            engine
+                .apply_command(GameCommand::HireEra5Notable {
+                    notable_id: "notable_agriculture_1".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::HireEra5Notable {
+                    notable_id: "notable_industry_2".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5.workforce.idle_count(), idle_before);
+        assert!(
+            engine
+                .apply_command(GameCommand::AppointEra5Minister {
+                    ministry: "agriculture".to_string(),
+                    notable_id: "notable_agriculture_1".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::AppointEra5Minister {
+                    ministry: "industry".to_string(),
+                    notable_id: "notable_industry_2".to_string(),
+                })
+                .ok
+        );
+        let cp = engine.era5_cabinet_policy_panel();
+        assert_eq!(cp.hired_notables_count, 2);
+        assert!(cp.active_synergies_count >= 1);
+        assert!(cp.global_output_mult > 1.5);
+    }
+
+    #[test]
+    fn e5_m3_diplomacy_peaceful_assimilation_spy_lightning_and_8_museum_wings() {
+        let mut engine = GameEngine::new(9_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(500_000.0);
+
+        // Seed Era 1 fish & insects and display 2 museum wings -> soft power burst
+        engine.fishing.discovered_fish.push("fish_01".to_string());
+        engine.ecology.discovered_insects.push("ins_01".to_string());
+        assert!(
+            engine
+                .apply_command(GameCommand::DisplayEra5MuseumWing {
+                    wing_id: "wing_aquatic".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::DisplayEra5MuseumWing {
+                    wing_id: "wing_insect".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5.unlock_metrics.museum_wings_displayed, 2);
+
+        // Boost soft power and assimilate nei_academic_fed (threshold 900)
+        engine.era5.add_soft_power(1_000.0);
+        for _ in 0..3 {
+            assert!(
+                engine
+                    .apply_command(GameCommand::Era5DiplomacyAction {
+                        neighbor_id: "nei_academic_fed".to_string(),
+                        action: "envoy".to_string(),
+                    })
+                    .ok
+            );
+        }
+        assert!(
+            engine
+                .apply_command(GameCommand::Era5DiplomacyAction {
+                    neighbor_id: "nei_academic_fed".to_string(),
+                    action: "assimilate".to_string(),
+                })
+                .ok
+        );
+
+        // Allocate intelligence workforce, start 2 spy missions, and execute lightning complete (30 energy)
+        assert!(
+            engine
+                .apply_command(GameCommand::AllocateEra5Workforce {
+                    node_id: "prof_intelligence".to_string(),
+                    delta: 5,
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::StartEra5SpyMission {
+                    mission_id: "spy_futures_insider".to_string(),
+                    neighbor_id: "nei_maritime".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::StartEra5SpyMission {
+                    mission_id: "spy_sabotage_boss".to_string(),
+                    neighbor_id: "nei_polar_kingdom".to_string(),
+                })
+                .ok
+        );
+        engine.era5.executive_energy = 50.0;
+        assert!(engine.apply_command(GameCommand::Era5FocusSpyLightning).ok);
+        let dm = engine.era5_diplomacy_museum_panel();
+        assert_eq!(dm.completed_spy_missions, 2);
+        assert_eq!(dm.futures_insider_steals, 1);
+        assert!(dm.boss_hp_debuff_active);
+        assert_eq!(dm.assimilated_neighbors_count, 1);
+    }
+
+    #[test]
+    fn e5_m4_ocean_voyage_fleets_surge_and_40_islands_discovery() {
+        let mut engine = GameEngine::new(10_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(500_000.0);
+
+        // Allocate ocean fleet workforce & build paddle frigate (power 120 >= sea_emerald min 80)
+        assert!(
+            engine
+                .apply_command(GameCommand::AllocateEra5Workforce {
+                    node_id: "prof_ocean_fleet".to_string(),
+                    delta: 10,
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::BuildEra5Ship {
+                    ship_id: "ship_paddle_frigate".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::DispatchEra5Fleet {
+                    ship_id: "ship_paddle_frigate".to_string(),
+                    sea_id: "sea_emerald".to_string(),
+                })
+                .ok
+        );
+
+        let rem_before = engine.era5.voyage_frontier.active_fleets[0].remaining_secs;
+        engine.era5.executive_energy = 50.0;
+        assert!(engine.apply_command(GameCommand::Era5FocusFleetSurge).ok);
+        let rem_after = engine.era5.voyage_frontier.active_fleets[0].remaining_secs;
+        assert!((rem_after - rem_before * 0.5).abs() < 1e-3);
+
+        // Advance offline to finish voyage and discover island 1
+        engine.era5.advance_era5(4_000.0, 0.0);
+        let vp = engine.era5_ocean_voyage_panel();
+        assert_eq!(vp.completed_voyages, 1);
+        assert_eq!(vp.discovered_islands_count, 1);
+        assert!(vp.pending_voyage_pounds > 0.0);
+
+        let earned_before = engine.era5.era5_total_pounds_earned.to_f64_clamped();
+        assert!(engine.apply_command(GameCommand::CollectEra5VoyageRewards).ok);
+        assert!(engine.era5.era5_total_pounds_earned.to_f64_clamped() > earned_before);
+        assert_eq!(engine.era5_museum_counts().era5_voyage_count, 1);
+    }
+
+    #[test]
+    fn e5_m4_frontier_100_stages_retreat_zero_loss_barrage_and_emblem() {
+        let mut engine = GameEngine::new(11_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(5_000_000.0);
+        engine.era5.workforce.total_capacity = 400;
+
+        // With 0 army units, pushing stage 1 triggers zero-loss medical retreat
+        engine.era5.advance_era5(50.0, 0.0);
+        assert_eq!(engine.era5.voyage_frontier.retreats_healed_count, 1);
+        assert_eq!(engine.era5.voyage_frontier.max_stage_cleared, 0);
+
+        // Recruit strong modern army, switch to iron_autocracy, allocate army workforce, activate barrage
+        assert!(
+            engine
+                .apply_command(GameCommand::SwitchEra5Regime {
+                    regime_id: "iron_autocracy".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::FillEra5Workforce {
+                    node_id: "prof_frontier_army".to_string(),
+                })
+                .ok
+        );
+        for _ in 0..8 {
+            for uid in [
+                "unit_breech_artillery",
+                "unit_steam_tank",
+                "unit_rail_gun",
+                "unit_marines",
+                "unit_ski_jaeger",
+                "unit_balloon_recon",
+            ] {
+                assert!(
+                    engine
+                        .apply_command(GameCommand::RecruitEra5ArmyUnit {
+                            unit_id: uid.to_string(),
+                        })
+                        .ok
+                );
+            }
+        }
+        engine.era5.executive_energy = 50.0;
+        assert!(engine.apply_command(GameCommand::Era5FocusArmyBarrage).ok);
+
+        // Advance enough time with focus >= 70% to clear all 100 stages
+        engine.era5.advance_era5(2_500.0, 80.0);
+        let fp = engine.era5_frontier_panel();
+        assert_eq!(fp.max_stage_cleared, 100);
+        assert!(fp.has_unification_emblem);
+        assert!(engine.era5.unlock_metrics.has_unification_emblem);
+        assert!(fp.pending_frontier_pounds > 0.0);
+        assert!(engine.apply_command(GameCommand::CollectEra5FrontierRewards).ok);
+    }
+
+    #[test]
+    fn e5_m5_megaprojects_canal_unlocks_azure_wonders_and_40_energy_rush() {
+        let mut engine = GameEngine::new(12_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(50_000_000.0);
+
+        // Azure archipelago is blocked until transcontinental_canal reaches stage 2
+        assert!(
+            !engine
+                .apply_command(GameCommand::OpenEra5Province {
+                    province_id: "azure_archipelago".to_string(),
+                })
+                .ok
+        );
+
+        // Build 2 stages of transcontinental_canal using 40-energy rush (2h warp)
+        for _ in 0..2 {
+            assert!(
+                engine
+                    .apply_command(GameCommand::StartEra5MegaprojectStage {
+                        project_id: "transcontinental_canal".to_string(),
+                    })
+                    .ok
+            );
+            engine.era5.executive_energy = 50.0;
+            assert!(engine.apply_command(GameCommand::Era5FocusWonderRush).ok);
+        }
+        assert_eq!(engine.era5_wonders_panel().canal_stage, 2);
+        assert!(
+            engine
+                .apply_command(GameCommand::OpenEra5Province {
+                    province_id: "azure_archipelago".to_string(),
+                })
+                .ok
+        );
+
+        // World wonders require 3 completed megaprojects + grand_architecture + 1.5M earned pounds
+        assert!(
+            !engine
+                .apply_command(GameCommand::StartEra5WonderStage {
+                    wonder_id: "hanging_gardens".to_string(),
+                })
+                .ok
+        );
+        for pid in [
+            "transcontinental_canal",
+            "continental_rail_hub",
+            "royal_academy",
+        ] {
+            if let Some(rt) = engine.era5.wonders.megaprojects.get_mut(pid) {
+                rt.completed_stages = 5;
+                rt.in_progress = false;
+            }
+        }
+        engine
+            .era5
+            .progression
+            .unlocked_techs
+            .push("e5_grand_architecture".to_string());
+        engine.era5.add_pounds(2_000_000.0);
+        engine.era5.sync_province_metrics();
+
+        assert!(
+            engine
+                .apply_command(GameCommand::StartEra5WonderStage {
+                    wonder_id: "hanging_gardens".to_string(),
+                })
+                .ok
+        );
+        if let Some(rt) = engine.era5.wonders.wonders.get_mut("hanging_gardens") {
+            rt.completed_stages = 10;
+            rt.in_progress = false;
+        }
+        assert!(engine.era5_wonders_panel().hanging_gardens_completed);
+    }
+
+    #[test]
+    fn e5_m5_progressive_220_techs_200_milestones_clues_trials_and_electrification_expo() {
+        let mut engine = GameEngine::new(13_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(100_000_000.0);
+        engine.era5.progression.research_points = 1_000_000_000.0;
+        engine.era5.progression.culture_points = 1_000_000_000.0;
+
+        // Progressive tech & milestone reveal: initially only 5 branch roots and 10 category step-1s
+        let tp0 = engine.era5_tech_panel();
+        assert_eq!(tp0.total_techs_count, 220);
+        assert_eq!(tp0.techs.len(), 5);
+        assert_eq!(tp0.total_milestones_count, 200);
+        assert_eq!(tp0.milestones.len(), 10);
+
+        // Cannot skip prereq in branch
+        assert!(
+            !engine
+                .apply_command(GameCommand::UnlockEra5Tech {
+                    tech_id: "e5t_provinces_rail_02".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::UnlockEra5Tech {
+                    tech_id: "e5t_provinces_rail_01".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::UnlockEra5Tech {
+                    tech_id: "e5t_provinces_rail_02".to_string(),
+                })
+                .ok
+        );
+
+        // Milestone gating: cannot claim before target reached
+        assert!(
+            !engine
+                .apply_command(GameCommand::ClaimEra5Milestone {
+                    milestone_id: "e5m_pounds_earned_01".to_string(),
+                })
+                .ok
+        );
+        engine.era5.add_pounds(2_000.0);
+        // Claim milestone step 1 -> reveals step 2
+        assert!(
+            engine
+                .apply_command(GameCommand::ClaimEra5Milestone {
+                    milestone_id: "e5m_pounds_earned_01".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5_tech_panel().milestones.len(), 11);
+
+        // Use clue -> prioritizes Fog -> Hinted
+        engine.era5.clues.insert("clue_geology".to_string(), 1);
+        assert!(
+            engine
+                .apply_command(GameCommand::UseEra5Clue {
+                    clue_id: "clue_geology".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era5_compendium_panel().hinted_count, 1);
+
+        // Complete trial
+        assert!(
+            engine
+                .apply_command(GameCommand::CompleteEra5Trial {
+                    trial_id: "global_financial_crisis".to_string(),
+                })
+                .ok
+        );
+
+        // Electrification Expo hard-gated until all 6 conditions met
+        assert!(
+            !engine
+                .apply_command(GameCommand::CompleteEra5ElectrificationExpo)
+                .ok
+        );
+        for p in &mut engine.era5.provinces.provinces {
+            p.unlocked = true;
+            p.tier = 6;
+        }
+        for t in &crate::era5::catalog::tech_compendium_catalog().techs {
+            if engine.era5.progression.unlocked_techs.len() >= 110 {
+                break;
+            }
+            if !engine.era5.progression.unlocked_techs.contains(&t.id) {
+                engine.era5.progression.unlocked_techs.push(t.id.clone());
+            }
+        }
+        engine.era5.voyage_frontier.has_unification_emblem = true;
+        for rt in engine.era5.wonders.megaprojects.values_mut() {
+            rt.completed_stages = 5;
+        }
+        if let Some(rt) = engine.era5.wonders.wonders.get_mut("great_library") {
+            rt.completed_stages = 10;
+        }
+        assert!(
+            engine
+                .apply_command(GameCommand::CompleteEra5ElectrificationExpo)
+                .ok
+        );
+        assert!(engine.era5.progression.electrification_charter_completed);
+        assert!(engine.era5.progression.era6_ready);
+        assert_eq!(engine.era5.unlocked_tabs().len(), 11);
+    }
+
+    #[test]
+    fn e5_audit_fixes_no_double_count_milestone_gate_governor_bonus_and_wonders_rules() {
+        let mut engine = GameEngine::new(14_000);
+        engine.era4.unlocked = true;
+        engine.era4.progression.founding_expo_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra5).ok);
+        engine.era5.add_starting_pounds(5_000_000.0);
+
+        // 1. Province advance credits pounds directly without double-counting on HarvestEra5Provinces
+        engine.era5.advance_era5(120.0, 0.0);
+        let earned_after_tick = engine.era5.era5_total_pounds_earned.to_f64_clamped();
+        assert!(earned_after_tick > 0.0);
+        assert!(engine.apply_command(GameCommand::HarvestEra5Provinces).ok);
+        let earned_after_harvest = engine.era5.era5_total_pounds_earned.to_f64_clamped();
+        assert!(
+            (earned_after_harvest - earned_after_tick).abs() < 1e-6,
+            "HarvestEra5Provinces must not double-count province pounds"
+        );
+        assert!(!engine.era5.goods.is_empty(), "Specialty goods harvested into warehouse");
+
+        // 2. Governor bonus increases province rate without consuming workforce
+        let rate_before_gov = engine.era5.last_pounds_rate_per_sec;
+        assert!(
+            engine
+                .apply_command(GameCommand::AssignEra5Governor {
+                    province_id: "great_plains".to_string(),
+                    template_id: "gov_max_grain".to_string(),
+                })
+                .ok
+        );
+        engine.era5.advance_era5(10.0, 0.0);
+        assert!(engine.era5.last_pounds_rate_per_sec > rate_before_gov);
+
+        // 3. Polar icebreaker port removes polar freeze debuff and doubles aurora research (+160%)
+        if let Some(p) = engine.era5.provinces.instance_mut("polar_tundra") {
+            p.unlocked = true;
+            p.tier = 1;
+        }
+        if let Some(mp) = engine
+            .era5
+            .wonders
+            .megaprojects
+            .get_mut("polar_icebreaker_port")
+        {
+            mp.completed_stages = 5;
+        }
+        assert_eq!(engine.era5_provinces_panel().active_research_bonus_pct, 160);
+
+        // 4. Hanging Gardens protects Era 1 plots from Drought & Winter (matches Clear weather)
+        engine.weather.current = crate::weather::WeatherKind::Drought;
+        let mut engine_no_garden = GameEngine::new(14_000);
+        engine_no_garden.weather.current = crate::weather::WeatherKind::Drought;
+        engine_no_garden.step(60.0);
+        let drought_no_garden_m = engine_no_garden.plots[0].moisture;
+
+        if let Some(w) = engine.era5.wonders.wonders.get_mut("hanging_gardens") {
+            w.completed_stages = 10;
+        }
+        engine.step(60.0);
+        assert!(
+            engine.plots[0].moisture > drought_no_garden_m,
+            "Hanging Gardens should prevent drought moisture penalty"
+        );
+
+        // 5. Compendium auto-discovers goods/railways & geology clues drop on province upgrade
+        let clues_before = engine.era5.clues.get("clue_geology").copied().unwrap_or(0);
+        assert!(
+            engine
+                .apply_command(GameCommand::UpgradeEra5Province {
+                    province_id: "great_plains".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(
+            engine.era5.clues.get("clue_geology").copied().unwrap_or(0),
+            clues_before + 1
+        );
+        assert!(engine.era5_compendium_panel().discovered_count >= 1);
+
+        // 6. L2 quick_actions includes Era 5 actions
+        let dq = engine.drawer_quick();
+        assert!(dq.quick_actions.iter().any(|a| a.id == "e5_harvest_provinces"));
+        assert!(dq.quick_actions.iter().any(|a| a.id == "e5_sell_overflow"));
+        assert!(dq.quick_actions.iter().any(|a| a.id == "e5_futures_lock"));
     }
 }

@@ -19,6 +19,7 @@ use crate::endgame::EndgameState;
 use crate::era2::Era2State;
 use crate::era3::Era3State;
 use crate::era4::Era4State;
+use crate::era5::Era5State;
 use crate::events::EventsState;
 use crate::heirloom::{default_lineages, ChronicleEntry, CompanionLineage, HeirloomSlot};
 use crate::farming::{PlotState, ReclaimQueueState};
@@ -101,6 +102,7 @@ pub struct SaveSnapshot {
     pub era2: Era2State,
     pub era3: Era3State,
     pub era4: Era4State,
+    pub era5: Era5State,
     pub lifetime_coins_earned: f64,
     pub heirlooms: Vec<HeirloomSlot>,
     pub chronicles: Vec<ChronicleEntry>,
@@ -161,6 +163,7 @@ impl Default for SaveSnapshot {
             era2: Era2State::default(),
             era3: Era3State::default(),
             era4: Era4State::default(),
+            era5: Era5State::default(),
             lifetime_coins_earned: 0.0,
             heirlooms: Vec::new(),
             chronicles: Vec::new(),

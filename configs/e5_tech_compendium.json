@@ -1,0 +1,7839 @@
+{
+  "techs": [
+    {
+      "id": "e5t_provinces_rail_01",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#1",
+      "prereq_id": null,
+      "cost_research": 120,
+      "cost_culture": 60,
+      "cost_pounds": 400,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_02",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#2",
+      "prereq_id": "e5t_provinces_rail_01",
+      "cost_research": 146.4,
+      "cost_culture": 70.8,
+      "cost_pounds": 500,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_03",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#3",
+      "prereq_id": "e5t_provinces_rail_02",
+      "cost_research": 178.6,
+      "cost_culture": 83.5,
+      "cost_pounds": 625,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_04",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#4",
+      "prereq_id": "e5t_provinces_rail_03",
+      "cost_research": 217.9,
+      "cost_culture": 98.6,
+      "cost_pounds": 781.3,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5_railway_tech",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "跨省蒸汽铁路标准",
+      "prereq_id": "e5t_provinces_rail_04",
+      "cost_research": 265.8,
+      "cost_culture": 116.3,
+      "cost_pounds": 976.6,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_06",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#6",
+      "prereq_id": "e5_railway_tech",
+      "cost_research": 324.3,
+      "cost_culture": 137.3,
+      "cost_pounds": 1220.7,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_07",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#7",
+      "prereq_id": "e5t_provinces_rail_06",
+      "cost_research": 395.7,
+      "cost_culture": 162,
+      "cost_pounds": 1525.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_08",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#8",
+      "prereq_id": "e5t_provinces_rail_07",
+      "cost_research": 482.7,
+      "cost_culture": 191.1,
+      "cost_pounds": 1907.3,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_09",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#9",
+      "prereq_id": "e5t_provinces_rail_08",
+      "cost_research": 588.9,
+      "cost_culture": 225.5,
+      "cost_pounds": 2384.2,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_10",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#10",
+      "prereq_id": "e5t_provinces_rail_09",
+      "cost_research": 718.5,
+      "cost_culture": 266.1,
+      "cost_pounds": 2980.2,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_11",
+      "branch": "provinces_rail",
+      "tier": 1,
+      "name": "多省治理与铁路·初阶#11",
+      "prereq_id": "e5t_provinces_rail_10",
+      "cost_research": 876.6,
+      "cost_culture": 314,
+      "cost_pounds": 3725.3,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_provinces_rail_12",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#1",
+      "prereq_id": "e5t_provinces_rail_11",
+      "cost_research": 1069.4,
+      "cost_culture": 370.6,
+      "cost_pounds": 4656.6,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_13",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#2",
+      "prereq_id": "e5t_provinces_rail_12",
+      "cost_research": 1304.7,
+      "cost_culture": 437.3,
+      "cost_pounds": 5820.8,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_14",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#3",
+      "prereq_id": "e5t_provinces_rail_13",
+      "cost_research": 1591.7,
+      "cost_culture": 516,
+      "cost_pounds": 7276,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_15",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#4",
+      "prereq_id": "e5t_provinces_rail_14",
+      "cost_research": 1941.9,
+      "cost_culture": 608.8,
+      "cost_pounds": 9094.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_16",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#5",
+      "prereq_id": "e5t_provinces_rail_15",
+      "cost_research": 2369.1,
+      "cost_culture": 718.4,
+      "cost_pounds": 11368.7,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_17",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#6",
+      "prereq_id": "e5t_provinces_rail_16",
+      "cost_research": 2890.3,
+      "cost_culture": 847.7,
+      "cost_pounds": 14210.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_18",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#7",
+      "prereq_id": "e5t_provinces_rail_17",
+      "cost_research": 3526.1,
+      "cost_culture": 1000.3,
+      "cost_pounds": 17763.6,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_19",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#8",
+      "prereq_id": "e5t_provinces_rail_18",
+      "cost_research": 4301.9,
+      "cost_culture": 1180.4,
+      "cost_pounds": 22204.5,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_20",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#9",
+      "prereq_id": "e5t_provinces_rail_19",
+      "cost_research": 5248.3,
+      "cost_culture": 1392.9,
+      "cost_pounds": 27755.6,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_21",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#10",
+      "prereq_id": "e5t_provinces_rail_20",
+      "cost_research": 6402.9,
+      "cost_culture": 1643.6,
+      "cost_pounds": 34694.5,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_22",
+      "branch": "provinces_rail",
+      "tier": 2,
+      "name": "多省治理与铁路·中阶#11",
+      "prereq_id": "e5t_provinces_rail_21",
+      "cost_research": 7811.6,
+      "cost_culture": 1939.4,
+      "cost_pounds": 43368.1,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_provinces_rail_23",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#1",
+      "prereq_id": "e5t_provinces_rail_22",
+      "cost_research": 9530.1,
+      "cost_culture": 2288.5,
+      "cost_pounds": 54210.1,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_24",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#2",
+      "prereq_id": "e5t_provinces_rail_23",
+      "cost_research": 11626.7,
+      "cost_culture": 2700.5,
+      "cost_pounds": 67762.6,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_25",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#3",
+      "prereq_id": "e5t_provinces_rail_24",
+      "cost_research": 14184.6,
+      "cost_culture": 3186.5,
+      "cost_pounds": 84703.3,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_26",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#4",
+      "prereq_id": "e5t_provinces_rail_25",
+      "cost_research": 17305.2,
+      "cost_culture": 3760.1,
+      "cost_pounds": 105879.1,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_27",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#5",
+      "prereq_id": "e5t_provinces_rail_26",
+      "cost_research": 21112.4,
+      "cost_culture": 4436.9,
+      "cost_pounds": 132348.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_28",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#6",
+      "prereq_id": "e5t_provinces_rail_27",
+      "cost_research": 25757.1,
+      "cost_culture": 5235.6,
+      "cost_pounds": 165436.1,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_29",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#7",
+      "prereq_id": "e5t_provinces_rail_28",
+      "cost_research": 31423.6,
+      "cost_culture": 6178,
+      "cost_pounds": 206795.2,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_30",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#8",
+      "prereq_id": "e5t_provinces_rail_29",
+      "cost_research": 38336.8,
+      "cost_culture": 7290,
+      "cost_pounds": 258493.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_31",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#9",
+      "prereq_id": "e5t_provinces_rail_30",
+      "cost_research": 46770.9,
+      "cost_culture": 8602.2,
+      "cost_pounds": 323117.4,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_32",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#10",
+      "prereq_id": "e5t_provinces_rail_31",
+      "cost_research": 57060.6,
+      "cost_culture": 10150.6,
+      "cost_pounds": 403896.8,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_33",
+      "branch": "provinces_rail",
+      "tier": 3,
+      "name": "多省治理与铁路·高阶#11",
+      "prereq_id": "e5t_provinces_rail_32",
+      "cost_research": 69613.9,
+      "cost_culture": 11977.8,
+      "cost_pounds": 504871,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_provinces_rail_34",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#1",
+      "prereq_id": "e5t_provinces_rail_33",
+      "cost_research": 84928.9,
+      "cost_culture": 14133.8,
+      "cost_pounds": 631088.7,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_35",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#2",
+      "prereq_id": "e5t_provinces_rail_34",
+      "cost_research": 103613.3,
+      "cost_culture": 16677.8,
+      "cost_pounds": 788860.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_36",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#3",
+      "prereq_id": "e5t_provinces_rail_35",
+      "cost_research": 126408.2,
+      "cost_culture": 19679.8,
+      "cost_pounds": 986076.1,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_37",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#4",
+      "prereq_id": "e5t_provinces_rail_36",
+      "cost_research": 154218,
+      "cost_culture": 23222.2,
+      "cost_pounds": 1232595.2,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_38",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#5",
+      "prereq_id": "e5t_provinces_rail_37",
+      "cost_research": 188146,
+      "cost_culture": 27402.2,
+      "cost_pounds": 1540744,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_39",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#6",
+      "prereq_id": "e5t_provinces_rail_38",
+      "cost_research": 229538.1,
+      "cost_culture": 32334.6,
+      "cost_pounds": 1925929.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_40",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#7",
+      "prereq_id": "e5t_provinces_rail_39",
+      "cost_research": 280036.5,
+      "cost_culture": 38154.8,
+      "cost_pounds": 2407412.4,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_41",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#8",
+      "prereq_id": "e5t_provinces_rail_40",
+      "cost_research": 341644.5,
+      "cost_culture": 45022.7,
+      "cost_pounds": 3009265.5,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_42",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#9",
+      "prereq_id": "e5t_provinces_rail_41",
+      "cost_research": 416806.3,
+      "cost_culture": 53126.8,
+      "cost_pounds": 3761581.9,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_43",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#10",
+      "prereq_id": "e5t_provinces_rail_42",
+      "cost_research": 508503.7,
+      "cost_culture": 62689.6,
+      "cost_pounds": 4701977.4,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_provinces_rail_44",
+      "branch": "provinces_rail",
+      "tier": 4,
+      "name": "多省治理与铁路·宗师#11",
+      "prereq_id": "e5t_provinces_rail_43",
+      "cost_research": 620374.5,
+      "cost_culture": 73973.7,
+      "cost_pounds": 5877471.8,
+      "bonus_key": "province_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_01",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#1",
+      "prereq_id": null,
+      "cost_research": 120,
+      "cost_culture": 60,
+      "cost_pounds": 400,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_02",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#2",
+      "prereq_id": "e5t_petro_metallurgy_01",
+      "cost_research": 146.4,
+      "cost_culture": 70.8,
+      "cost_pounds": 500,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5_petro_refining",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "原油分馏石油精炼",
+      "prereq_id": "e5t_petro_metallurgy_02",
+      "cost_research": 178.6,
+      "cost_culture": 83.5,
+      "cost_pounds": 625,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_04",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#4",
+      "prereq_id": "e5_petro_refining",
+      "cost_research": 217.9,
+      "cost_culture": 98.6,
+      "cost_pounds": 781.3,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_05",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#5",
+      "prereq_id": "e5t_petro_metallurgy_04",
+      "cost_research": 265.8,
+      "cost_culture": 116.3,
+      "cost_pounds": 976.6,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_06",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#6",
+      "prereq_id": "e5t_petro_metallurgy_05",
+      "cost_research": 324.3,
+      "cost_culture": 137.3,
+      "cost_pounds": 1220.7,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_07",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#7",
+      "prereq_id": "e5t_petro_metallurgy_06",
+      "cost_research": 395.7,
+      "cost_culture": 162,
+      "cost_pounds": 1525.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_08",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#8",
+      "prereq_id": "e5t_petro_metallurgy_07",
+      "cost_research": 482.7,
+      "cost_culture": 191.1,
+      "cost_pounds": 1907.3,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_09",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#9",
+      "prereq_id": "e5t_petro_metallurgy_08",
+      "cost_research": 588.9,
+      "cost_culture": 225.5,
+      "cost_pounds": 2384.2,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_10",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#10",
+      "prereq_id": "e5t_petro_metallurgy_09",
+      "cost_research": 718.5,
+      "cost_culture": 266.1,
+      "cost_pounds": 2980.2,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_11",
+      "branch": "petro_metallurgy",
+      "tier": 1,
+      "name": "石油化工与稀金属·初阶#11",
+      "prereq_id": "e5t_petro_metallurgy_10",
+      "cost_research": 876.6,
+      "cost_culture": 314,
+      "cost_pounds": 3725.3,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_petro_metallurgy_12",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#1",
+      "prereq_id": "e5t_petro_metallurgy_11",
+      "cost_research": 1069.4,
+      "cost_culture": 370.6,
+      "cost_pounds": 4656.6,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_13",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#2",
+      "prereq_id": "e5t_petro_metallurgy_12",
+      "cost_research": 1304.7,
+      "cost_culture": 437.3,
+      "cost_pounds": 5820.8,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_14",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#3",
+      "prereq_id": "e5t_petro_metallurgy_13",
+      "cost_research": 1591.7,
+      "cost_culture": 516,
+      "cost_pounds": 7276,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5_special_metallurgy",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "钨钛特种合金冶金",
+      "prereq_id": "e5t_petro_metallurgy_14",
+      "cost_research": 1941.9,
+      "cost_culture": 608.8,
+      "cost_pounds": 9094.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_16",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#5",
+      "prereq_id": "e5_special_metallurgy",
+      "cost_research": 2369.1,
+      "cost_culture": 718.4,
+      "cost_pounds": 11368.7,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_17",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#6",
+      "prereq_id": "e5t_petro_metallurgy_16",
+      "cost_research": 2890.3,
+      "cost_culture": 847.7,
+      "cost_pounds": 14210.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_18",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#7",
+      "prereq_id": "e5t_petro_metallurgy_17",
+      "cost_research": 3526.1,
+      "cost_culture": 1000.3,
+      "cost_pounds": 17763.6,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_19",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#8",
+      "prereq_id": "e5t_petro_metallurgy_18",
+      "cost_research": 4301.9,
+      "cost_culture": 1180.4,
+      "cost_pounds": 22204.5,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_20",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#9",
+      "prereq_id": "e5t_petro_metallurgy_19",
+      "cost_research": 5248.3,
+      "cost_culture": 1392.9,
+      "cost_pounds": 27755.6,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_21",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#10",
+      "prereq_id": "e5t_petro_metallurgy_20",
+      "cost_research": 6402.9,
+      "cost_culture": 1643.6,
+      "cost_pounds": 34694.5,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_22",
+      "branch": "petro_metallurgy",
+      "tier": 2,
+      "name": "石油化工与稀金属·中阶#11",
+      "prereq_id": "e5t_petro_metallurgy_21",
+      "cost_research": 7811.6,
+      "cost_culture": 1939.4,
+      "cost_pounds": 43368.1,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_petro_metallurgy_23",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#1",
+      "prereq_id": "e5t_petro_metallurgy_22",
+      "cost_research": 9530.1,
+      "cost_culture": 2288.5,
+      "cost_pounds": 54210.1,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_24",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#2",
+      "prereq_id": "e5t_petro_metallurgy_23",
+      "cost_research": 11626.7,
+      "cost_culture": 2700.5,
+      "cost_pounds": 67762.6,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_25",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#3",
+      "prereq_id": "e5t_petro_metallurgy_24",
+      "cost_research": 14184.6,
+      "cost_culture": 3186.5,
+      "cost_pounds": 84703.3,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_26",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#4",
+      "prereq_id": "e5t_petro_metallurgy_25",
+      "cost_research": 17305.2,
+      "cost_culture": 3760.1,
+      "cost_pounds": 105879.1,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_27",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#5",
+      "prereq_id": "e5t_petro_metallurgy_26",
+      "cost_research": 21112.4,
+      "cost_culture": 4436.9,
+      "cost_pounds": 132348.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_28",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#6",
+      "prereq_id": "e5t_petro_metallurgy_27",
+      "cost_research": 25757.1,
+      "cost_culture": 5235.6,
+      "cost_pounds": 165436.1,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_29",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#7",
+      "prereq_id": "e5t_petro_metallurgy_28",
+      "cost_research": 31423.6,
+      "cost_culture": 6178,
+      "cost_pounds": 206795.2,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_30",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#8",
+      "prereq_id": "e5t_petro_metallurgy_29",
+      "cost_research": 38336.8,
+      "cost_culture": 7290,
+      "cost_pounds": 258493.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_31",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#9",
+      "prereq_id": "e5t_petro_metallurgy_30",
+      "cost_research": 46770.9,
+      "cost_culture": 8602.2,
+      "cost_pounds": 323117.4,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_32",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#10",
+      "prereq_id": "e5t_petro_metallurgy_31",
+      "cost_research": 57060.6,
+      "cost_culture": 10150.6,
+      "cost_pounds": 403896.8,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_33",
+      "branch": "petro_metallurgy",
+      "tier": 3,
+      "name": "石油化工与稀金属·高阶#11",
+      "prereq_id": "e5t_petro_metallurgy_32",
+      "cost_research": 69613.9,
+      "cost_culture": 11977.8,
+      "cost_pounds": 504871,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_petro_metallurgy_34",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#1",
+      "prereq_id": "e5t_petro_metallurgy_33",
+      "cost_research": 84928.9,
+      "cost_culture": 14133.8,
+      "cost_pounds": 631088.7,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_35",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#2",
+      "prereq_id": "e5t_petro_metallurgy_34",
+      "cost_research": 103613.3,
+      "cost_culture": 16677.8,
+      "cost_pounds": 788860.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_36",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#3",
+      "prereq_id": "e5t_petro_metallurgy_35",
+      "cost_research": 126408.2,
+      "cost_culture": 19679.8,
+      "cost_pounds": 986076.1,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_37",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#4",
+      "prereq_id": "e5t_petro_metallurgy_36",
+      "cost_research": 154218,
+      "cost_culture": 23222.2,
+      "cost_pounds": 1232595.2,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_38",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#5",
+      "prereq_id": "e5t_petro_metallurgy_37",
+      "cost_research": 188146,
+      "cost_culture": 27402.2,
+      "cost_pounds": 1540744,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_39",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#6",
+      "prereq_id": "e5t_petro_metallurgy_38",
+      "cost_research": 229538.1,
+      "cost_culture": 32334.6,
+      "cost_pounds": 1925929.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_40",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#7",
+      "prereq_id": "e5t_petro_metallurgy_39",
+      "cost_research": 280036.5,
+      "cost_culture": 38154.8,
+      "cost_pounds": 2407412.4,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_41",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#8",
+      "prereq_id": "e5t_petro_metallurgy_40",
+      "cost_research": 341644.5,
+      "cost_culture": 45022.7,
+      "cost_pounds": 3009265.5,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_42",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#9",
+      "prereq_id": "e5t_petro_metallurgy_41",
+      "cost_research": 416806.3,
+      "cost_culture": 53126.8,
+      "cost_pounds": 3761581.9,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_43",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#10",
+      "prereq_id": "e5t_petro_metallurgy_42",
+      "cost_research": 508503.7,
+      "cost_culture": 62689.6,
+      "cost_pounds": 4701977.4,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_petro_metallurgy_44",
+      "branch": "petro_metallurgy",
+      "tier": 4,
+      "name": "石油化工与稀金属·宗师#11",
+      "prereq_id": "e5t_petro_metallurgy_43",
+      "cost_research": 620374.5,
+      "cost_culture": 73973.7,
+      "cost_pounds": 5877471.8,
+      "bonus_key": "industry_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_01",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#1",
+      "prereq_id": null,
+      "cost_research": 120,
+      "cost_culture": 60,
+      "cost_pounds": 400,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_02",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#2",
+      "prereq_id": "e5t_futures_diplomacy_01",
+      "cost_research": 146.4,
+      "cost_culture": 70.8,
+      "cost_pounds": 500,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_03",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#3",
+      "prereq_id": "e5t_futures_diplomacy_02",
+      "cost_research": 178.6,
+      "cost_culture": 83.5,
+      "cost_pounds": 625,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_04",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#4",
+      "prereq_id": "e5t_futures_diplomacy_03",
+      "cost_research": 217.9,
+      "cost_culture": 98.6,
+      "cost_pounds": 781.3,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_05",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#5",
+      "prereq_id": "e5t_futures_diplomacy_04",
+      "cost_research": 265.8,
+      "cost_culture": 116.3,
+      "cost_pounds": 976.6,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_06",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#6",
+      "prereq_id": "e5t_futures_diplomacy_05",
+      "cost_research": 324.3,
+      "cost_culture": 137.3,
+      "cost_pounds": 1220.7,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_07",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#7",
+      "prereq_id": "e5t_futures_diplomacy_06",
+      "cost_research": 395.7,
+      "cost_culture": 162,
+      "cost_pounds": 1525.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_08",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#8",
+      "prereq_id": "e5t_futures_diplomacy_07",
+      "cost_research": 482.7,
+      "cost_culture": 191.1,
+      "cost_pounds": 1907.3,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_09",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#9",
+      "prereq_id": "e5t_futures_diplomacy_08",
+      "cost_research": 588.9,
+      "cost_culture": 225.5,
+      "cost_pounds": 2384.2,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_10",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#10",
+      "prereq_id": "e5t_futures_diplomacy_09",
+      "cost_research": 718.5,
+      "cost_culture": 266.1,
+      "cost_pounds": 2980.2,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_futures_diplomacy_11",
+      "branch": "futures_diplomacy",
+      "tier": 1,
+      "name": "期货金融与谍战外交·初阶#11",
+      "prereq_id": "e5t_futures_diplomacy_10",
+      "cost_research": 876.6,
+      "cost_culture": 314,
+      "cost_pounds": 3725.3,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5_quant_finance",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "量化金融与高频杠杆",
+      "prereq_id": "e5t_futures_diplomacy_11",
+      "cost_research": 1069.4,
+      "cost_culture": 370.6,
+      "cost_pounds": 4656.6,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_13",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#2",
+      "prereq_id": "e5_quant_finance",
+      "cost_research": 1304.7,
+      "cost_culture": 437.3,
+      "cost_pounds": 5820.8,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_14",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#3",
+      "prereq_id": "e5t_futures_diplomacy_13",
+      "cost_research": 1591.7,
+      "cost_culture": 516,
+      "cost_pounds": 7276,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_15",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#4",
+      "prereq_id": "e5t_futures_diplomacy_14",
+      "cost_research": 1941.9,
+      "cost_culture": 608.8,
+      "cost_pounds": 9094.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_16",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#5",
+      "prereq_id": "e5t_futures_diplomacy_15",
+      "cost_research": 2369.1,
+      "cost_culture": 718.4,
+      "cost_pounds": 11368.7,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_17",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#6",
+      "prereq_id": "e5t_futures_diplomacy_16",
+      "cost_research": 2890.3,
+      "cost_culture": 847.7,
+      "cost_pounds": 14210.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_18",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#7",
+      "prereq_id": "e5t_futures_diplomacy_17",
+      "cost_research": 3526.1,
+      "cost_culture": 1000.3,
+      "cost_pounds": 17763.6,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_19",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#8",
+      "prereq_id": "e5t_futures_diplomacy_18",
+      "cost_research": 4301.9,
+      "cost_culture": 1180.4,
+      "cost_pounds": 22204.5,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_20",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#9",
+      "prereq_id": "e5t_futures_diplomacy_19",
+      "cost_research": 5248.3,
+      "cost_culture": 1392.9,
+      "cost_pounds": 27755.6,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_21",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#10",
+      "prereq_id": "e5t_futures_diplomacy_20",
+      "cost_research": 6402.9,
+      "cost_culture": 1643.6,
+      "cost_pounds": 34694.5,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_22",
+      "branch": "futures_diplomacy",
+      "tier": 2,
+      "name": "期货金融与谍战外交·中阶#11",
+      "prereq_id": "e5t_futures_diplomacy_21",
+      "cost_research": 7811.6,
+      "cost_culture": 1939.4,
+      "cost_pounds": 43368.1,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_futures_diplomacy_23",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#1",
+      "prereq_id": "e5t_futures_diplomacy_22",
+      "cost_research": 9530.1,
+      "cost_culture": 2288.5,
+      "cost_pounds": 54210.1,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_24",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#2",
+      "prereq_id": "e5t_futures_diplomacy_23",
+      "cost_research": 11626.7,
+      "cost_culture": 2700.5,
+      "cost_pounds": 67762.6,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_25",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#3",
+      "prereq_id": "e5t_futures_diplomacy_24",
+      "cost_research": 14184.6,
+      "cost_culture": 3186.5,
+      "cost_pounds": 84703.3,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_26",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#4",
+      "prereq_id": "e5t_futures_diplomacy_25",
+      "cost_research": 17305.2,
+      "cost_culture": 3760.1,
+      "cost_pounds": 105879.1,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_27",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#5",
+      "prereq_id": "e5t_futures_diplomacy_26",
+      "cost_research": 21112.4,
+      "cost_culture": 4436.9,
+      "cost_pounds": 132348.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_28",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#6",
+      "prereq_id": "e5t_futures_diplomacy_27",
+      "cost_research": 25757.1,
+      "cost_culture": 5235.6,
+      "cost_pounds": 165436.1,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_29",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#7",
+      "prereq_id": "e5t_futures_diplomacy_28",
+      "cost_research": 31423.6,
+      "cost_culture": 6178,
+      "cost_pounds": 206795.2,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_30",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#8",
+      "prereq_id": "e5t_futures_diplomacy_29",
+      "cost_research": 38336.8,
+      "cost_culture": 7290,
+      "cost_pounds": 258493.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_31",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#9",
+      "prereq_id": "e5t_futures_diplomacy_30",
+      "cost_research": 46770.9,
+      "cost_culture": 8602.2,
+      "cost_pounds": 323117.4,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_32",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#10",
+      "prereq_id": "e5t_futures_diplomacy_31",
+      "cost_research": 57060.6,
+      "cost_culture": 10150.6,
+      "cost_pounds": 403896.8,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_33",
+      "branch": "futures_diplomacy",
+      "tier": 3,
+      "name": "期货金融与谍战外交·高阶#11",
+      "prereq_id": "e5t_futures_diplomacy_32",
+      "cost_research": 69613.9,
+      "cost_culture": 11977.8,
+      "cost_pounds": 504871,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_futures_diplomacy_34",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#1",
+      "prereq_id": "e5t_futures_diplomacy_33",
+      "cost_research": 84928.9,
+      "cost_culture": 14133.8,
+      "cost_pounds": 631088.7,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_35",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#2",
+      "prereq_id": "e5t_futures_diplomacy_34",
+      "cost_research": 103613.3,
+      "cost_culture": 16677.8,
+      "cost_pounds": 788860.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_36",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#3",
+      "prereq_id": "e5t_futures_diplomacy_35",
+      "cost_research": 126408.2,
+      "cost_culture": 19679.8,
+      "cost_pounds": 986076.1,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_37",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#4",
+      "prereq_id": "e5t_futures_diplomacy_36",
+      "cost_research": 154218,
+      "cost_culture": 23222.2,
+      "cost_pounds": 1232595.2,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_38",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#5",
+      "prereq_id": "e5t_futures_diplomacy_37",
+      "cost_research": 188146,
+      "cost_culture": 27402.2,
+      "cost_pounds": 1540744,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_39",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#6",
+      "prereq_id": "e5t_futures_diplomacy_38",
+      "cost_research": 229538.1,
+      "cost_culture": 32334.6,
+      "cost_pounds": 1925929.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_40",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#7",
+      "prereq_id": "e5t_futures_diplomacy_39",
+      "cost_research": 280036.5,
+      "cost_culture": 38154.8,
+      "cost_pounds": 2407412.4,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_41",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#8",
+      "prereq_id": "e5t_futures_diplomacy_40",
+      "cost_research": 341644.5,
+      "cost_culture": 45022.7,
+      "cost_pounds": 3009265.5,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_42",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#9",
+      "prereq_id": "e5t_futures_diplomacy_41",
+      "cost_research": 416806.3,
+      "cost_culture": 53126.8,
+      "cost_pounds": 3761581.9,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_43",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#10",
+      "prereq_id": "e5t_futures_diplomacy_42",
+      "cost_research": 508503.7,
+      "cost_culture": 62689.6,
+      "cost_pounds": 4701977.4,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_futures_diplomacy_44",
+      "branch": "futures_diplomacy",
+      "tier": 4,
+      "name": "期货金融与谍战外交·宗师#11",
+      "prereq_id": "e5t_futures_diplomacy_43",
+      "cost_research": 620374.5,
+      "cost_culture": 73973.7,
+      "cost_pounds": 5877471.8,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_01",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#1",
+      "prereq_id": null,
+      "cost_research": 120,
+      "cost_culture": 60,
+      "cost_pounds": 400,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_02",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#2",
+      "prereq_id": "e5t_voyage_frontier_01",
+      "cost_research": 146.4,
+      "cost_culture": 70.8,
+      "cost_pounds": 500,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_03",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#3",
+      "prereq_id": "e5t_voyage_frontier_02",
+      "cost_research": 178.6,
+      "cost_culture": 83.5,
+      "cost_pounds": 625,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_04",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#4",
+      "prereq_id": "e5t_voyage_frontier_03",
+      "cost_research": 217.9,
+      "cost_culture": 98.6,
+      "cost_pounds": 781.3,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_05",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#5",
+      "prereq_id": "e5t_voyage_frontier_04",
+      "cost_research": 265.8,
+      "cost_culture": 116.3,
+      "cost_pounds": 976.6,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_06",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#6",
+      "prereq_id": "e5t_voyage_frontier_05",
+      "cost_research": 324.3,
+      "cost_culture": 137.3,
+      "cost_pounds": 1220.7,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_07",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#7",
+      "prereq_id": "e5t_voyage_frontier_06",
+      "cost_research": 395.7,
+      "cost_culture": 162,
+      "cost_pounds": 1525.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_08",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#8",
+      "prereq_id": "e5t_voyage_frontier_07",
+      "cost_research": 482.7,
+      "cost_culture": 191.1,
+      "cost_pounds": 1907.3,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_09",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#9",
+      "prereq_id": "e5t_voyage_frontier_08",
+      "cost_research": 588.9,
+      "cost_culture": 225.5,
+      "cost_pounds": 2384.2,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_10",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#10",
+      "prereq_id": "e5t_voyage_frontier_09",
+      "cost_research": 718.5,
+      "cost_culture": 266.1,
+      "cost_pounds": 2980.2,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_11",
+      "branch": "voyage_frontier",
+      "tier": 1,
+      "name": "大航海与现代军团·初阶#11",
+      "prereq_id": "e5t_voyage_frontier_10",
+      "cost_research": 876.6,
+      "cost_culture": 314,
+      "cost_pounds": 3725.3,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_voyage_frontier_12",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#1",
+      "prereq_id": "e5t_voyage_frontier_11",
+      "cost_research": 1069.4,
+      "cost_culture": 370.6,
+      "cost_pounds": 4656.6,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_13",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#2",
+      "prereq_id": "e5t_voyage_frontier_12",
+      "cost_research": 1304.7,
+      "cost_culture": 437.3,
+      "cost_pounds": 5820.8,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_14",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#3",
+      "prereq_id": "e5t_voyage_frontier_13",
+      "cost_research": 1591.7,
+      "cost_culture": 516,
+      "cost_pounds": 7276,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_15",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#4",
+      "prereq_id": "e5t_voyage_frontier_14",
+      "cost_research": 1941.9,
+      "cost_culture": 608.8,
+      "cost_pounds": 9094.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_16",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#5",
+      "prereq_id": "e5t_voyage_frontier_15",
+      "cost_research": 2369.1,
+      "cost_culture": 718.4,
+      "cost_pounds": 11368.7,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_17",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#6",
+      "prereq_id": "e5t_voyage_frontier_16",
+      "cost_research": 2890.3,
+      "cost_culture": 847.7,
+      "cost_pounds": 14210.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_18",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#7",
+      "prereq_id": "e5t_voyage_frontier_17",
+      "cost_research": 3526.1,
+      "cost_culture": 1000.3,
+      "cost_pounds": 17763.6,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_19",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#8",
+      "prereq_id": "e5t_voyage_frontier_18",
+      "cost_research": 4301.9,
+      "cost_culture": 1180.4,
+      "cost_pounds": 22204.5,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_20",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#9",
+      "prereq_id": "e5t_voyage_frontier_19",
+      "cost_research": 5248.3,
+      "cost_culture": 1392.9,
+      "cost_pounds": 27755.6,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_21",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#10",
+      "prereq_id": "e5t_voyage_frontier_20",
+      "cost_research": 6402.9,
+      "cost_culture": 1643.6,
+      "cost_pounds": 34694.5,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_22",
+      "branch": "voyage_frontier",
+      "tier": 2,
+      "name": "大航海与现代军团·中阶#11",
+      "prereq_id": "e5t_voyage_frontier_21",
+      "cost_research": 7811.6,
+      "cost_culture": 1939.4,
+      "cost_pounds": 43368.1,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_voyage_frontier_23",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#1",
+      "prereq_id": "e5t_voyage_frontier_22",
+      "cost_research": 9530.1,
+      "cost_culture": 2288.5,
+      "cost_pounds": 54210.1,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_24",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#2",
+      "prereq_id": "e5t_voyage_frontier_23",
+      "cost_research": 11626.7,
+      "cost_culture": 2700.5,
+      "cost_pounds": 67762.6,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_25",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#3",
+      "prereq_id": "e5t_voyage_frontier_24",
+      "cost_research": 14184.6,
+      "cost_culture": 3186.5,
+      "cost_pounds": 84703.3,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_26",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#4",
+      "prereq_id": "e5t_voyage_frontier_25",
+      "cost_research": 17305.2,
+      "cost_culture": 3760.1,
+      "cost_pounds": 105879.1,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_27",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#5",
+      "prereq_id": "e5t_voyage_frontier_26",
+      "cost_research": 21112.4,
+      "cost_culture": 4436.9,
+      "cost_pounds": 132348.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_28",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#6",
+      "prereq_id": "e5t_voyage_frontier_27",
+      "cost_research": 25757.1,
+      "cost_culture": 5235.6,
+      "cost_pounds": 165436.1,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_29",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#7",
+      "prereq_id": "e5t_voyage_frontier_28",
+      "cost_research": 31423.6,
+      "cost_culture": 6178,
+      "cost_pounds": 206795.2,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_30",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#8",
+      "prereq_id": "e5t_voyage_frontier_29",
+      "cost_research": 38336.8,
+      "cost_culture": 7290,
+      "cost_pounds": 258493.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_31",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#9",
+      "prereq_id": "e5t_voyage_frontier_30",
+      "cost_research": 46770.9,
+      "cost_culture": 8602.2,
+      "cost_pounds": 323117.4,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_32",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#10",
+      "prereq_id": "e5t_voyage_frontier_31",
+      "cost_research": 57060.6,
+      "cost_culture": 10150.6,
+      "cost_pounds": 403896.8,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_33",
+      "branch": "voyage_frontier",
+      "tier": 3,
+      "name": "大航海与现代军团·高阶#11",
+      "prereq_id": "e5t_voyage_frontier_32",
+      "cost_research": 69613.9,
+      "cost_culture": 11977.8,
+      "cost_pounds": 504871,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_voyage_frontier_34",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#1",
+      "prereq_id": "e5t_voyage_frontier_33",
+      "cost_research": 84928.9,
+      "cost_culture": 14133.8,
+      "cost_pounds": 631088.7,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_35",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#2",
+      "prereq_id": "e5t_voyage_frontier_34",
+      "cost_research": 103613.3,
+      "cost_culture": 16677.8,
+      "cost_pounds": 788860.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_36",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#3",
+      "prereq_id": "e5t_voyage_frontier_35",
+      "cost_research": 126408.2,
+      "cost_culture": 19679.8,
+      "cost_pounds": 986076.1,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_37",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#4",
+      "prereq_id": "e5t_voyage_frontier_36",
+      "cost_research": 154218,
+      "cost_culture": 23222.2,
+      "cost_pounds": 1232595.2,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_38",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#5",
+      "prereq_id": "e5t_voyage_frontier_37",
+      "cost_research": 188146,
+      "cost_culture": 27402.2,
+      "cost_pounds": 1540744,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_39",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#6",
+      "prereq_id": "e5t_voyage_frontier_38",
+      "cost_research": 229538.1,
+      "cost_culture": 32334.6,
+      "cost_pounds": 1925929.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_40",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#7",
+      "prereq_id": "e5t_voyage_frontier_39",
+      "cost_research": 280036.5,
+      "cost_culture": 38154.8,
+      "cost_pounds": 2407412.4,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_41",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#8",
+      "prereq_id": "e5t_voyage_frontier_40",
+      "cost_research": 341644.5,
+      "cost_culture": 45022.7,
+      "cost_pounds": 3009265.5,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_42",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#9",
+      "prereq_id": "e5t_voyage_frontier_41",
+      "cost_research": 416806.3,
+      "cost_culture": 53126.8,
+      "cost_pounds": 3761581.9,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_43",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#10",
+      "prereq_id": "e5t_voyage_frontier_42",
+      "cost_research": 508503.7,
+      "cost_culture": 62689.6,
+      "cost_pounds": 4701977.4,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_voyage_frontier_44",
+      "branch": "voyage_frontier",
+      "tier": 4,
+      "name": "大航海与现代军团·宗师#11",
+      "prereq_id": "e5t_voyage_frontier_43",
+      "cost_research": 620374.5,
+      "cost_culture": 73973.7,
+      "cost_pounds": 5877471.8,
+      "bonus_key": "military_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_01",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#1",
+      "prereq_id": null,
+      "cost_research": 120,
+      "cost_culture": 60,
+      "cost_pounds": 400,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_02",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#2",
+      "prereq_id": "e5t_cabinet_wonders_01",
+      "cost_research": 146.4,
+      "cost_culture": 70.8,
+      "cost_pounds": 500,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_03",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#3",
+      "prereq_id": "e5t_cabinet_wonders_02",
+      "cost_research": 178.6,
+      "cost_culture": 83.5,
+      "cost_pounds": 625,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_04",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#4",
+      "prereq_id": "e5t_cabinet_wonders_03",
+      "cost_research": 217.9,
+      "cost_culture": 98.6,
+      "cost_pounds": 781.3,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_05",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#5",
+      "prereq_id": "e5t_cabinet_wonders_04",
+      "cost_research": 265.8,
+      "cost_culture": 116.3,
+      "cost_pounds": 976.6,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_06",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#6",
+      "prereq_id": "e5t_cabinet_wonders_05",
+      "cost_research": 324.3,
+      "cost_culture": 137.3,
+      "cost_pounds": 1220.7,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_07",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#7",
+      "prereq_id": "e5t_cabinet_wonders_06",
+      "cost_research": 395.7,
+      "cost_culture": 162,
+      "cost_pounds": 1525.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_08",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#8",
+      "prereq_id": "e5t_cabinet_wonders_07",
+      "cost_research": 482.7,
+      "cost_culture": 191.1,
+      "cost_pounds": 1907.3,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_09",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#9",
+      "prereq_id": "e5t_cabinet_wonders_08",
+      "cost_research": 588.9,
+      "cost_culture": 225.5,
+      "cost_pounds": 2384.2,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_10",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#10",
+      "prereq_id": "e5t_cabinet_wonders_09",
+      "cost_research": 718.5,
+      "cost_culture": 266.1,
+      "cost_pounds": 2980.2,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_11",
+      "branch": "cabinet_wonders",
+      "tier": 1,
+      "name": "内阁国策与奇观工程·初阶#11",
+      "prereq_id": "e5t_cabinet_wonders_10",
+      "cost_research": 876.6,
+      "cost_culture": 314,
+      "cost_pounds": 3725.3,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.14
+    },
+    {
+      "id": "e5t_cabinet_wonders_12",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#1",
+      "prereq_id": "e5t_cabinet_wonders_11",
+      "cost_research": 1069.4,
+      "cost_culture": 370.6,
+      "cost_pounds": 4656.6,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_13",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#2",
+      "prereq_id": "e5t_cabinet_wonders_12",
+      "cost_research": 1304.7,
+      "cost_culture": 437.3,
+      "cost_pounds": 5820.8,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_14",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#3",
+      "prereq_id": "e5t_cabinet_wonders_13",
+      "cost_research": 1591.7,
+      "cost_culture": 516,
+      "cost_pounds": 7276,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_15",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#4",
+      "prereq_id": "e5t_cabinet_wonders_14",
+      "cost_research": 1941.9,
+      "cost_culture": 608.8,
+      "cost_pounds": 9094.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_16",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#5",
+      "prereq_id": "e5t_cabinet_wonders_15",
+      "cost_research": 2369.1,
+      "cost_culture": 718.4,
+      "cost_pounds": 11368.7,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_17",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#6",
+      "prereq_id": "e5t_cabinet_wonders_16",
+      "cost_research": 2890.3,
+      "cost_culture": 847.7,
+      "cost_pounds": 14210.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_18",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#7",
+      "prereq_id": "e5t_cabinet_wonders_17",
+      "cost_research": 3526.1,
+      "cost_culture": 1000.3,
+      "cost_pounds": 17763.6,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_19",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#8",
+      "prereq_id": "e5t_cabinet_wonders_18",
+      "cost_research": 4301.9,
+      "cost_culture": 1180.4,
+      "cost_pounds": 22204.5,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_20",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#9",
+      "prereq_id": "e5t_cabinet_wonders_19",
+      "cost_research": 5248.3,
+      "cost_culture": 1392.9,
+      "cost_pounds": 27755.6,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5_grand_architecture",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "宏伟建筑学",
+      "prereq_id": "e5t_cabinet_wonders_20",
+      "cost_research": 6402.9,
+      "cost_culture": 1643.6,
+      "cost_pounds": 34694.5,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_22",
+      "branch": "cabinet_wonders",
+      "tier": 2,
+      "name": "内阁国策与奇观工程·中阶#11",
+      "prereq_id": "e5_grand_architecture",
+      "cost_research": 7811.6,
+      "cost_culture": 1939.4,
+      "cost_pounds": 43368.1,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.18
+    },
+    {
+      "id": "e5t_cabinet_wonders_23",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#1",
+      "prereq_id": "e5t_cabinet_wonders_22",
+      "cost_research": 9530.1,
+      "cost_culture": 2288.5,
+      "cost_pounds": 54210.1,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_24",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#2",
+      "prereq_id": "e5t_cabinet_wonders_23",
+      "cost_research": 11626.7,
+      "cost_culture": 2700.5,
+      "cost_pounds": 67762.6,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_25",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#3",
+      "prereq_id": "e5t_cabinet_wonders_24",
+      "cost_research": 14184.6,
+      "cost_culture": 3186.5,
+      "cost_pounds": 84703.3,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_26",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#4",
+      "prereq_id": "e5t_cabinet_wonders_25",
+      "cost_research": 17305.2,
+      "cost_culture": 3760.1,
+      "cost_pounds": 105879.1,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_27",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#5",
+      "prereq_id": "e5t_cabinet_wonders_26",
+      "cost_research": 21112.4,
+      "cost_culture": 4436.9,
+      "cost_pounds": 132348.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_28",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#6",
+      "prereq_id": "e5t_cabinet_wonders_27",
+      "cost_research": 25757.1,
+      "cost_culture": 5235.6,
+      "cost_pounds": 165436.1,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_29",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#7",
+      "prereq_id": "e5t_cabinet_wonders_28",
+      "cost_research": 31423.6,
+      "cost_culture": 6178,
+      "cost_pounds": 206795.2,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_30",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#8",
+      "prereq_id": "e5t_cabinet_wonders_29",
+      "cost_research": 38336.8,
+      "cost_culture": 7290,
+      "cost_pounds": 258493.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_31",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#9",
+      "prereq_id": "e5t_cabinet_wonders_30",
+      "cost_research": 46770.9,
+      "cost_culture": 8602.2,
+      "cost_pounds": 323117.4,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_32",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#10",
+      "prereq_id": "e5t_cabinet_wonders_31",
+      "cost_research": 57060.6,
+      "cost_culture": 10150.6,
+      "cost_pounds": 403896.8,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_33",
+      "branch": "cabinet_wonders",
+      "tier": 3,
+      "name": "内阁国策与奇观工程·高阶#11",
+      "prereq_id": "e5t_cabinet_wonders_32",
+      "cost_research": 69613.9,
+      "cost_culture": 11977.8,
+      "cost_pounds": 504871,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.22
+    },
+    {
+      "id": "e5t_cabinet_wonders_34",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#1",
+      "prereq_id": "e5t_cabinet_wonders_33",
+      "cost_research": 84928.9,
+      "cost_culture": 14133.8,
+      "cost_pounds": 631088.7,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_35",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#2",
+      "prereq_id": "e5t_cabinet_wonders_34",
+      "cost_research": 103613.3,
+      "cost_culture": 16677.8,
+      "cost_pounds": 788860.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_36",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#3",
+      "prereq_id": "e5t_cabinet_wonders_35",
+      "cost_research": 126408.2,
+      "cost_culture": 19679.8,
+      "cost_pounds": 986076.1,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_37",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#4",
+      "prereq_id": "e5t_cabinet_wonders_36",
+      "cost_research": 154218,
+      "cost_culture": 23222.2,
+      "cost_pounds": 1232595.2,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_38",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#5",
+      "prereq_id": "e5t_cabinet_wonders_37",
+      "cost_research": 188146,
+      "cost_culture": 27402.2,
+      "cost_pounds": 1540744,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_39",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#6",
+      "prereq_id": "e5t_cabinet_wonders_38",
+      "cost_research": 229538.1,
+      "cost_culture": 32334.6,
+      "cost_pounds": 1925929.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_40",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#7",
+      "prereq_id": "e5t_cabinet_wonders_39",
+      "cost_research": 280036.5,
+      "cost_culture": 38154.8,
+      "cost_pounds": 2407412.4,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_41",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#8",
+      "prereq_id": "e5t_cabinet_wonders_40",
+      "cost_research": 341644.5,
+      "cost_culture": 45022.7,
+      "cost_pounds": 3009265.5,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_42",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#9",
+      "prereq_id": "e5t_cabinet_wonders_41",
+      "cost_research": 416806.3,
+      "cost_culture": 53126.8,
+      "cost_pounds": 3761581.9,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_43",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#10",
+      "prereq_id": "e5t_cabinet_wonders_42",
+      "cost_research": 508503.7,
+      "cost_culture": 62689.6,
+      "cost_pounds": 4701977.4,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    },
+    {
+      "id": "e5t_cabinet_wonders_44",
+      "branch": "cabinet_wonders",
+      "tier": 4,
+      "name": "内阁国策与奇观工程·宗师#11",
+      "prereq_id": "e5t_cabinet_wonders_43",
+      "cost_research": 620374.5,
+      "cost_culture": 73973.7,
+      "cost_pounds": 5877471.8,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.26
+    }
+  ],
+  "inspirations": [
+    {
+      "id": "insp_01",
+      "name": "六合归心"
+    },
+    {
+      "id": "insp_02",
+      "name": "极光学者"
+    },
+    {
+      "id": "insp_03",
+      "name": "大一统调度"
+    },
+    {
+      "id": "insp_04",
+      "name": "绿洲奇迹"
+    },
+    {
+      "id": "insp_05",
+      "name": "雨林克星"
+    },
+    {
+      "id": "insp_06",
+      "name": "火山熔炉"
+    },
+    {
+      "id": "insp_07",
+      "name": "垂拱而治"
+    },
+    {
+      "id": "insp_08",
+      "name": "大平原粮仓"
+    },
+    {
+      "id": "insp_09",
+      "name": "超级工程狂"
+    },
+    {
+      "id": "insp_10",
+      "name": "黄金航道"
+    },
+    {
+      "id": "insp_11",
+      "name": "华尔街之狼"
+    },
+    {
+      "id": "insp_12",
+      "name": "做空之神"
+    },
+    {
+      "id": "insp_13",
+      "name": "量化大师"
+    },
+    {
+      "id": "insp_14",
+      "name": "黑色黄金"
+    },
+    {
+      "id": "insp_15",
+      "name": "现代农业奇迹"
+    },
+    {
+      "id": "insp_16",
+      "name": "钛金时代"
+    },
+    {
+      "id": "insp_17",
+      "name": "金融巨鳄"
+    },
+    {
+      "id": "insp_18",
+      "name": "内幕交易者"
+    },
+    {
+      "id": "insp_19",
+      "name": "杠杆艺术"
+    },
+    {
+      "id": "insp_20",
+      "name": "地热无限"
+    },
+    {
+      "id": "insp_21",
+      "name": "不战而屈人之兵"
+    },
+    {
+      "id": "insp_22",
+      "name": "完美内阁"
+    },
+    {
+      "id": "insp_23",
+      "name": "四政精通"
+    },
+    {
+      "id": "insp_24",
+      "name": "影子帝国"
+    },
+    {
+      "id": "insp_25",
+      "name": "万国来朝"
+    },
+    {
+      "id": "insp_26",
+      "name": "文化霸权"
+    },
+    {
+      "id": "insp_27",
+      "name": "谍战宗师"
+    },
+    {
+      "id": "insp_28",
+      "name": "关税同盟"
+    },
+    {
+      "id": "insp_29",
+      "name": "博物百科"
+    },
+    {
+      "id": "insp_30",
+      "name": "破冰远征"
+    },
+    {
+      "id": "insp_31",
+      "name": "日不落舰队"
+    },
+    {
+      "id": "insp_32",
+      "name": "百战百胜"
+    },
+    {
+      "id": "insp_33",
+      "name": "炮火真理"
+    },
+    {
+      "id": "insp_34",
+      "name": "空中花园奇迹"
+    },
+    {
+      "id": "insp_35",
+      "name": "大图书馆灯塔"
+    },
+    {
+      "id": "insp_36",
+      "name": "行政铁腕"
+    },
+    {
+      "id": "insp_37",
+      "name": "战地白衣"
+    },
+    {
+      "id": "insp_38",
+      "name": "深海探秘者"
+    },
+    {
+      "id": "insp_39",
+      "name": "铁路大动脉"
+    },
+    {
+      "id": "insp_40",
+      "name": "法拉第感应火花"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "e5m_pounds_earned_01",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第1阶",
+      "target_value": 1000,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_pounds_earned_02",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第2阶",
+      "target_value": 2600,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_pounds_earned_03",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第3阶",
+      "target_value": 6760,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_pounds_earned_04",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第4阶",
+      "target_value": 17576,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_pounds_earned_05",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第5阶",
+      "target_value": 45697.6,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_pounds_earned_06",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第6阶",
+      "target_value": 118813.8,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_pounds_earned_07",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第7阶",
+      "target_value": 308915.8,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_pounds_earned_08",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第8阶",
+      "target_value": 803181,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_pounds_earned_09",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第9阶",
+      "target_value": 2088270.6,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_pounds_earned_10",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第10阶",
+      "target_value": 5429503.7,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_pounds_earned_11",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第11阶",
+      "target_value": 14116709.6,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_pounds_earned_12",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第12阶",
+      "target_value": 36703444.9,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_pounds_earned_13",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第13阶",
+      "target_value": 95428956.7,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_pounds_earned_14",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第14阶",
+      "target_value": 248115287.3,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_pounds_earned_15",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第15阶",
+      "target_value": 645099747,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_pounds_earned_16",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第16阶",
+      "target_value": 1677259342.3,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_pounds_earned_17",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第17阶",
+      "target_value": 4360874289.9,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_pounds_earned_18",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第18阶",
+      "target_value": 11338273153.9,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_pounds_earned_19",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第19阶",
+      "target_value": 29479510200,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_pounds_earned_20",
+      "category": "pounds_earned",
+      "name": "国库累计金镑·第20阶",
+      "target_value": 76646726520,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_provinces_tier_01",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第1阶",
+      "target_value": 3,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_provinces_tier_02",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第2阶",
+      "target_value": 4.1,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_provinces_tier_03",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第3阶",
+      "target_value": 5.5,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_provinces_tier_04",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第4阶",
+      "target_value": 7.4,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_provinces_tier_05",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第5阶",
+      "target_value": 10,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_provinces_tier_06",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第6阶",
+      "target_value": 13.5,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_provinces_tier_07",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第7阶",
+      "target_value": 18.2,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_provinces_tier_08",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第8阶",
+      "target_value": 24.5,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_provinces_tier_09",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第9阶",
+      "target_value": 33.1,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_provinces_tier_10",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第10阶",
+      "target_value": 44.7,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_provinces_tier_11",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第11阶",
+      "target_value": 60.3,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_provinces_tier_12",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第12阶",
+      "target_value": 81.4,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_provinces_tier_13",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第13阶",
+      "target_value": 109.9,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_provinces_tier_14",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第14阶",
+      "target_value": 148.4,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_provinces_tier_15",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第15阶",
+      "target_value": 200.4,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_provinces_tier_16",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第16阶",
+      "target_value": 270.5,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_provinces_tier_17",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第17阶",
+      "target_value": 365.1,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_provinces_tier_18",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第18阶",
+      "target_value": 492.9,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_provinces_tier_19",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第19阶",
+      "target_value": 665.5,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_provinces_tier_20",
+      "category": "provinces_tier",
+      "name": "行省建设阶位·第20阶",
+      "target_value": 898.4,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_heavy_batches_01",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第1阶",
+      "target_value": 20,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_heavy_batches_02",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第2阶",
+      "target_value": 28,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_heavy_batches_03",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第3阶",
+      "target_value": 39.2,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_heavy_batches_04",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第4阶",
+      "target_value": 54.9,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_heavy_batches_05",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第5阶",
+      "target_value": 76.8,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_heavy_batches_06",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第6阶",
+      "target_value": 107.6,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_heavy_batches_07",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第7阶",
+      "target_value": 150.6,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_heavy_batches_08",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第8阶",
+      "target_value": 210.8,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_heavy_batches_09",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第9阶",
+      "target_value": 295.2,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_heavy_batches_10",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第10阶",
+      "target_value": 413.2,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_heavy_batches_11",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第11阶",
+      "target_value": 578.5,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_heavy_batches_12",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第12阶",
+      "target_value": 809.9,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_heavy_batches_13",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第13阶",
+      "target_value": 1133.9,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_heavy_batches_14",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第14阶",
+      "target_value": 1587.4,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_heavy_batches_15",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第15阶",
+      "target_value": 2222.4,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_heavy_batches_16",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第16阶",
+      "target_value": 3111.4,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_heavy_batches_17",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第17阶",
+      "target_value": 4355.9,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_heavy_batches_18",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第18阶",
+      "target_value": 6098.3,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_heavy_batches_19",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第19阶",
+      "target_value": 8537.6,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_heavy_batches_20",
+      "category": "heavy_batches",
+      "name": "重工炼化批次·第20阶",
+      "target_value": 11952.6,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_futures_trades_01",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第1阶",
+      "target_value": 3,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_futures_trades_02",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第2阶",
+      "target_value": 4.1,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_futures_trades_03",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第3阶",
+      "target_value": 5.5,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_futures_trades_04",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第4阶",
+      "target_value": 7.4,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_futures_trades_05",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第5阶",
+      "target_value": 10,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_futures_trades_06",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第6阶",
+      "target_value": 13.5,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_futures_trades_07",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第7阶",
+      "target_value": 18.2,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_futures_trades_08",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第8阶",
+      "target_value": 24.5,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_futures_trades_09",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第9阶",
+      "target_value": 33.1,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_futures_trades_10",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第10阶",
+      "target_value": 44.7,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_futures_trades_11",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第11阶",
+      "target_value": 60.3,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_futures_trades_12",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第12阶",
+      "target_value": 81.4,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_futures_trades_13",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第13阶",
+      "target_value": 109.9,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_futures_trades_14",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第14阶",
+      "target_value": 148.4,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_futures_trades_15",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第15阶",
+      "target_value": 200.4,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_futures_trades_16",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第16阶",
+      "target_value": 270.5,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_futures_trades_17",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第17阶",
+      "target_value": 365.1,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_futures_trades_18",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第18阶",
+      "target_value": 492.9,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_futures_trades_19",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第19阶",
+      "target_value": 665.5,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_futures_trades_20",
+      "category": "futures_trades",
+      "name": "期货盈利平仓·第20阶",
+      "target_value": 898.4,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_railways_trains_01",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第1阶",
+      "target_value": 2,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_railways_trains_02",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第2阶",
+      "target_value": 2.6,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_railways_trains_03",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第3阶",
+      "target_value": 3.4,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_railways_trains_04",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第4阶",
+      "target_value": 4.4,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_railways_trains_05",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第5阶",
+      "target_value": 5.7,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_railways_trains_06",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第6阶",
+      "target_value": 7.4,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_railways_trains_07",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第7阶",
+      "target_value": 9.7,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_railways_trains_08",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第8阶",
+      "target_value": 12.5,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_railways_trains_09",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第9阶",
+      "target_value": 16.3,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_railways_trains_10",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第10阶",
+      "target_value": 21.2,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_railways_trains_11",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第11阶",
+      "target_value": 27.6,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_railways_trains_12",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第12阶",
+      "target_value": 35.8,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_railways_trains_13",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第13阶",
+      "target_value": 46.6,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_railways_trains_14",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第14阶",
+      "target_value": 60.6,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_railways_trains_15",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第15阶",
+      "target_value": 78.7,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_railways_trains_16",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第16阶",
+      "target_value": 102.4,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_railways_trains_17",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第17阶",
+      "target_value": 133.1,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_railways_trains_18",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第18阶",
+      "target_value": 173,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_railways_trains_19",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第19阶",
+      "target_value": 224.9,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_railways_trains_20",
+      "category": "railways_trains",
+      "name": "铁路与专列贯通·第20阶",
+      "target_value": 292.4,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_techs_unlocked_01",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第1阶",
+      "target_value": 10,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_techs_unlocked_02",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第2阶",
+      "target_value": 12.5,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_techs_unlocked_03",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第3阶",
+      "target_value": 15.6,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_techs_unlocked_04",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第4阶",
+      "target_value": 19.5,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_techs_unlocked_05",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第5阶",
+      "target_value": 24.4,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_techs_unlocked_06",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第6阶",
+      "target_value": 30.5,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_techs_unlocked_07",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第7阶",
+      "target_value": 38.1,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_techs_unlocked_08",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第8阶",
+      "target_value": 47.7,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_techs_unlocked_09",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第9阶",
+      "target_value": 59.6,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_techs_unlocked_10",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第10阶",
+      "target_value": 74.5,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_techs_unlocked_11",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第11阶",
+      "target_value": 93.1,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_techs_unlocked_12",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第12阶",
+      "target_value": 116.4,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_techs_unlocked_13",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第13阶",
+      "target_value": 145.5,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_techs_unlocked_14",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第14阶",
+      "target_value": 181.9,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_techs_unlocked_15",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第15阶",
+      "target_value": 227.4,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_techs_unlocked_16",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第16阶",
+      "target_value": 284.2,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_techs_unlocked_17",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第17阶",
+      "target_value": 355.3,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_techs_unlocked_18",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第18阶",
+      "target_value": 444.1,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_techs_unlocked_19",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第19阶",
+      "target_value": 555.1,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_techs_unlocked_20",
+      "category": "techs_unlocked",
+      "name": "邦国科技研发·第20阶",
+      "target_value": 693.9,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_frontier_stages_01",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第1阶",
+      "target_value": 5,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_frontier_stages_02",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第2阶",
+      "target_value": 6.1,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_frontier_stages_03",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第3阶",
+      "target_value": 7.4,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_frontier_stages_04",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第4阶",
+      "target_value": 9.1,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_frontier_stages_05",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第5阶",
+      "target_value": 11.1,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_frontier_stages_06",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第6阶",
+      "target_value": 13.5,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_frontier_stages_07",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第7阶",
+      "target_value": 16.5,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_frontier_stages_08",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第8阶",
+      "target_value": 20.1,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_frontier_stages_09",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第9阶",
+      "target_value": 24.5,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_frontier_stages_10",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第10阶",
+      "target_value": 29.9,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_frontier_stages_11",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第11阶",
+      "target_value": 36.5,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_frontier_stages_12",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第12阶",
+      "target_value": 44.6,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_frontier_stages_13",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第13阶",
+      "target_value": 54.4,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_frontier_stages_14",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第14阶",
+      "target_value": 66.3,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_frontier_stages_15",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第15阶",
+      "target_value": 80.9,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_frontier_stages_16",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第16阶",
+      "target_value": 98.7,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_frontier_stages_17",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第17阶",
+      "target_value": 120.4,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_frontier_stages_18",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第18阶",
+      "target_value": 146.9,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_frontier_stages_19",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第19阶",
+      "target_value": 179.2,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_frontier_stages_20",
+      "category": "frontier_stages",
+      "name": "铁血边疆推关·第20阶",
+      "target_value": 218.7,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_voyage_islands_01",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第1阶",
+      "target_value": 2,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_voyage_islands_02",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第2阶",
+      "target_value": 2.5,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_voyage_islands_03",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第3阶",
+      "target_value": 3.1,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_voyage_islands_04",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第4阶",
+      "target_value": 3.9,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_voyage_islands_05",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第5阶",
+      "target_value": 4.9,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_voyage_islands_06",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第6阶",
+      "target_value": 6.1,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_voyage_islands_07",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第7阶",
+      "target_value": 7.6,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_voyage_islands_08",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第8阶",
+      "target_value": 9.5,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_voyage_islands_09",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第9阶",
+      "target_value": 11.9,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_voyage_islands_10",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第10阶",
+      "target_value": 14.9,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_voyage_islands_11",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第11阶",
+      "target_value": 18.6,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_voyage_islands_12",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第12阶",
+      "target_value": 23.3,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_voyage_islands_13",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第13阶",
+      "target_value": 29.1,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_voyage_islands_14",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第14阶",
+      "target_value": 36.4,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_voyage_islands_15",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第15阶",
+      "target_value": 45.5,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_voyage_islands_16",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第16阶",
+      "target_value": 56.8,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_voyage_islands_17",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第17阶",
+      "target_value": 71.1,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_voyage_islands_18",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第18阶",
+      "target_value": 88.8,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_voyage_islands_19",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第19阶",
+      "target_value": 111,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_voyage_islands_20",
+      "category": "voyage_islands",
+      "name": "远洋奇遇岛探索·第20阶",
+      "target_value": 138.8,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_diplomacy_museum_01",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第1阶",
+      "target_value": 200,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_diplomacy_museum_02",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第2阶",
+      "target_value": 310,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_diplomacy_museum_03",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第3阶",
+      "target_value": 480.5,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_diplomacy_museum_04",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第4阶",
+      "target_value": 744.8,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_diplomacy_museum_05",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第5阶",
+      "target_value": 1154.4,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_diplomacy_museum_06",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第6阶",
+      "target_value": 1789.3,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_diplomacy_museum_07",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第7阶",
+      "target_value": 2773.4,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_diplomacy_museum_08",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第8阶",
+      "target_value": 4298.8,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_diplomacy_museum_09",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第9阶",
+      "target_value": 6663.2,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_diplomacy_museum_10",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第10阶",
+      "target_value": 10328,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_diplomacy_museum_11",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第11阶",
+      "target_value": 16008.4,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_diplomacy_museum_12",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第12阶",
+      "target_value": 24813,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_diplomacy_museum_13",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第13阶",
+      "target_value": 38460.1,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_diplomacy_museum_14",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第14阶",
+      "target_value": 59613.2,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_diplomacy_museum_15",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第15阶",
+      "target_value": 92400.4,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_diplomacy_museum_16",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第16阶",
+      "target_value": 143220.6,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_diplomacy_museum_17",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第17阶",
+      "target_value": 221991.9,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_diplomacy_museum_18",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第18阶",
+      "target_value": 344087.5,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_diplomacy_museum_19",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第19阶",
+      "target_value": 533335.6,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_diplomacy_museum_20",
+      "category": "diplomacy_museum",
+      "name": "外交博物软实力·第20阶",
+      "target_value": 826670.2,
+      "reward_pounds": 582052.3
+    },
+    {
+      "id": "e5m_wonders_projects_01",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第1阶",
+      "target_value": 2,
+      "reward_pounds": 500
+    },
+    {
+      "id": "e5m_wonders_projects_02",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第2阶",
+      "target_value": 2.6,
+      "reward_pounds": 725
+    },
+    {
+      "id": "e5m_wonders_projects_03",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第3阶",
+      "target_value": 3.4,
+      "reward_pounds": 1051.3
+    },
+    {
+      "id": "e5m_wonders_projects_04",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第4阶",
+      "target_value": 4.4,
+      "reward_pounds": 1524.3
+    },
+    {
+      "id": "e5m_wonders_projects_05",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第5阶",
+      "target_value": 5.7,
+      "reward_pounds": 2210.3
+    },
+    {
+      "id": "e5m_wonders_projects_06",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第6阶",
+      "target_value": 7.4,
+      "reward_pounds": 3204.9
+    },
+    {
+      "id": "e5m_wonders_projects_07",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第7阶",
+      "target_value": 9.7,
+      "reward_pounds": 4647.1
+    },
+    {
+      "id": "e5m_wonders_projects_08",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第8阶",
+      "target_value": 12.5,
+      "reward_pounds": 6738.2
+    },
+    {
+      "id": "e5m_wonders_projects_09",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第9阶",
+      "target_value": 16.3,
+      "reward_pounds": 9770.4
+    },
+    {
+      "id": "e5m_wonders_projects_10",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第10阶",
+      "target_value": 21.2,
+      "reward_pounds": 14167.1
+    },
+    {
+      "id": "e5m_wonders_projects_11",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第11阶",
+      "target_value": 27.6,
+      "reward_pounds": 20542.3
+    },
+    {
+      "id": "e5m_wonders_projects_12",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第12阶",
+      "target_value": 35.8,
+      "reward_pounds": 29786.4
+    },
+    {
+      "id": "e5m_wonders_projects_13",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第13阶",
+      "target_value": 46.6,
+      "reward_pounds": 43190.3
+    },
+    {
+      "id": "e5m_wonders_projects_14",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第14阶",
+      "target_value": 60.6,
+      "reward_pounds": 62625.9
+    },
+    {
+      "id": "e5m_wonders_projects_15",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第15阶",
+      "target_value": 78.7,
+      "reward_pounds": 90807.6
+    },
+    {
+      "id": "e5m_wonders_projects_16",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第16阶",
+      "target_value": 102.4,
+      "reward_pounds": 131671
+    },
+    {
+      "id": "e5m_wonders_projects_17",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第17阶",
+      "target_value": 133.1,
+      "reward_pounds": 190922.9
+    },
+    {
+      "id": "e5m_wonders_projects_18",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第18阶",
+      "target_value": 173,
+      "reward_pounds": 276838.2
+    },
+    {
+      "id": "e5m_wonders_projects_19",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第19阶",
+      "target_value": 224.9,
+      "reward_pounds": 401415.4
+    },
+    {
+      "id": "e5m_wonders_projects_20",
+      "category": "wonders_projects",
+      "name": "大工程与奇观阶段·第20阶",
+      "target_value": 292.4,
+      "reward_pounds": 582052.3
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_geology",
+      "name": "地质勘探报告"
+    },
+    {
+      "id": "clue_futures",
+      "name": "期货操盘手记"
+    },
+    {
+      "id": "clue_espionage",
+      "name": "绝密谍报残卷"
+    },
+    {
+      "id": "clue_voyage",
+      "name": "大航海日志残页"
+    },
+    {
+      "id": "clue_wonder",
+      "name": "奇观建筑图纸"
+    }
+  ],
+  "compendium": [
+    {
+      "id": "cmp_gp_winter_wheat",
+      "category": "provinces_specialty",
+      "name": "黑土冬小麦"
+    },
+    {
+      "id": "cmp_gp_golden_corn",
+      "category": "provinces_specialty",
+      "name": "高产黄金玉米"
+    },
+    {
+      "id": "cmp_gp_sugar_beet",
+      "category": "provinces_specialty",
+      "name": "高糖甜菜"
+    },
+    {
+      "id": "cmp_gp_prairie_beef",
+      "category": "provinces_specialty",
+      "name": "草原育肥肉牛"
+    },
+    {
+      "id": "cmp_gp_dairy_creamery",
+      "category": "provinces_specialty",
+      "name": "机械化乳品厂"
+    },
+    {
+      "id": "cmp_gp_flax_fiber",
+      "category": "provinces_specialty",
+      "name": "工业亚麻纤维"
+    },
+    {
+      "id": "cmp_gp_sunflower_oil",
+      "category": "provinces_specialty",
+      "name": "精炼葵花油"
+    },
+    {
+      "id": "cmp_gp_grain_silo",
+      "category": "provinces_specialty",
+      "name": "钢混立筒粮仓"
+    },
+    {
+      "id": "cmp_gp_tractor_depot",
+      "category": "provinces_specialty",
+      "name": "蒸汽拖拉机站"
+    },
+    {
+      "id": "cmp_gp_seed_institute",
+      "category": "provinces_specialty",
+      "name": "黑土育种所"
+    },
+    {
+      "id": "cmp_er_natural_rubber",
+      "category": "provinces_specialty",
+      "name": "天然橡胶乳"
+    },
+    {
+      "id": "cmp_er_rosewood",
+      "category": "provinces_specialty",
+      "name": "硬质紫檀木"
+    },
+    {
+      "id": "cmp_er_quinine",
+      "category": "provinces_specialty",
+      "name": "金鸡纳奎宁药材"
+    },
+    {
+      "id": "cmp_er_royal_spice",
+      "category": "provinces_specialty",
+      "name": "顶级雨林香料"
+    },
+    {
+      "id": "cmp_er_cocoa_beans",
+      "category": "provinces_specialty",
+      "name": "可可豆"
+    },
+    {
+      "id": "cmp_er_palm_oil",
+      "category": "provinces_specialty",
+      "name": "工业棕榈油"
+    },
+    {
+      "id": "cmp_er_teak_timber",
+      "category": "provinces_specialty",
+      "name": "耐腐柚木"
+    },
+    {
+      "id": "cmp_er_botanical_lab",
+      "category": "provinces_specialty",
+      "name": "雨林植化实验室"
+    },
+    {
+      "id": "cmp_er_rubber_smoke",
+      "category": "provinces_specialty",
+      "name": "橡胶熏制工坊"
+    },
+    {
+      "id": "cmp_er_humidity_vault",
+      "category": "provinces_specialty",
+      "name": "恒温防潮库"
+    },
+    {
+      "id": "cmp_gd_crude_oil",
+      "category": "provinces_specialty",
+      "name": "轻质原油"
+    },
+    {
+      "id": "cmp_gd_natural_asphalt",
+      "category": "provinces_specialty",
+      "name": "天然沥青"
+    },
+    {
+      "id": "cmp_gd_high_silica",
+      "category": "provinces_specialty",
+      "name": "高纯硅砂"
+    },
+    {
+      "id": "cmp_gd_crystal_ore",
+      "category": "provinces_specialty",
+      "name": "沙漠琉璃矿"
+    },
+    {
+      "id": "cmp_gd_date_palm",
+      "category": "provinces_specialty",
+      "name": "绿洲蜜枣"
+    },
+    {
+      "id": "cmp_gd_rock_salt",
+      "category": "provinces_specialty",
+      "name": "精制岩盐"
+    },
+    {
+      "id": "cmp_gd_solar_brine",
+      "category": "provinces_specialty",
+      "name": "晒盐卤水矿"
+    },
+    {
+      "id": "cmp_gd_oil_derrick",
+      "category": "provinces_specialty",
+      "name": "深井抽油塔"
+    },
+    {
+      "id": "cmp_gd_oasis_cistern",
+      "category": "provinces_specialty",
+      "name": "地下坎儿井"
+    },
+    {
+      "id": "cmp_gd_glass_kiln",
+      "category": "provinces_specialty",
+      "name": "高温光学窑"
+    },
+    {
+      "id": "cmp_pt_tungsten_ore",
+      "category": "provinces_specialty",
+      "name": "高品位黑钨矿"
+    },
+    {
+      "id": "cmp_pt_titanium_ore",
+      "category": "provinces_specialty",
+      "name": "金红石钛矿"
+    },
+    {
+      "id": "cmp_pt_cold_iron",
+      "category": "provinces_specialty",
+      "name": "深海寒铁矿"
+    },
+    {
+      "id": "cmp_pt_glacial_ice",
+      "category": "provinces_specialty",
+      "name": "万年净水冰川"
+    },
+    {
+      "id": "cmp_pt_arctic_fur",
+      "category": "provinces_specialty",
+      "name": "极地白狐裘皮"
+    },
+    {
+      "id": "cmp_pt_cod_liver",
+      "category": "provinces_specialty",
+      "name": "深海鳕鱼肝油"
+    },
+    {
+      "id": "cmp_pt_cobalt_sand",
+      "category": "provinces_specialty",
+      "name": "低温钴土"
+    },
+    {
+      "id": "cmp_pt_aurora_obs",
+      "category": "provinces_specialty",
+      "name": "极光观测站"
+    },
+    {
+      "id": "cmp_pt_permafrost_mine",
+      "category": "provinces_specialty",
+      "name": "冻土竖井矿场"
+    },
+    {
+      "id": "cmp_pt_ice_foundry",
+      "category": "provinces_specialty",
+      "name": "低温精炼工坊"
+    },
+    {
+      "id": "cmp_vi_native_sulfur",
+      "category": "provinces_specialty",
+      "name": "高纯自然硫磺"
+    },
+    {
+      "id": "cmp_vi_obsidian",
+      "category": "provinces_specialty",
+      "name": "火山黑曜石"
+    },
+    {
+      "id": "cmp_vi_rare_earth",
+      "category": "provinces_specialty",
+      "name": "稀土伴生原矿"
+    },
+    {
+      "id": "cmp_vi_geothermal_steam",
+      "category": "provinces_specialty",
+      "name": "高压地热蒸汽"
+    },
+    {
+      "id": "cmp_vi_basalt_fiber",
+      "category": "provinces_specialty",
+      "name": "玄武岩耐火纤维"
+    },
+    {
+      "id": "cmp_vi_pumice_stone",
+      "category": "provinces_specialty",
+      "name": "工业浮石研磨料"
+    },
+    {
+      "id": "cmp_vi_mercury_cinnabar",
+      "category": "provinces_specialty",
+      "name": "朱砂汞矿"
+    },
+    {
+      "id": "cmp_vi_geo_wellhead",
+      "category": "provinces_specialty",
+      "name": "地热井口电站"
+    },
+    {
+      "id": "cmp_vi_ash_precipitator",
+      "category": "provinces_specialty",
+      "name": "静电除尘塔"
+    },
+    {
+      "id": "cmp_vi_rare_leach_vat",
+      "category": "provinces_specialty",
+      "name": "稀土酸浸池"
+    },
+    {
+      "id": "cmp_aa_deepwater_freight",
+      "category": "provinces_specialty",
+      "name": "深水良港吞吐券"
+    },
+    {
+      "id": "cmp_aa_pelagic_tuna",
+      "category": "provinces_specialty",
+      "name": "远洋金枪鱼获"
+    },
+    {
+      "id": "cmp_aa_pearl_coral",
+      "category": "provinces_specialty",
+      "name": "皇家珍珠珊瑚"
+    },
+    {
+      "id": "cmp_aa_kelp_iodine",
+      "category": "provinces_specialty",
+      "name": "深海海带碘碱"
+    },
+    {
+      "id": "cmp_aa_whale_ambergris",
+      "category": "provinces_specialty",
+      "name": "龙涎香原料"
+    },
+    {
+      "id": "cmp_aa_guano_nitrate",
+      "category": "provinces_specialty",
+      "name": "海岛鸟粪硝石"
+    },
+    {
+      "id": "cmp_aa_manganese_nodule",
+      "category": "provinces_specialty",
+      "name": "深海锰结核"
+    },
+    {
+      "id": "cmp_aa_royal_drydock",
+      "category": "provinces_specialty",
+      "name": "皇家远洋干船坞"
+    },
+    {
+      "id": "cmp_aa_coastal_battery",
+      "category": "provinces_specialty",
+      "name": "海防要塞炮台"
+    },
+    {
+      "id": "cmp_aa_nav_observatory",
+      "category": "provinces_specialty",
+      "name": "航海天文台"
+    },
+    {
+      "id": "cmp_fut_wheat",
+      "category": "futures_contract",
+      "name": "小麦期货"
+    },
+    {
+      "id": "cmp_fut_raw_sugar",
+      "category": "futures_contract",
+      "name": "原糖期货"
+    },
+    {
+      "id": "cmp_fut_coffee",
+      "category": "futures_contract",
+      "name": "咖啡期货"
+    },
+    {
+      "id": "cmp_fut_cotton",
+      "category": "futures_contract",
+      "name": "棉花期货"
+    },
+    {
+      "id": "cmp_fut_pig_iron",
+      "category": "futures_contract",
+      "name": "生铁期货"
+    },
+    {
+      "id": "cmp_fut_refined_steel",
+      "category": "futures_contract",
+      "name": "精钢期货"
+    },
+    {
+      "id": "cmp_fut_coal",
+      "category": "futures_contract",
+      "name": "煤炭期货"
+    },
+    {
+      "id": "cmp_fut_crude_oil",
+      "category": "futures_contract",
+      "name": "原油期货"
+    },
+    {
+      "id": "cmp_fut_rubber",
+      "category": "futures_contract",
+      "name": "天然橡胶期货"
+    },
+    {
+      "id": "cmp_fut_silver",
+      "category": "futures_contract",
+      "name": "白银期货"
+    },
+    {
+      "id": "cmp_fut_spice",
+      "category": "futures_contract",
+      "name": "香料期货"
+    },
+    {
+      "id": "cmp_fut_tungsten_ti",
+      "category": "futures_contract",
+      "name": "钨钛合金期货"
+    },
+    {
+      "id": "cmp_fut_silk",
+      "category": "futures_contract",
+      "name": "丝绸期货"
+    },
+    {
+      "id": "cmp_fut_glass",
+      "category": "futures_contract",
+      "name": "工业玻璃期货"
+    },
+    {
+      "id": "cmp_fut_fertilizer",
+      "category": "futures_contract",
+      "name": "复合化肥期货"
+    },
+    {
+      "id": "cmp_fut_ordnance_parts",
+      "category": "futures_contract",
+      "name": "军火零件期货"
+    },
+    {
+      "id": "cmp_rec_petrochemical_01",
+      "category": "heavy_industry",
+      "name": "常压原油初馏"
+    },
+    {
+      "id": "cmp_rec_petrochemical_02",
+      "category": "heavy_industry",
+      "name": "直馏汽油精制"
+    },
+    {
+      "id": "cmp_rec_petrochemical_03",
+      "category": "heavy_industry",
+      "name": "轻质柴油加氢"
+    },
+    {
+      "id": "cmp_rec_petrochemical_04",
+      "category": "heavy_industry",
+      "name": "船用重油脱硫"
+    },
+    {
+      "id": "cmp_rec_petrochemical_05",
+      "category": "heavy_industry",
+      "name": "航空煤油雏形分馏"
+    },
+    {
+      "id": "cmp_rec_petrochemical_06",
+      "category": "heavy_industry",
+      "name": "工业石蜡结晶"
+    },
+    {
+      "id": "cmp_rec_petrochemical_07",
+      "category": "heavy_industry",
+      "name": "道路石油沥青"
+    },
+    {
+      "id": "cmp_rec_petrochemical_08",
+      "category": "heavy_industry",
+      "name": "催化裂化轻烃"
+    },
+    {
+      "id": "cmp_rec_petrochemical_09",
+      "category": "heavy_industry",
+      "name": "合成氨原料气制备"
+    },
+    {
+      "id": "cmp_synthetic_fertilizer",
+      "category": "heavy_industry",
+      "name": "现代复合化肥合成"
+    },
+    {
+      "id": "cmp_rec_petrochemical_11",
+      "category": "heavy_industry",
+      "name": "硫化天然橡胶"
+    },
+    {
+      "id": "cmp_rec_petrochemical_12",
+      "category": "heavy_industry",
+      "name": "氯丁合成橡胶雏形"
+    },
+    {
+      "id": "cmp_rec_petrochemical_13",
+      "category": "heavy_industry",
+      "name": "酚醛树脂塑料雏形"
+    },
+    {
+      "id": "cmp_rec_petrochemical_14",
+      "category": "heavy_industry",
+      "name": "聚乙烯早期聚合"
+    },
+    {
+      "id": "cmp_rec_petrochemical_15",
+      "category": "heavy_industry",
+      "name": "工业硝化甘油炸药"
+    },
+    {
+      "id": "cmp_rec_petrochemical_16",
+      "category": "heavy_industry",
+      "name": "无烟火药推进剂"
+    },
+    {
+      "id": "cmp_rec_petrochemical_17",
+      "category": "heavy_industry",
+      "name": "溶剂油萃取剂"
+    },
+    {
+      "id": "cmp_rec_petrochemical_18",
+      "category": "heavy_industry",
+      "name": "高粘度润滑机油"
+    },
+    {
+      "id": "cmp_rec_petrochemical_19",
+      "category": "heavy_industry",
+      "name": "变压器绝缘油"
+    },
+    {
+      "id": "cmp_rec_petrochemical_20",
+      "category": "heavy_industry",
+      "name": "煤焦油苯酚提纯"
+    },
+    {
+      "id": "cmp_rec_petrochemical_21",
+      "category": "heavy_industry",
+      "name": "乙炔焊割气罐装"
+    },
+    {
+      "id": "cmp_rec_petrochemical_22",
+      "category": "heavy_industry",
+      "name": "甲醇工业溶剂"
+    },
+    {
+      "id": "cmp_rec_petrochemical_23",
+      "category": "heavy_industry",
+      "name": "甘油硝酸酯合成"
+    },
+    {
+      "id": "cmp_rec_petrochemical_24",
+      "category": "heavy_industry",
+      "name": "沥青防水卷材"
+    },
+    {
+      "id": "cmp_rec_petrochemical_25",
+      "category": "heavy_industry",
+      "name": "芳烃染料中间体"
+    },
+    {
+      "id": "cmp_rec_petrochemical_26",
+      "category": "heavy_industry",
+      "name": "奎宁合成辅助溶剂"
+    },
+    {
+      "id": "cmp_rec_petrochemical_27",
+      "category": "heavy_industry",
+      "name": "防冻液乙二醇"
+    },
+    {
+      "id": "cmp_rec_petrochemical_28",
+      "category": "heavy_industry",
+      "name": "高辛烷值航空燃料"
+    },
+    {
+      "id": "cmp_rec_petrochemical_29",
+      "category": "heavy_industry",
+      "name": "石油焦炭电极料"
+    },
+    {
+      "id": "cmp_rec_petrochemical_30",
+      "category": "heavy_industry",
+      "name": "合成洗涤剂母液"
+    },
+    {
+      "id": "cmp_rec_petrochemical_31",
+      "category": "heavy_industry",
+      "name": "高分子密封胶"
+    },
+    {
+      "id": "cmp_rec_petrochemical_32",
+      "category": "heavy_industry",
+      "name": "战时凝固燃料凝胶"
+    },
+    {
+      "id": "cmp_rec_rare_metal_01",
+      "category": "heavy_industry",
+      "name": "冰晶石电解铝锭"
+    },
+    {
+      "id": "cmp_rec_rare_metal_02",
+      "category": "heavy_industry",
+      "name": "高强度硬铝合金"
+    },
+    {
+      "id": "cmp_rec_rare_metal_03",
+      "category": "heavy_industry",
+      "name": "碳化钨工具钢"
+    },
+    {
+      "id": "cmp_rec_rare_metal_04",
+      "category": "heavy_industry",
+      "name": "高速钨钢切削坯"
+    },
+    {
+      "id": "cmp_rec_rare_metal_05",
+      "category": "heavy_industry",
+      "name": "海绵钛真空冶炼"
+    },
+    {
+      "id": "cmp_rec_rare_metal_06",
+      "category": "heavy_industry",
+      "name": "航空级钛合金板"
+    },
+    {
+      "id": "cmp_rec_rare_metal_07",
+      "category": "heavy_industry",
+      "name": "高锰铁道装甲钢"
+    },
+    {
+      "id": "cmp_rec_rare_metal_08",
+      "category": "heavy_industry",
+      "name": "镀铬精密耐蚀轴"
+    },
+    {
+      "id": "cmp_rec_rare_metal_09",
+      "category": "heavy_industry",
+      "name": "氧化铝耐高温陶瓷"
+    },
+    {
+      "id": "cmp_rec_rare_metal_10",
+      "category": "heavy_industry",
+      "name": "碳化硅耐火砖"
+    },
+    {
+      "id": "cmp_rec_rare_metal_11",
+      "category": "heavy_industry",
+      "name": "高纯光学玻璃棱镜"
+    },
+    {
+      "id": "cmp_rec_rare_metal_12",
+      "category": "heavy_industry",
+      "name": "复消色差望远镜片"
+    },
+    {
+      "id": "cmp_rec_rare_metal_13",
+      "category": "heavy_industry",
+      "name": "钕铁硼稀土磁胚"
+    },
+    {
+      "id": "cmp_rec_rare_metal_14",
+      "category": "heavy_industry",
+      "name": "钨丝白炽灯芯雏形"
+    },
+    {
+      "id": "cmp_rec_rare_metal_15",
+      "category": "heavy_industry",
+      "name": "钴基耐热合金"
+    },
+    {
+      "id": "cmp_rec_rare_metal_16",
+      "category": "heavy_industry",
+      "name": "镍铬电热丝合金"
+    },
+    {
+      "id": "cmp_rec_rare_metal_17",
+      "category": "heavy_industry",
+      "name": "锡青铜船用螺旋桨"
+    },
+    {
+      "id": "cmp_rec_rare_metal_18",
+      "category": "heavy_industry",
+      "name": "高纯度阴极铜排"
+    },
+    {
+      "id": "cmp_rec_rare_metal_19",
+      "category": "heavy_industry",
+      "name": "硅钢片变压器铁芯"
+    },
+    {
+      "id": "cmp_rec_rare_metal_20",
+      "category": "heavy_industry",
+      "name": "硼钢穿甲弹芯坯"
+    },
+    {
+      "id": "cmp_rec_rare_metal_21",
+      "category": "heavy_industry",
+      "name": "锰青铜高压阀门"
+    },
+    {
+      "id": "cmp_rec_rare_metal_22",
+      "category": "heavy_industry",
+      "name": "稀有铂族催化剂网"
+    },
+    {
+      "id": "cmp_rec_rare_metal_23",
+      "category": "heavy_industry",
+      "name": "铋铅低熔点焊料"
+    },
+    {
+      "id": "cmp_rec_rare_metal_24",
+      "category": "heavy_industry",
+      "name": "高纯石英坩埚"
+    },
+    {
+      "id": "cmp_rec_rare_metal_25",
+      "category": "heavy_industry",
+      "name": "钛白粉工业涂料"
+    },
+    {
+      "id": "cmp_rec_rare_metal_26",
+      "category": "heavy_industry",
+      "name": "防辐射铅玻璃板"
+    },
+    {
+      "id": "cmp_rec_rare_metal_27",
+      "category": "heavy_industry",
+      "name": "超导前置铌锡线胚"
+    },
+    {
+      "id": "cmp_rec_rare_metal_28",
+      "category": "heavy_industry",
+      "name": "烧结硬质合金刀头"
+    },
+    {
+      "id": "cmp_rec_rare_metal_29",
+      "category": "heavy_industry",
+      "name": "真空感应熔炼锭"
+    },
+    {
+      "id": "cmp_rec_rare_metal_30",
+      "category": "heavy_industry",
+      "name": "稀土抛光精密粉"
+    },
+    {
+      "id": "cmp_rec_ordnance_01",
+      "category": "heavy_industry",
+      "name": "四冲程内燃机雏形"
+    },
+    {
+      "id": "cmp_rec_ordnance_02",
+      "category": "heavy_industry",
+      "name": "船用大功率柴油机"
+    },
+    {
+      "id": "cmp_rec_ordnance_03",
+      "category": "heavy_industry",
+      "name": "深海石油钻井平台"
+    },
+    {
+      "id": "cmp_rec_ordnance_04",
+      "category": "heavy_industry",
+      "name": "破冰船双联推进器"
+    },
+    {
+      "id": "cmp_rec_ordnance_05",
+      "category": "heavy_industry",
+      "name": "线膛后装野战炮管"
+    },
+    {
+      "id": "cmp_rec_ordnance_06",
+      "category": "heavy_industry",
+      "name": "加特林多管转轮组件"
+    },
+    {
+      "id": "cmp_rec_ordnance_07",
+      "category": "heavy_industry",
+      "name": "铆接铁甲蒸汽战车"
+    },
+    {
+      "id": "cmp_rec_ordnance_08",
+      "category": "heavy_industry",
+      "name": "装甲铁路炮旋转炮塔"
+    },
+    {
+      "id": "cmp_rec_ordnance_09",
+      "category": "heavy_industry",
+      "name": "摩尔斯电报收发机"
+    },
+    {
+      "id": "cmp_rec_ordnance_10",
+      "category": "heavy_industry",
+      "name": "野战电话总机"
+    },
+    {
+      "id": "cmp_rec_ordnance_11",
+      "category": "heavy_industry",
+      "name": "火山地热汽轮机组"
+    },
+    {
+      "id": "cmp_rec_ordnance_12",
+      "category": "heavy_industry",
+      "name": "高压蒸汽锅炉总成"
+    },
+    {
+      "id": "cmp_rec_ordnance_13",
+      "category": "heavy_industry",
+      "name": "液压矿山掘进机"
+    },
+    {
+      "id": "cmp_rec_ordnance_14",
+      "category": "heavy_industry",
+      "name": "港口电动门式起重机"
+    },
+    {
+      "id": "cmp_rec_ordnance_15",
+      "category": "heavy_industry",
+      "name": "高空侦察热气球吊舱"
+    },
+    {
+      "id": "cmp_rec_ordnance_16",
+      "category": "heavy_industry",
+      "name": "潜望镜光学测距仪"
+    },
+    {
+      "id": "cmp_rec_ordnance_17",
+      "category": "heavy_industry",
+      "name": "水雷与鱼雷推进舱"
+    },
+    {
+      "id": "cmp_rec_ordnance_18",
+      "category": "heavy_industry",
+      "name": "重型铁路转向架"
+    },
+    {
+      "id": "cmp_rec_ordnance_19",
+      "category": "heavy_industry",
+      "name": "自动化纺织高速机"
+    },
+    {
+      "id": "cmp_rec_ordnance_20",
+      "category": "heavy_industry",
+      "name": "精密车床主轴箱"
+    },
+    {
+      "id": "cmp_rec_ordnance_21",
+      "category": "heavy_industry",
+      "name": "大型空气压缩机"
+    },
+    {
+      "id": "cmp_rec_ordnance_22",
+      "category": "heavy_industry",
+      "name": "深水潜水钟救生舱"
+    },
+    {
+      "id": "cmp_rec_ordnance_23",
+      "category": "heavy_industry",
+      "name": "工兵爆破定向装药"
+    },
+    {
+      "id": "cmp_rec_ordnance_24",
+      "category": "heavy_industry",
+      "name": "野战X光医疗箱"
+    },
+    {
+      "id": "cmp_rec_ordnance_25",
+      "category": "heavy_industry",
+      "name": "风洞空气动力模型"
+    },
+    {
+      "id": "cmp_rec_ordnance_26",
+      "category": "heavy_industry",
+      "name": "无线电火花隙发射器"
+    },
+    {
+      "id": "cmp_rec_ordnance_27",
+      "category": "heavy_industry",
+      "name": "全钢装甲运输车底盘"
+    },
+    {
+      "id": "cmp_rec_ordnance_28",
+      "category": "heavy_industry",
+      "name": "电气化高压变压器原型"
+    },
+    {
+      "id": "cmp_rail_capital_plains",
+      "category": "railway_line",
+      "name": "首都—丰饶大平原主干线"
+    },
+    {
+      "id": "cmp_rail_plains_rainforest",
+      "category": "railway_line",
+      "name": "平原—赤道雨林橡胶线"
+    },
+    {
+      "id": "cmp_rail_capital_desert",
+      "category": "railway_line",
+      "name": "首都—黄金沙漠石油线"
+    },
+    {
+      "id": "cmp_rail_plains_desert",
+      "category": "railway_line",
+      "name": "大平原—绿洲输水伴行线"
+    },
+    {
+      "id": "cmp_rail_rainforest_desert",
+      "category": "railway_line",
+      "name": "雨林—沙漠化工原料线"
+    },
+    {
+      "id": "cmp_rail_capital_polar",
+      "category": "railway_line",
+      "name": "首都—极地雪原重矿线"
+    },
+    {
+      "id": "cmp_rail_desert_polar",
+      "category": "railway_line",
+      "name": "沙漠燃油—极地供暖线"
+    },
+    {
+      "id": "cmp_rail_polar_volcanic",
+      "category": "railway_line",
+      "name": "极地—火山地热矿运线"
+    },
+    {
+      "id": "cmp_rail_capital_volcanic",
+      "category": "railway_line",
+      "name": "首都—火山重工跨海桥隧"
+    },
+    {
+      "id": "cmp_rail_plains_azure",
+      "category": "railway_line",
+      "name": "大平原—沧溟深水港粮运线"
+    },
+    {
+      "id": "cmp_rail_volcanic_azure",
+      "category": "railway_line",
+      "name": "火山—沧溟造船钢材线"
+    },
+    {
+      "id": "cmp_rail_ring_imperial",
+      "category": "railway_line",
+      "name": "环大陆帝国高速复线"
+    },
+    {
+      "id": "cmp_train_freight",
+      "category": "train_type",
+      "name": "普通货运列车"
+    },
+    {
+      "id": "cmp_train_heavy_ore",
+      "category": "train_type",
+      "name": "超重矿石专列"
+    },
+    {
+      "id": "cmp_train_cold_chain",
+      "category": "train_type",
+      "name": "冷链生鲜专列"
+    },
+    {
+      "id": "cmp_train_oil_tanker",
+      "category": "train_type",
+      "name": "密封油罐专列"
+    },
+    {
+      "id": "cmp_train_post_research",
+      "category": "train_type",
+      "name": "高速邮政科研专列"
+    },
+    {
+      "id": "cmp_train_troop_carrier",
+      "category": "train_type",
+      "name": "铁甲兵员运兵车"
+    },
+    {
+      "id": "cmp_train_rail_artillery",
+      "category": "train_type",
+      "name": "重炮装甲支援列车"
+    },
+    {
+      "id": "cmp_train_royal_tour",
+      "category": "train_type",
+      "name": "皇家巡游专列"
+    },
+    {
+      "id": "cmp_notable_agriculture_1",
+      "category": "notable",
+      "name": "丰收督办李牧之"
+    },
+    {
+      "id": "cmp_notable_agriculture_2",
+      "category": "notable",
+      "name": "黑土农学家魏青"
+    },
+    {
+      "id": "cmp_notable_agriculture_3",
+      "category": "notable",
+      "name": "生态轮作宗师沈禾"
+    },
+    {
+      "id": "cmp_notable_agriculture_4",
+      "category": "notable",
+      "name": "粮储总管陈丰"
+    },
+    {
+      "id": "cmp_notable_industry_1",
+      "category": "notable",
+      "name": "炼油先驱周炼"
+    },
+    {
+      "id": "cmp_notable_industry_2",
+      "category": "notable",
+      "name": "冶金泰斗赵钢"
+    },
+    {
+      "id": "cmp_notable_industry_3",
+      "category": "notable",
+      "name": "铁路总师詹天工"
+    },
+    {
+      "id": "cmp_notable_industry_4",
+      "category": "notable",
+      "name": "军工大匠唐炮"
+    },
+    {
+      "id": "cmp_notable_finance_1",
+      "category": "notable",
+      "name": "央行行长顾金"
+    },
+    {
+      "id": "cmp_notable_finance_2",
+      "category": "notable",
+      "name": "期货大鳄陆盘"
+    },
+    {
+      "id": "cmp_notable_finance_3",
+      "category": "notable",
+      "name": "海关总税司林衡"
+    },
+    {
+      "id": "cmp_notable_finance_4",
+      "category": "notable",
+      "name": "金本位学者苏币"
+    },
+    {
+      "id": "cmp_notable_academy_1",
+      "category": "notable",
+      "name": "首席院士严格物"
+    },
+    {
+      "id": "cmp_notable_academy_2",
+      "category": "notable",
+      "name": "极光物理师徐光"
+    },
+    {
+      "id": "cmp_notable_academy_3",
+      "category": "notable",
+      "name": "化学宗师方氨"
+    },
+    {
+      "id": "cmp_notable_academy_4",
+      "category": "notable",
+      "name": "电气先知法拉第·林"
+    },
+    {
+      "id": "cmp_notable_defense_1",
+      "category": "notable",
+      "name": "陆军元帅霍铁"
+    },
+    {
+      "id": "cmp_notable_defense_2",
+      "category": "notable",
+      "name": "炮兵名将岳震"
+    },
+    {
+      "id": "cmp_notable_defense_3",
+      "category": "notable",
+      "name": "大航海提督郑海"
+    },
+    {
+      "id": "cmp_notable_defense_4",
+      "category": "notable",
+      "name": "工兵统领墨盾"
+    },
+    {
+      "id": "cmp_notable_foreign_1",
+      "category": "notable",
+      "name": "铁血外交官张仪"
+    },
+    {
+      "id": "cmp_notable_foreign_2",
+      "category": "notable",
+      "name": "博物院院长蔡藏"
+    },
+    {
+      "id": "cmp_notable_foreign_3",
+      "category": "notable",
+      "name": "情报局长影七"
+    },
+    {
+      "id": "cmp_notable_foreign_4",
+      "category": "notable",
+      "name": "跨国特使班远"
+    },
+    {
+      "id": "cmp_syn_01",
+      "category": "synergy",
+      "name": "铁血宰相与陆军元帅"
+    },
+    {
+      "id": "cmp_syn_02",
+      "category": "synergy",
+      "name": "央行行长与外交大臣"
+    },
+    {
+      "id": "cmp_syn_03",
+      "category": "synergy",
+      "name": "炼油先驱与铁路总师"
+    },
+    {
+      "id": "cmp_syn_04",
+      "category": "synergy",
+      "name": "黑土农学家与粮储总管"
+    },
+    {
+      "id": "cmp_syn_05",
+      "category": "synergy",
+      "name": "极光物理师与首席院士"
+    },
+    {
+      "id": "cmp_syn_06",
+      "category": "synergy",
+      "name": "大航海提督与海关总税司"
+    },
+    {
+      "id": "cmp_syn_07",
+      "category": "synergy",
+      "name": "情报局长与期货大鳄"
+    },
+    {
+      "id": "cmp_syn_08",
+      "category": "synergy",
+      "name": "博物院院长与跨国特使"
+    },
+    {
+      "id": "cmp_syn_09",
+      "category": "synergy",
+      "name": "军工大匠与炮兵名将"
+    },
+    {
+      "id": "cmp_syn_10",
+      "category": "synergy",
+      "name": "电气先知与冶金泰斗"
+    },
+    {
+      "id": "cmp_syn_11",
+      "category": "synergy",
+      "name": "化学宗师与农政督办"
+    },
+    {
+      "id": "cmp_syn_12",
+      "category": "synergy",
+      "name": "工兵统领与铁路总师"
+    },
+    {
+      "id": "cmp_syn_13",
+      "category": "synergy",
+      "name": "金本位学者与央行行长"
+    },
+    {
+      "id": "cmp_syn_14",
+      "category": "synergy",
+      "name": "生态轮作宗师与雨林督办"
+    },
+    {
+      "id": "cmp_syn_15",
+      "category": "synergy",
+      "name": "大航海提督与极光物理师"
+    },
+    {
+      "id": "cmp_syn_16",
+      "category": "synergy",
+      "name": "情报局长与炮兵名将"
+    },
+    {
+      "id": "cmp_syn_17",
+      "category": "synergy",
+      "name": "铁血外交官与金本位学者"
+    },
+    {
+      "id": "cmp_syn_18",
+      "category": "synergy",
+      "name": "首席院士与化学宗师"
+    },
+    {
+      "id": "cmp_syn_19",
+      "category": "synergy",
+      "name": "军工大匠与工兵统领"
+    },
+    {
+      "id": "cmp_syn_20",
+      "category": "synergy",
+      "name": "黄金内阁大一统"
+    },
+    {
+      "id": "cmp_pol_fiscal_1",
+      "category": "policy",
+      "name": "财政税制·第1宪章"
+    },
+    {
+      "id": "cmp_pol_fiscal_2",
+      "category": "policy",
+      "name": "财政税制·第2宪章"
+    },
+    {
+      "id": "cmp_pol_fiscal_3",
+      "category": "policy",
+      "name": "财政税制·第3宪章"
+    },
+    {
+      "id": "cmp_pol_fiscal_4",
+      "category": "policy",
+      "name": "财政税制·第4宪章"
+    },
+    {
+      "id": "cmp_pol_fiscal_5",
+      "category": "policy",
+      "name": "财政税制·第5宪章"
+    },
+    {
+      "id": "cmp_pol_fiscal_6",
+      "category": "policy",
+      "name": "财政税制·第6宪章"
+    },
+    {
+      "id": "cmp_pol_industry_1",
+      "category": "policy",
+      "name": "重工补贴·第1宪章"
+    },
+    {
+      "id": "cmp_pol_industry_2",
+      "category": "policy",
+      "name": "重工补贴·第2宪章"
+    },
+    {
+      "id": "cmp_pol_industry_3",
+      "category": "policy",
+      "name": "重工补贴·第3宪章"
+    },
+    {
+      "id": "cmp_pol_industry_4",
+      "category": "policy",
+      "name": "重工补贴·第4宪章"
+    },
+    {
+      "id": "cmp_pol_industry_5",
+      "category": "policy",
+      "name": "重工补贴·第5宪章"
+    },
+    {
+      "id": "cmp_pol_industry_6",
+      "category": "policy",
+      "name": "重工补贴·第6宪章"
+    },
+    {
+      "id": "cmp_pol_colonial_1",
+      "category": "policy",
+      "name": "远洋殖民·第1宪章"
+    },
+    {
+      "id": "cmp_pol_colonial_2",
+      "category": "policy",
+      "name": "远洋殖民·第2宪章"
+    },
+    {
+      "id": "cmp_pol_colonial_3",
+      "category": "policy",
+      "name": "远洋殖民·第3宪章"
+    },
+    {
+      "id": "cmp_pol_colonial_4",
+      "category": "policy",
+      "name": "远洋殖民·第4宪章"
+    },
+    {
+      "id": "cmp_pol_colonial_5",
+      "category": "policy",
+      "name": "远洋殖民·第5宪章"
+    },
+    {
+      "id": "cmp_pol_colonial_6",
+      "category": "policy",
+      "name": "远洋殖民·第6宪章"
+    },
+    {
+      "id": "cmp_pol_military_1",
+      "category": "policy",
+      "name": "全民兵役·第1宪章"
+    },
+    {
+      "id": "cmp_pol_military_2",
+      "category": "policy",
+      "name": "全民兵役·第2宪章"
+    },
+    {
+      "id": "cmp_pol_military_3",
+      "category": "policy",
+      "name": "全民兵役·第3宪章"
+    },
+    {
+      "id": "cmp_pol_military_4",
+      "category": "policy",
+      "name": "全民兵役·第4宪章"
+    },
+    {
+      "id": "cmp_pol_military_5",
+      "category": "policy",
+      "name": "全民兵役·第5宪章"
+    },
+    {
+      "id": "cmp_pol_military_6",
+      "category": "policy",
+      "name": "全民兵役·第6宪章"
+    },
+    {
+      "id": "cmp_pol_academy_1",
+      "category": "policy",
+      "name": "学术自由·第1宪章"
+    },
+    {
+      "id": "cmp_pol_academy_2",
+      "category": "policy",
+      "name": "学术自由·第2宪章"
+    },
+    {
+      "id": "cmp_pol_academy_3",
+      "category": "policy",
+      "name": "学术自由·第3宪章"
+    },
+    {
+      "id": "cmp_pol_academy_4",
+      "category": "policy",
+      "name": "学术自由·第4宪章"
+    },
+    {
+      "id": "cmp_pol_academy_5",
+      "category": "policy",
+      "name": "学术自由·第5宪章"
+    },
+    {
+      "id": "cmp_pol_academy_6",
+      "category": "policy",
+      "name": "学术自由·第6宪章"
+    },
+    {
+      "id": "cmp_pol_security_1",
+      "category": "policy",
+      "name": "秘密警察·第1宪章"
+    },
+    {
+      "id": "cmp_pol_security_2",
+      "category": "policy",
+      "name": "秘密警察·第2宪章"
+    },
+    {
+      "id": "cmp_pol_security_3",
+      "category": "policy",
+      "name": "秘密警察·第3宪章"
+    },
+    {
+      "id": "cmp_pol_security_4",
+      "category": "policy",
+      "name": "秘密警察·第4宪章"
+    },
+    {
+      "id": "cmp_pol_security_5",
+      "category": "policy",
+      "name": "秘密警察·第5宪章"
+    },
+    {
+      "id": "cmp_pol_security_6",
+      "category": "policy",
+      "name": "秘密警察·第6宪章"
+    },
+    {
+      "id": "cmp_pol_agri_1",
+      "category": "policy",
+      "name": "农业机械化·第1宪章"
+    },
+    {
+      "id": "cmp_pol_agri_2",
+      "category": "policy",
+      "name": "农业机械化·第2宪章"
+    },
+    {
+      "id": "cmp_pol_agri_3",
+      "category": "policy",
+      "name": "农业机械化·第3宪章"
+    },
+    {
+      "id": "cmp_pol_agri_4",
+      "category": "policy",
+      "name": "农业机械化·第4宪章"
+    },
+    {
+      "id": "cmp_pol_agri_5",
+      "category": "policy",
+      "name": "农业机械化·第5宪章"
+    },
+    {
+      "id": "cmp_pol_agri_6",
+      "category": "policy",
+      "name": "农业机械化·第6宪章"
+    },
+    {
+      "id": "cmp_pol_culture_1",
+      "category": "policy",
+      "name": "博物外交·第1宪章"
+    },
+    {
+      "id": "cmp_pol_culture_2",
+      "category": "policy",
+      "name": "博物外交·第2宪章"
+    },
+    {
+      "id": "cmp_pol_culture_3",
+      "category": "policy",
+      "name": "博物外交·第3宪章"
+    },
+    {
+      "id": "cmp_pol_culture_4",
+      "category": "policy",
+      "name": "博物外交·第4宪章"
+    },
+    {
+      "id": "cmp_pol_culture_5",
+      "category": "policy",
+      "name": "博物外交·第5宪章"
+    },
+    {
+      "id": "cmp_pol_culture_6",
+      "category": "policy",
+      "name": "博物外交·第6宪章"
+    },
+    {
+      "id": "cmp_nei_maritime",
+      "category": "neighbor",
+      "name": "海洋商贸帝国"
+    },
+    {
+      "id": "cmp_nei_polar_kingdom",
+      "category": "neighbor",
+      "name": "极寒铁血王国"
+    },
+    {
+      "id": "cmp_nei_academic_fed",
+      "category": "neighbor",
+      "name": "中立学术联邦"
+    },
+    {
+      "id": "cmp_nei_desert_emirate",
+      "category": "neighbor",
+      "name": "沙漠石油公国"
+    },
+    {
+      "id": "cmp_nei_rainforest_dynasty",
+      "category": "neighbor",
+      "name": "雨林香料王朝"
+    },
+    {
+      "id": "cmp_nei_ancient_empire",
+      "category": "neighbor",
+      "name": "封闭古老帝制"
+    },
+    {
+      "id": "cmp_spy_steal_blueprint",
+      "category": "spy_mission",
+      "name": "窃取前沿科技蓝图"
+    },
+    {
+      "id": "cmp_spy_futures_insider",
+      "category": "spy_mission",
+      "name": "获取期货涨跌内幕"
+    },
+    {
+      "id": "cmp_spy_sabotage_boss",
+      "category": "spy_mission",
+      "name": "破坏边疆战区防线(-30% Boss血)"
+    },
+    {
+      "id": "cmp_spy_defect_notable",
+      "category": "spy_mission",
+      "name": "策反敌国稀有名士"
+    },
+    {
+      "id": "cmp_spy_short_trigger",
+      "category": "spy_mission",
+      "name": "做空敌国支柱商品"
+    },
+    {
+      "id": "cmp_spy_tariff_leak",
+      "category": "spy_mission",
+      "name": "截获关税同盟底牌"
+    },
+    {
+      "id": "cmp_spy_port_recon",
+      "category": "spy_mission",
+      "name": "侦察敌港航道情报"
+    },
+    {
+      "id": "cmp_spy_industrial_espionage",
+      "category": "spy_mission",
+      "name": "窃取特种合金配方"
+    },
+    {
+      "id": "cmp_spy_propaganda",
+      "category": "spy_mission",
+      "name": "文化渗透广播行动"
+    },
+    {
+      "id": "cmp_spy_counter_intel",
+      "category": "spy_mission",
+      "name": "反间谍清网行动"
+    },
+    {
+      "id": "cmp_spy_mine_lease",
+      "category": "spy_mission",
+      "name": "低价套取矿脉开采权"
+    },
+    {
+      "id": "cmp_spy_cipher_crack",
+      "category": "spy_mission",
+      "name": "破译外交密电码本"
+    },
+    {
+      "id": "cmp_ship_galleon",
+      "category": "ship",
+      "name": "盖伦巨商船"
+    },
+    {
+      "id": "cmp_ship_clipper",
+      "category": "ship",
+      "name": "高速飞剪船"
+    },
+    {
+      "id": "cmp_ship_paddle_frigate",
+      "category": "ship",
+      "name": "蒸汽明轮护卫舰"
+    },
+    {
+      "id": "cmp_ship_ironclad",
+      "category": "ship",
+      "name": "铁甲战列舰"
+    },
+    {
+      "id": "cmp_ship_research",
+      "category": "ship",
+      "name": "深海科考船"
+    },
+    {
+      "id": "cmp_ship_trawler",
+      "category": "ship",
+      "name": "远洋捕捞母舰"
+    },
+    {
+      "id": "cmp_ship_icebreaker",
+      "category": "ship",
+      "name": "破冰探险船"
+    },
+    {
+      "id": "cmp_ship_armored_cruiser",
+      "category": "ship",
+      "name": "装甲巡洋舰"
+    },
+    {
+      "id": "cmp_ship_supply_tender",
+      "category": "ship",
+      "name": "远洋补给舰"
+    },
+    {
+      "id": "cmp_ship_treasure_barge",
+      "category": "ship",
+      "name": "沉金打捞船"
+    },
+    {
+      "id": "cmp_ship_storm_corvette",
+      "category": "ship",
+      "name": "风暴破浪轻巡"
+    },
+    {
+      "id": "cmp_ship_dreadnought",
+      "category": "ship",
+      "name": "帝国无畏旗舰"
+    },
+    {
+      "id": "cmp_island_1_1",
+      "category": "island",
+      "name": "翡翠海·第1奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_2",
+      "category": "island",
+      "name": "翡翠海·第2奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_3",
+      "category": "island",
+      "name": "翡翠海·第3奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_4",
+      "category": "island",
+      "name": "翡翠海·第4奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_5",
+      "category": "island",
+      "name": "翡翠海·第5奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_6",
+      "category": "island",
+      "name": "翡翠海·第6奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_7",
+      "category": "island",
+      "name": "翡翠海·第7奇遇岛"
+    },
+    {
+      "id": "cmp_island_1_8",
+      "category": "island",
+      "name": "翡翠海·第8奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_1",
+      "category": "island",
+      "name": "风暴洋·第1奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_2",
+      "category": "island",
+      "name": "风暴洋·第2奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_3",
+      "category": "island",
+      "name": "风暴洋·第3奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_4",
+      "category": "island",
+      "name": "风暴洋·第4奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_5",
+      "category": "island",
+      "name": "风暴洋·第5奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_6",
+      "category": "island",
+      "name": "风暴洋·第6奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_7",
+      "category": "island",
+      "name": "风暴洋·第7奇遇岛"
+    },
+    {
+      "id": "cmp_island_2_8",
+      "category": "island",
+      "name": "风暴洋·第8奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_1",
+      "category": "island",
+      "name": "香料群岛海·第1奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_2",
+      "category": "island",
+      "name": "香料群岛海·第2奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_3",
+      "category": "island",
+      "name": "香料群岛海·第3奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_4",
+      "category": "island",
+      "name": "香料群岛海·第4奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_5",
+      "category": "island",
+      "name": "香料群岛海·第5奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_6",
+      "category": "island",
+      "name": "香料群岛海·第6奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_7",
+      "category": "island",
+      "name": "香料群岛海·第7奇遇岛"
+    },
+    {
+      "id": "cmp_island_3_8",
+      "category": "island",
+      "name": "香料群岛海·第8奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_1",
+      "category": "island",
+      "name": "极地冰海·第1奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_2",
+      "category": "island",
+      "name": "极地冰海·第2奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_3",
+      "category": "island",
+      "name": "极地冰海·第3奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_4",
+      "category": "island",
+      "name": "极地冰海·第4奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_5",
+      "category": "island",
+      "name": "极地冰海·第5奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_6",
+      "category": "island",
+      "name": "极地冰海·第6奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_7",
+      "category": "island",
+      "name": "极地冰海·第7奇遇岛"
+    },
+    {
+      "id": "cmp_island_4_8",
+      "category": "island",
+      "name": "极地冰海·第8奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_1",
+      "category": "island",
+      "name": "迷雾禁海·第1奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_2",
+      "category": "island",
+      "name": "迷雾禁海·第2奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_3",
+      "category": "island",
+      "name": "迷雾禁海·第3奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_4",
+      "category": "island",
+      "name": "迷雾禁海·第4奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_5",
+      "category": "island",
+      "name": "迷雾禁海·第5奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_6",
+      "category": "island",
+      "name": "迷雾禁海·第6奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_7",
+      "category": "island",
+      "name": "迷雾禁海·第7奇遇岛"
+    },
+    {
+      "id": "cmp_island_5_8",
+      "category": "island",
+      "name": "迷雾禁海·第8奇遇岛"
+    },
+    {
+      "id": "cmp_unit_line_infantry",
+      "category": "army_unit",
+      "name": "线列火枪团"
+    },
+    {
+      "id": "cmp_unit_dragoon",
+      "category": "army_unit",
+      "name": "重装龙骑兵"
+    },
+    {
+      "id": "cmp_unit_breech_artillery",
+      "category": "army_unit",
+      "name": "后膛野战炮团"
+    },
+    {
+      "id": "cmp_unit_gatling",
+      "category": "army_unit",
+      "name": "加特林速射连"
+    },
+    {
+      "id": "cmp_unit_steam_tank",
+      "category": "army_unit",
+      "name": "铁甲蒸汽战车"
+    },
+    {
+      "id": "cmp_unit_rail_gun",
+      "category": "army_unit",
+      "name": "装甲铁路炮支援"
+    },
+    {
+      "id": "cmp_unit_sapper",
+      "category": "army_unit",
+      "name": "工兵爆破团"
+    },
+    {
+      "id": "cmp_unit_telegraph",
+      "category": "army_unit",
+      "name": "战地电报指挥连"
+    },
+    {
+      "id": "cmp_unit_field_medical",
+      "category": "army_unit",
+      "name": "野战医疗纵队"
+    },
+    {
+      "id": "cmp_unit_marines",
+      "category": "army_unit",
+      "name": "海军陆战队"
+    },
+    {
+      "id": "cmp_unit_ski_jaeger",
+      "category": "army_unit",
+      "name": "极地滑雪猎兵"
+    },
+    {
+      "id": "cmp_unit_balloon_recon",
+      "category": "army_unit",
+      "name": "热气球空中侦察营"
+    },
+    {
+      "id": "cmp_boss_1",
+      "category": "frontier_boss",
+      "name": "沙暴前锋统领"
+    },
+    {
+      "id": "cmp_boss_2",
+      "category": "frontier_boss",
+      "name": "铁壁沙皇总督"
+    },
+    {
+      "id": "cmp_boss_3",
+      "category": "frontier_boss",
+      "name": "丛林伏击长"
+    },
+    {
+      "id": "cmp_boss_4",
+      "category": "frontier_boss",
+      "name": "毒瘴游击统帅"
+    },
+    {
+      "id": "cmp_boss_5",
+      "category": "frontier_boss",
+      "name": "寒铁破冰将"
+    },
+    {
+      "id": "cmp_boss_6",
+      "category": "frontier_boss",
+      "name": "霜冻元帅"
+    },
+    {
+      "id": "cmp_boss_7",
+      "category": "frontier_boss",
+      "name": "黑曜石卫队长"
+    },
+    {
+      "id": "cmp_boss_8",
+      "category": "frontier_boss",
+      "name": "熔岩要塞司令"
+    },
+    {
+      "id": "cmp_boss_9",
+      "category": "frontier_boss",
+      "name": "暴风海盗提督"
+    },
+    {
+      "id": "cmp_boss_10",
+      "category": "frontier_boss",
+      "name": "深海海盗王"
+    },
+    {
+      "id": "cmp_transcontinental_canal",
+      "category": "megaproject",
+      "name": "跨陆大运河"
+    },
+    {
+      "id": "cmp_continental_rail_hub",
+      "category": "megaproject",
+      "name": "环大陆铁路总枢纽"
+    },
+    {
+      "id": "cmp_royal_academy",
+      "category": "megaproject",
+      "name": "国家皇家科学院"
+    },
+    {
+      "id": "cmp_central_mint",
+      "category": "megaproject",
+      "name": "中央造币与黄金储备局"
+    },
+    {
+      "id": "cmp_polar_icebreaker_port",
+      "category": "megaproject",
+      "name": "极地破冰深水港"
+    },
+    {
+      "id": "cmp_volcanic_geothermal_base",
+      "category": "megaproject",
+      "name": "火山地热重工基地"
+    },
+    {
+      "id": "cmp_hanging_gardens",
+      "category": "wonder",
+      "name": "空中花园"
+    },
+    {
+      "id": "cmp_great_library",
+      "category": "wonder",
+      "name": "大图书馆"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_01",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#1"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_02",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#2"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_03",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#3"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_04",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#4"
+    },
+    {
+      "id": "cmp_e5_railway_tech",
+      "category": "imperial_tech",
+      "name": "跨省蒸汽铁路标准"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_06",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#6"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_07",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#7"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_08",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#8"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_09",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#9"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_10",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#10"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_11",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·初阶#11"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_12",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#1"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_13",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#2"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_14",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#3"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_15",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#4"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_16",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#5"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_17",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#6"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_18",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#7"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_19",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#8"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_20",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#9"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_21",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#10"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_22",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·中阶#11"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_23",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#1"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_24",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#2"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_25",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#3"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_26",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#4"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_27",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#5"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_28",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#6"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_29",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#7"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_30",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#8"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_31",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#9"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_32",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#10"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_33",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·高阶#11"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_34",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#1"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_35",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#2"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_36",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#3"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_37",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#4"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_38",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#5"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_39",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#6"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_40",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#7"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_41",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#8"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_42",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#9"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_43",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#10"
+    },
+    {
+      "id": "cmp_e5t_provinces_rail_44",
+      "category": "imperial_tech",
+      "name": "多省治理与铁路·宗师#11"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_01",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#1"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_02",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#2"
+    },
+    {
+      "id": "cmp_e5_petro_refining",
+      "category": "imperial_tech",
+      "name": "原油分馏石油精炼"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_04",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#4"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_05",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#5"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_06",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#6"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_07",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#7"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_08",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#8"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_09",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#9"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_10",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#10"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_11",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·初阶#11"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_12",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#1"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_13",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#2"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_14",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#3"
+    },
+    {
+      "id": "cmp_e5_special_metallurgy",
+      "category": "imperial_tech",
+      "name": "钨钛特种合金冶金"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_16",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#5"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_17",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#6"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_18",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#7"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_19",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#8"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_20",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#9"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_21",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#10"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_22",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·中阶#11"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_23",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#1"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_24",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#2"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_25",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#3"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_26",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#4"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_27",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#5"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_28",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#6"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_29",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#7"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_30",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#8"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_31",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#9"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_32",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#10"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_33",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·高阶#11"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_34",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#1"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_35",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#2"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_36",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#3"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_37",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#4"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_38",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#5"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_39",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#6"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_40",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#7"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_41",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#8"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_42",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#9"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_43",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#10"
+    },
+    {
+      "id": "cmp_e5t_petro_metallurgy_44",
+      "category": "imperial_tech",
+      "name": "石油化工与稀金属·宗师#11"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_01",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#1"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_02",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#2"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_03",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#3"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_04",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#4"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_05",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#5"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_06",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#6"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_07",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#7"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_08",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#8"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_09",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#9"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_10",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#10"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_11",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·初阶#11"
+    },
+    {
+      "id": "cmp_e5_quant_finance",
+      "category": "imperial_tech",
+      "name": "量化金融与高频杠杆"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_13",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#2"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_14",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#3"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_15",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#4"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_16",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#5"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_17",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#6"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_18",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#7"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_19",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#8"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_20",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#9"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_21",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#10"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_22",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·中阶#11"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_23",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#1"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_24",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#2"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_25",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#3"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_26",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#4"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_27",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#5"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_28",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#6"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_29",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#7"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_30",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#8"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_31",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#9"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_32",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#10"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_33",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·高阶#11"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_34",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#1"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_35",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#2"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_36",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#3"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_37",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#4"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_38",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#5"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_39",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#6"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_40",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#7"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_41",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#8"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_42",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#9"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_43",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#10"
+    },
+    {
+      "id": "cmp_e5t_futures_diplomacy_44",
+      "category": "imperial_tech",
+      "name": "期货金融与谍战外交·宗师#11"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_01",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#1"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_02",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#2"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_03",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#3"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_04",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#4"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_05",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#5"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_06",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#6"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_07",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#7"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_08",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#8"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_09",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#9"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_10",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#10"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_11",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·初阶#11"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_12",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#1"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_13",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#2"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_14",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#3"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_15",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#4"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_16",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#5"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_17",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#6"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_18",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#7"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_19",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#8"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_20",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#9"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_21",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#10"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_22",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·中阶#11"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_23",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#1"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_24",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#2"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_25",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#3"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_26",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#4"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_27",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#5"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_28",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#6"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_29",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#7"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_30",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#8"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_31",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#9"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_32",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#10"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_33",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·高阶#11"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_34",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#1"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_35",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#2"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_36",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#3"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_37",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#4"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_38",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#5"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_39",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#6"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_40",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#7"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_41",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#8"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_42",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#9"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_43",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#10"
+    },
+    {
+      "id": "cmp_e5t_voyage_frontier_44",
+      "category": "imperial_tech",
+      "name": "大航海与现代军团·宗师#11"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_01",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#1"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_02",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#2"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_03",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#3"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_04",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#4"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_05",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#5"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_06",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#6"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_07",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#7"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_08",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#8"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_09",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#9"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_10",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#10"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_11",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·初阶#11"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_12",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#1"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_13",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#2"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_14",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#3"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_15",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#4"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_16",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#5"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_17",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#6"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_18",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#7"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_19",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#8"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_20",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#9"
+    },
+    {
+      "id": "cmp_e5_grand_architecture",
+      "category": "imperial_tech",
+      "name": "宏伟建筑学"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_22",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·中阶#11"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_23",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#1"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_24",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#2"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_25",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#3"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_26",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#4"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_27",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#5"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_28",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#6"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_29",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#7"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_30",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#8"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_31",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#9"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_32",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#10"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_33",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·高阶#11"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_34",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#1"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_35",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#2"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_36",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#3"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_37",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#4"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_38",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#5"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_39",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#6"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_40",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#7"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_41",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#8"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_42",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#9"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_43",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#10"
+    },
+    {
+      "id": "cmp_e5t_cabinet_wonders_44",
+      "category": "imperial_tech",
+      "name": "内阁国策与奇观工程·宗师#11"
+    },
+    {
+      "id": "cmp_curio_001",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第1号"
+    },
+    {
+      "id": "cmp_curio_002",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第2号"
+    },
+    {
+      "id": "cmp_curio_003",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第3号"
+    },
+    {
+      "id": "cmp_curio_004",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第4号"
+    },
+    {
+      "id": "cmp_curio_005",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第5号"
+    },
+    {
+      "id": "cmp_curio_006",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第6号"
+    },
+    {
+      "id": "cmp_curio_007",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第7号"
+    },
+    {
+      "id": "cmp_curio_008",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第8号"
+    },
+    {
+      "id": "cmp_curio_009",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第9号"
+    },
+    {
+      "id": "cmp_curio_010",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第10号"
+    },
+    {
+      "id": "cmp_curio_011",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第11号"
+    },
+    {
+      "id": "cmp_curio_012",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第12号"
+    },
+    {
+      "id": "cmp_curio_013",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第13号"
+    },
+    {
+      "id": "cmp_curio_014",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第14号"
+    },
+    {
+      "id": "cmp_curio_015",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第15号"
+    },
+    {
+      "id": "cmp_curio_016",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第16号"
+    },
+    {
+      "id": "cmp_curio_017",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第17号"
+    },
+    {
+      "id": "cmp_curio_018",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第18号"
+    },
+    {
+      "id": "cmp_curio_019",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第19号"
+    },
+    {
+      "id": "cmp_curio_020",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第20号"
+    },
+    {
+      "id": "cmp_curio_021",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第21号"
+    },
+    {
+      "id": "cmp_curio_022",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第22号"
+    },
+    {
+      "id": "cmp_curio_023",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第23号"
+    },
+    {
+      "id": "cmp_curio_024",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第24号"
+    },
+    {
+      "id": "cmp_curio_025",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第25号"
+    },
+    {
+      "id": "cmp_curio_026",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第26号"
+    },
+    {
+      "id": "cmp_curio_027",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第27号"
+    },
+    {
+      "id": "cmp_curio_028",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第28号"
+    },
+    {
+      "id": "cmp_curio_029",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第29号"
+    },
+    {
+      "id": "cmp_curio_030",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第30号"
+    },
+    {
+      "id": "cmp_curio_031",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第31号"
+    },
+    {
+      "id": "cmp_curio_032",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第32号"
+    },
+    {
+      "id": "cmp_curio_033",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第33号"
+    },
+    {
+      "id": "cmp_curio_034",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第34号"
+    },
+    {
+      "id": "cmp_curio_035",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第35号"
+    },
+    {
+      "id": "cmp_curio_036",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第36号"
+    },
+    {
+      "id": "cmp_curio_037",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第37号"
+    },
+    {
+      "id": "cmp_curio_038",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第38号"
+    },
+    {
+      "id": "cmp_curio_039",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第39号"
+    },
+    {
+      "id": "cmp_curio_040",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第40号"
+    },
+    {
+      "id": "cmp_curio_041",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第41号"
+    },
+    {
+      "id": "cmp_curio_042",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第42号"
+    },
+    {
+      "id": "cmp_curio_043",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第43号"
+    },
+    {
+      "id": "cmp_curio_044",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第44号"
+    },
+    {
+      "id": "cmp_curio_045",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第45号"
+    },
+    {
+      "id": "cmp_curio_046",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第46号"
+    },
+    {
+      "id": "cmp_curio_047",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第47号"
+    },
+    {
+      "id": "cmp_curio_048",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第48号"
+    },
+    {
+      "id": "cmp_curio_049",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第49号"
+    },
+    {
+      "id": "cmp_curio_050",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第50号"
+    },
+    {
+      "id": "cmp_curio_051",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第51号"
+    },
+    {
+      "id": "cmp_curio_052",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第52号"
+    },
+    {
+      "id": "cmp_curio_053",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第53号"
+    },
+    {
+      "id": "cmp_curio_054",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第54号"
+    },
+    {
+      "id": "cmp_curio_055",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第55号"
+    },
+    {
+      "id": "cmp_curio_056",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第56号"
+    },
+    {
+      "id": "cmp_curio_057",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第57号"
+    },
+    {
+      "id": "cmp_curio_058",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第58号"
+    },
+    {
+      "id": "cmp_curio_059",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第59号"
+    },
+    {
+      "id": "cmp_curio_060",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第60号"
+    },
+    {
+      "id": "cmp_curio_061",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第61号"
+    },
+    {
+      "id": "cmp_curio_062",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第62号"
+    },
+    {
+      "id": "cmp_curio_063",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第63号"
+    },
+    {
+      "id": "cmp_curio_064",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第64号"
+    },
+    {
+      "id": "cmp_curio_065",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第65号"
+    },
+    {
+      "id": "cmp_curio_066",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第66号"
+    },
+    {
+      "id": "cmp_curio_067",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第67号"
+    },
+    {
+      "id": "cmp_curio_068",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第68号"
+    },
+    {
+      "id": "cmp_curio_069",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第69号"
+    },
+    {
+      "id": "cmp_curio_070",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第70号"
+    },
+    {
+      "id": "cmp_curio_071",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第71号"
+    },
+    {
+      "id": "cmp_curio_072",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第72号"
+    },
+    {
+      "id": "cmp_curio_073",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第73号"
+    },
+    {
+      "id": "cmp_curio_074",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第74号"
+    },
+    {
+      "id": "cmp_curio_075",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第75号"
+    },
+    {
+      "id": "cmp_curio_076",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第76号"
+    },
+    {
+      "id": "cmp_curio_077",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第77号"
+    },
+    {
+      "id": "cmp_curio_078",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第78号"
+    },
+    {
+      "id": "cmp_curio_079",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第79号"
+    },
+    {
+      "id": "cmp_curio_080",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第80号"
+    },
+    {
+      "id": "cmp_curio_081",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第81号"
+    },
+    {
+      "id": "cmp_curio_082",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第82号"
+    },
+    {
+      "id": "cmp_curio_083",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第83号"
+    },
+    {
+      "id": "cmp_curio_084",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第84号"
+    },
+    {
+      "id": "cmp_curio_085",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第85号"
+    },
+    {
+      "id": "cmp_curio_086",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第86号"
+    },
+    {
+      "id": "cmp_curio_087",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第87号"
+    },
+    {
+      "id": "cmp_curio_088",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第88号"
+    },
+    {
+      "id": "cmp_curio_089",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第89号"
+    },
+    {
+      "id": "cmp_curio_090",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第90号"
+    },
+    {
+      "id": "cmp_curio_091",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第91号"
+    },
+    {
+      "id": "cmp_curio_092",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第92号"
+    },
+    {
+      "id": "cmp_curio_093",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第93号"
+    },
+    {
+      "id": "cmp_curio_094",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第94号"
+    },
+    {
+      "id": "cmp_curio_095",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第95号"
+    },
+    {
+      "id": "cmp_curio_096",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第96号"
+    },
+    {
+      "id": "cmp_curio_097",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第97号"
+    },
+    {
+      "id": "cmp_curio_098",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第98号"
+    },
+    {
+      "id": "cmp_curio_099",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第99号"
+    },
+    {
+      "id": "cmp_curio_100",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第100号"
+    },
+    {
+      "id": "cmp_curio_101",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第101号"
+    },
+    {
+      "id": "cmp_curio_102",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第102号"
+    },
+    {
+      "id": "cmp_curio_103",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第103号"
+    },
+    {
+      "id": "cmp_curio_104",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第104号"
+    },
+    {
+      "id": "cmp_curio_105",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第105号"
+    },
+    {
+      "id": "cmp_curio_106",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第106号"
+    },
+    {
+      "id": "cmp_curio_107",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第107号"
+    },
+    {
+      "id": "cmp_curio_108",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第108号"
+    },
+    {
+      "id": "cmp_curio_109",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第109号"
+    },
+    {
+      "id": "cmp_curio_110",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第110号"
+    },
+    {
+      "id": "cmp_curio_111",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第111号"
+    },
+    {
+      "id": "cmp_curio_112",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第112号"
+    },
+    {
+      "id": "cmp_curio_113",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第113号"
+    },
+    {
+      "id": "cmp_curio_114",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第114号"
+    },
+    {
+      "id": "cmp_curio_115",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第115号"
+    },
+    {
+      "id": "cmp_curio_116",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第116号"
+    },
+    {
+      "id": "cmp_curio_117",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第117号"
+    },
+    {
+      "id": "cmp_curio_118",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第118号"
+    },
+    {
+      "id": "cmp_curio_119",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第119号"
+    },
+    {
+      "id": "cmp_curio_120",
+      "category": "imperial_curio",
+      "name": "帝国万国珍品·第120号"
+    }
+  ],
+  "trials": [
+    {
+      "id": "global_financial_crisis",
+      "name": "全球金融风暴",
+      "reward_title": "金融巨鳄（复利与量化+50%）"
+    },
+    {
+      "id": "six_nation_blockade",
+      "name": "六国围堵突围战",
+      "reward_title": "日不落霸权（海运与战力+60%）"
+    },
+    {
+      "id": "polar_geothermal_defense",
+      "name": "极寒地热能源保卫战",
+      "reward_title": "能源大师（电网降耗 40%）"
+    }
+  ]
+}

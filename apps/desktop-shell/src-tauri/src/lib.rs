@@ -48,6 +48,16 @@ use game_core::era4::scripting::Era4ScriptingPanelDto;
 use game_core::era4::steam::Era4SteamPanelDto;
 use game_core::era4::trade::Era4TradePanelDto;
 use game_core::era4::Era4OverviewPanelDto;
+use game_core::era5::cabinet_diplomacy::{
+    Era5CabinetPolicyPanelDto, Era5DiplomacyMuseumPanelDto,
+};
+use game_core::era5::futures_warehouse::Era5FuturesWarehousePanelDto;
+use game_core::era5::industry_railway::{Era5HeavyIndustryPanelDto, Era5RailwaysGovernorsPanelDto};
+use game_core::era5::progression::{Era5CompendiumPanelDto, Era5TechPanelDto};
+use game_core::era5::provinces::Era5ProvincesPanelDto;
+use game_core::era5::voyage_frontier::{Era5FrontierPanelDto, Era5OceanVoyagePanelDto};
+use game_core::era5::wonders::Era5WondersPanelDto;
+use game_core::era5::Era5OverviewPanelDto;
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
@@ -606,6 +616,114 @@ fn get_era4_progression_panel(
 }
 
 #[tauri::command]
+fn get_era5_overview_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5OverviewPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_overview_panel())
+}
+
+#[tauri::command]
+fn get_era5_provinces_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5ProvincesPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_provinces_panel())
+}
+
+#[tauri::command]
+fn get_era5_futures_warehouse_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5FuturesWarehousePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_futures_warehouse_panel())
+}
+
+#[tauri::command]
+fn get_era5_heavy_industry_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5HeavyIndustryPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_heavy_industry_panel())
+}
+
+#[tauri::command]
+fn get_era5_railways_governors_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5RailwaysGovernorsPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_railways_governors_panel())
+}
+
+#[tauri::command]
+fn get_era5_cabinet_policy_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5CabinetPolicyPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_cabinet_policy_panel())
+}
+
+#[tauri::command]
+fn get_era5_diplomacy_museum_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5DiplomacyMuseumPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_diplomacy_museum_panel())
+}
+
+#[tauri::command]
+fn get_era5_ocean_voyage_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5OceanVoyagePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_ocean_voyage_panel())
+}
+
+#[tauri::command]
+fn get_era5_frontier_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5FrontierPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_frontier_panel())
+}
+
+#[tauri::command]
+fn get_era5_wonders_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5WondersPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_wonders_panel())
+}
+
+#[tauri::command]
+fn get_era5_tech_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5TechPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_tech_panel())
+}
+
+#[tauri::command]
+fn get_era5_compendium_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era5CompendiumPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era5_compendium_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -784,6 +902,18 @@ pub fn run() {
             get_era4_print_luxury_panel,
             get_era4_military_council_panel,
             get_era4_progression_panel,
+            get_era5_overview_panel,
+            get_era5_provinces_panel,
+            get_era5_futures_warehouse_panel,
+            get_era5_heavy_industry_panel,
+            get_era5_railways_governors_panel,
+            get_era5_cabinet_policy_panel,
+            get_era5_diplomacy_museum_panel,
+            get_era5_ocean_voyage_panel,
+            get_era5_frontier_panel,
+            get_era5_wonders_panel,
+            get_era5_tech_panel,
+            get_era5_compendium_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

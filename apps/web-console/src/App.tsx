@@ -34,6 +34,18 @@ import {
   Era4ScriptingPanelDto,
   Era4SteamPanelDto,
   Era4TradePanelDto,
+  Era5CabinetPolicyPanelDto,
+  Era5CompendiumPanelDto,
+  Era5DiplomacyMuseumPanelDto,
+  Era5FrontierPanelDto,
+  Era5FuturesWarehousePanelDto,
+  Era5HeavyIndustryPanelDto,
+  Era5OceanVoyagePanelDto,
+  Era5OverviewPanelDto,
+  Era5ProvincesPanelDto,
+  Era5RailwaysGovernorsPanelDto,
+  Era5TechPanelDto,
+  Era5WondersPanelDto,
   CityGridPanelDto,
   FarmingPanelDto,
   fetchCompanionsPanel,
@@ -77,6 +89,18 @@ import {
   fetchEra4ScriptingPanel,
   fetchEra4SteamPanel,
   fetchEra4TradePanel,
+  fetchEra5CabinetPolicyPanel,
+  fetchEra5CompendiumPanel,
+  fetchEra5DiplomacyMuseumPanel,
+  fetchEra5FrontierPanel,
+  fetchEra5FuturesWarehousePanel,
+  fetchEra5HeavyIndustryPanel,
+  fetchEra5OceanVoyagePanel,
+  fetchEra5OverviewPanel,
+  fetchEra5ProvincesPanel,
+  fetchEra5RailwaysGovernorsPanel,
+  fetchEra5TechPanel,
+  fetchEra5WondersPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchForagingPanel,
@@ -116,6 +140,7 @@ import {
 import { Era2Console, Era2Tab } from "./Era2Console";
 import { Era3Console, Era3Tab } from "./Era3Console";
 import { Era4Console, Era4TabId } from "./Era4Console";
+import { Era5Console, Era5TabId } from "./Era5Console";
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import {
@@ -212,6 +237,18 @@ function getRoute(): "l1" | "l2" | "l3" {
 function formatL1Ticker(hud: HudSummary, frame: number): string {
   if (hud.offline_digest_pending_label && frame % 4 === 3) {
     return hud.offline_digest_pending_label;
+  }
+  if (hud.era5_unlocked) {
+    switch (frame % 4) {
+      case 0:
+        return `金镑 ${hud.treasury_pounds_display ?? "0"} · 软实力 ${hud.era5_soft_power_display ?? "0"}`;
+      case 1:
+        return `编制 ${hud.era5_workforce_allocated ?? 0}/${hud.era5_workforce_capacity ?? 50} · 闲 ${hud.era5_workforce_idle ?? 0}`;
+      case 2:
+        return `执行力 ${hud.executive_energy ?? 0}/${hud.executive_energy_max ?? 300} · 边疆 ${hud.era5_frontier_stage ?? 0}/100`;
+      default:
+        return `产速 +${hud.era5_rate_display ?? "0/s"} · 专注 ${hud.focus_pct}%`;
+    }
   }
   if (hud.era4_unlocked) {
     switch (frame % 4) {
@@ -345,15 +382,29 @@ export function App() {
   const [era4PrintLuxury, setEra4PrintLuxury] = useState<Era4PrintLuxuryPanelDto | null>(null);
   const [era4MilitaryCouncil, setEra4MilitaryCouncil] = useState<Era4MilitaryCouncilPanelDto | null>(null);
   const [era4Progression, setEra4Progression] = useState<Era4ProgressionPanelDto | null>(null);
+  const [era5Overview, setEra5Overview] = useState<Era5OverviewPanelDto | null>(null);
+  const [era5Provinces, setEra5Provinces] = useState<Era5ProvincesPanelDto | null>(null);
+  const [era5FuturesWarehouse, setEra5FuturesWarehouse] = useState<Era5FuturesWarehousePanelDto | null>(null);
+  const [era5HeavyIndustry, setEra5HeavyIndustry] = useState<Era5HeavyIndustryPanelDto | null>(null);
+  const [era5RailwaysGovernors, setEra5RailwaysGovernors] = useState<Era5RailwaysGovernorsPanelDto | null>(null);
+  const [era5CabinetPolicy, setEra5CabinetPolicy] = useState<Era5CabinetPolicyPanelDto | null>(null);
+  const [era5DiplomacyMuseum, setEra5DiplomacyMuseum] = useState<Era5DiplomacyMuseumPanelDto | null>(null);
+  const [era5OceanVoyage, setEra5OceanVoyage] = useState<Era5OceanVoyagePanelDto | null>(null);
+  const [era5Frontier, setEra5Frontier] = useState<Era5FrontierPanelDto | null>(null);
+  const [era5Wonders, setEra5Wonders] = useState<Era5WondersPanelDto | null>(null);
+  const [era5Tech, setEra5Tech] = useState<Era5TechPanelDto | null>(null);
+  const [era5Compendium, setEra5Compendium] = useState<Era5CompendiumPanelDto | null>(null);
   const [heirloomPanel, setHeirloomPanel] = useState<HeirloomChroniclePanelDto | null>(null);
   const [e1CompSubView, setE1CompSubView] = useState<"compendium" | "heirloom">("compendium");
-  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3" | "era4">("era1");
+  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3" | "era4" | "era5">("era1");
   const [era2Tab, setEra2Tab] = useState<Era2Tab>("trusteeship");
   const [era3Tab, setEra3Tab] = useState<Era3Tab>("wilderness");
   const [era4Tab, setEra4Tab] = useState<Era4TabId>("city_grid");
+  const [era5Tab, setEra5Tab] = useState<Era5TabId>("provinces");
   const era2AutoSwitchedRef = useRef<boolean>(false);
   const era3AutoSwitchedRef = useRef<boolean>(false);
   const era4AutoSwitchedRef = useRef<boolean>(false);
+  const era5AutoSwitchedRef = useRef<boolean>(false);
   const [themeDim, setThemeDim] = useState<boolean>(() => {
     try {
       return localStorage.getItem("game1_theme_dim") === "1";
@@ -401,7 +452,11 @@ export function App() {
     if (next) {
       setDrawer(next);
       setHud(next.hud);
-      if (next.hud.era4_unlocked && !era4AutoSwitchedRef.current) {
+      if (next.hud.era5_unlocked && !era5AutoSwitchedRef.current) {
+        era5AutoSwitchedRef.current = true;
+        effectiveEraMode = "era5";
+        setEraMode("era5");
+      } else if (next.hud.era4_unlocked && !era4AutoSwitchedRef.current) {
         era4AutoSwitchedRef.current = true;
         effectiveEraMode = "era4";
         setEraMode("era4");
@@ -416,6 +471,66 @@ export function App() {
       }
     }
     if (route !== "l3") return;
+
+    if (next?.hud.era5_unlocked && effectiveEraMode === "era5") {
+      const ov5Promise = fetchEra5OverviewPanel();
+      if (era5Tab === "provinces") {
+        const [ov, pr] = await Promise.all([ov5Promise, fetchEra5ProvincesPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (pr) setEra5Provinces(pr);
+      } else if (era5Tab === "imperial_warehouse") {
+        const [ov, fw] = await Promise.all([ov5Promise, fetchEra5FuturesWarehousePanel()]);
+        if (ov) setEra5Overview(ov);
+        if (fw) setEra5FuturesWarehouse(fw);
+      } else if (era5Tab === "heavy_industry") {
+        const [ov, hi] = await Promise.all([ov5Promise, fetchEra5HeavyIndustryPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (hi) setEra5HeavyIndustry(hi);
+      } else if (era5Tab === "railways_governors") {
+        const [ov, rg, pr] = await Promise.all([
+          ov5Promise,
+          fetchEra5RailwaysGovernorsPanel(),
+          fetchEra5ProvincesPanel(),
+        ]);
+        if (ov) setEra5Overview(ov);
+        if (rg) setEra5RailwaysGovernors(rg);
+        if (pr) setEra5Provinces(pr);
+      } else if (era5Tab === "cabinet_policy") {
+        const [ov, cp] = await Promise.all([ov5Promise, fetchEra5CabinetPolicyPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (cp) setEra5CabinetPolicy(cp);
+      } else if (era5Tab === "diplomacy_museum") {
+        const [ov, dm] = await Promise.all([ov5Promise, fetchEra5DiplomacyMuseumPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (dm) setEra5DiplomacyMuseum(dm);
+      } else if (era5Tab === "ocean_voyage") {
+        const [ov, ovoy] = await Promise.all([ov5Promise, fetchEra5OceanVoyagePanel()]);
+        if (ov) setEra5Overview(ov);
+        if (ovoy) setEra5OceanVoyage(ovoy);
+      } else if (era5Tab === "frontier") {
+        const [ov, fr] = await Promise.all([ov5Promise, fetchEra5FrontierPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (fr) setEra5Frontier(fr);
+      } else if (era5Tab === "wonders") {
+        const [ov, wd] = await Promise.all([ov5Promise, fetchEra5WondersPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (wd) setEra5Wonders(wd);
+      } else if (era5Tab === "e5_tech") {
+        const [ov, tp] = await Promise.all([ov5Promise, fetchEra5TechPanel()]);
+        if (ov) setEra5Overview(ov);
+        if (tp) setEra5Tech(tp);
+      } else if (era5Tab === "e5_compendium") {
+        const [ov, cp, hc] = await Promise.all([
+          ov5Promise,
+          fetchEra5CompendiumPanel(),
+          fetchHeirloomChroniclePanel(),
+        ]);
+        if (ov) setEra5Overview(ov);
+        if (cp) setEra5Compendium(cp);
+        if (hc) setHeirloomPanel(hc);
+      }
+      return;
+    }
 
     if (next?.hud.era4_unlocked && effectiveEraMode === "era4") {
       const ov4Promise = fetchEra4OverviewPanel();
@@ -617,7 +732,7 @@ export function App() {
       if (cmp) setCompendiumPanel(cmp);
       if (hc) setHeirloomPanel(hc);
     }
-  }, [route, eraMode, era2Tab, era3Tab, era4Tab, l3Tab]);
+  }, [route, eraMode, era2Tab, era3Tab, era4Tab, era5Tab, l3Tab]);
 
   useEffect(() => {
     document.body.classList.toggle("theme-dim", themeDim);
@@ -729,6 +844,12 @@ export function App() {
       e3_overdrive: { cmd: "era3_focus_overdrive" },
       e3_open_box: { cmd: "open_era3_mystery_box", box_id: "mbox_01" },
       e3_claim_loot: { cmd: "claim_era3_battle_loot" },
+      e5_harvest_provinces: { cmd: "harvest_era5_provinces" },
+      e5_sell_overflow: { cmd: "sell_all_era5_overflow" },
+      e5_futures_lock: { cmd: "era5_focus_futures_insider_lock" },
+      e5_spy_lightning: { cmd: "era5_focus_spy_lightning" },
+      e5_collect_frontier: { cmd: "collect_era5_frontier_rewards" },
+      e5_wonder_rush: { cmd: "era5_focus_wonder_rush" },
     };
     const cmd = cmdMap[actionId];
     if (!cmd) return;
@@ -1058,6 +1179,37 @@ export function App() {
     ? `封存${drawer.hud.ready_heirloom_count}`
     : null;
 
+  const isEra5Active = Boolean(drawer.hud.era5_unlocked && eraMode === "era5");
+  const era5UnlockedTabs = era5Overview?.unlocked_tabs ?? drawer.era5_unlocked_tabs ?? ["provinces", "imperial_warehouse", "e5_compendium"];
+  const era5NavGroups: NavGroupDef[] = [
+    {
+      title: "行省与重工产线",
+      items: [
+        { id: "provinces", label: "六大生态行省", badge: era5Provinces ? `${era5Provinces.opened_count}/6` : "" },
+        { id: "heavy_industry", label: "石化与稀金属重工" },
+        { id: "railways_governors", label: "跨省铁路与总督AI" },
+        { id: "wonders", label: "大工程与世界奇观" },
+      ].filter((it) => era5UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "期货外交与海陆军",
+      items: [
+        { id: "imperial_warehouse", label: "帝国大仓与期货终端" },
+        { id: "cabinet_policy", label: "内阁政体与国策" },
+        { id: "frontier", label: "百关铁血边疆", badge: drawer.hud.era5_frontier_stage ? `${drawer.hud.era5_frontier_stage}/100` : "" },
+        { id: "diplomacy_museum", label: "外交谍战与博物院" },
+        { id: "ocean_voyage", label: "大航海远洋舰队" },
+      ].filter((it) => era5UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "科技与收集总库",
+      items: [
+        { id: "e5_tech", label: "邦国科技" },
+        { id: "e5_compendium", label: "线索图鉴", badge: readyHeirloomBadge ?? "" },
+      ].filter((it) => era5UnlockedTabs.includes(it.id)),
+    },
+  ];
+
   const isEra4Active = Boolean(drawer.hud.era4_unlocked && eraMode === "era4");
   const era4UnlockedTabs = era4Overview?.unlocked_tabs ?? drawer.era4_unlocked_tabs ?? ["city_grid", "trade_warehouse", "e4_compendium"];
   const era4NavGroups: NavGroupDef[] = [
@@ -1250,9 +1402,11 @@ export function App() {
         era2Overview={era2Overview}
         era3Overview={era3Overview}
         era4Overview={era4Overview}
+        era5Overview={era5Overview}
         festivalCompleted={Boolean(compendiumPanel?.endgame.festival_completed)}
         expoCompleted={Boolean(era2Compendium?.expo_completed)}
         townCharterCompleted={Boolean(era3Progression?.town_charter_completed)}
+        foundingExpoCompleted={Boolean(era4Progression?.founding_expo_completed)}
         themeDim={themeDim}
         onToggleTheme={() => setThemeDim((v) => !v)}
         onCommand={async (cmd, ft, evt) => {
@@ -1260,7 +1414,9 @@ export function App() {
         }}
         onJumpTab={(era, tab) => {
           setEraMode(era);
-          if (era === "era4") {
+          if (era === "era5") {
+            setEra5Tab(tab as Era5TabId);
+          } else if (era === "era4") {
             setEra4Tab(tab as Era4TabId);
           } else if (era === "era3") {
             setEra3Tab(tab as Era3Tab);
@@ -1274,10 +1430,12 @@ export function App() {
 
       <div className="hmi-body">
         <SidebarNav
-          groups={isEra4Active ? era4NavGroups : isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
-          activeTab={isEra4Active ? era4Tab : isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
+          groups={isEra5Active ? era5NavGroups : isEra4Active ? era4NavGroups : isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
+          activeTab={isEra5Active ? era5Tab : isEra4Active ? era4Tab : isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
           onSelectTab={(tabId) => {
-            if (isEra4Active) {
+            if (isEra5Active) {
+              setEra5Tab(tabId as Era5TabId);
+            } else if (isEra4Active) {
               setEra4Tab(tabId as Era4TabId);
             } else if (isEra3Active) {
               setEra3Tab(tabId as Era3Tab);
@@ -1288,22 +1446,26 @@ export function App() {
             }
           }}
           nextUnlockHint={
-            isEra4Active
-              ? drawer.era4_next_unlock_hint ?? era4Overview?.next_unlock_hint
-              : isEra3Active
-                ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
-                : isEra2Active
-                  ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
-                  : drawer.next_unlock_hint
+            isEra5Active
+              ? drawer.era5_next_unlock_hint ?? era5Overview?.next_unlock_hint
+              : isEra4Active
+                ? drawer.era4_next_unlock_hint ?? era4Overview?.next_unlock_hint
+                : isEra3Active
+                  ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
+                  : isEra2Active
+                    ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
+                    : drawer.next_unlock_hint
           }
           unlockRoadmap={
-            isEra4Active
-              ? drawer.era4_unlock_roadmap
-              : isEra3Active
-                ? drawer.era3_unlock_roadmap
-                : isEra2Active
-                  ? drawer.era2_unlock_roadmap
-                  : drawer.era1_unlock_roadmap
+            isEra5Active
+              ? drawer.era5_unlock_roadmap
+              : isEra4Active
+                ? drawer.era4_unlock_roadmap
+                : isEra3Active
+                  ? drawer.era3_unlock_roadmap
+                  : isEra2Active
+                    ? drawer.era2_unlock_roadmap
+                    : drawer.era1_unlock_roadmap
           }
           captureExcluded={captureExcluded}
           onToggleCaptureExcluded={(next) => {
@@ -1327,7 +1489,9 @@ export function App() {
           report={drawer.last_offline_report}
           onNavigate={(era, tab) => {
             setEraMode(era);
-            if (era === "era4") {
+            if (era === "era5") {
+              setEra5Tab(tab as Era5TabId);
+            } else if (era === "era4") {
               setEra4Tab(tab as Era4TabId);
             } else if (era === "era3") {
               setEra3Tab(tab as Era3Tab);
@@ -1340,7 +1504,30 @@ export function App() {
           onDismiss={() => void execCommand({ cmd: "dismiss_offline_digest" })}
         />
       )}
-      {isEra4Active ? (
+      {isEra5Active ? (
+        <Era5Console
+          activeTab={era5Tab}
+          overview={era5Overview}
+          provinces={era5Provinces}
+          futuresWarehouse={era5FuturesWarehouse}
+          heavyIndustry={era5HeavyIndustry}
+          railwaysGovernors={era5RailwaysGovernors}
+          cabinetPolicy={era5CabinetPolicy}
+          diplomacyMuseum={era5DiplomacyMuseum}
+          oceanVoyage={era5OceanVoyage}
+          frontier={era5Frontier}
+          wonders={era5Wonders}
+          tech={era5Tech}
+          compendium={era5Compendium}
+          heirloomPanel={heirloomPanel}
+          onRefreshHeirloom={() => {
+            void fetchHeirloomChroniclePanel().then((hc) => {
+              if (hc) setHeirloomPanel(hc);
+            });
+          }}
+          onCommand={execCommand}
+        />
+      ) : isEra4Active ? (
         <Era4Console
           activeTab={era4Tab}
           overview={era4Overview}

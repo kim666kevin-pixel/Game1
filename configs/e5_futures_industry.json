@@ -1,0 +1,1055 @@
+{
+  "futures_contracts": [
+    {
+      "id": "fut_wheat",
+      "name": "小麦期货",
+      "tier": 1,
+      "base_price": 120,
+      "volatility": 0.08,
+      "margin_rate": 0.25,
+      "max_leverage": 3
+    },
+    {
+      "id": "fut_raw_sugar",
+      "name": "原糖期货",
+      "tier": 1,
+      "base_price": 160,
+      "volatility": 0.1,
+      "margin_rate": 0.25,
+      "max_leverage": 3
+    },
+    {
+      "id": "fut_coffee",
+      "name": "咖啡期货",
+      "tier": 1,
+      "base_price": 240,
+      "volatility": 0.12,
+      "margin_rate": 0.25,
+      "max_leverage": 3
+    },
+    {
+      "id": "fut_cotton",
+      "name": "棉花期货",
+      "tier": 1,
+      "base_price": 190,
+      "volatility": 0.09,
+      "margin_rate": 0.25,
+      "max_leverage": 3
+    },
+    {
+      "id": "fut_pig_iron",
+      "name": "生铁期货",
+      "tier": 2,
+      "base_price": 320,
+      "volatility": 0.11,
+      "margin_rate": 0.2,
+      "max_leverage": 4
+    },
+    {
+      "id": "fut_refined_steel",
+      "name": "精钢期货",
+      "tier": 2,
+      "base_price": 480,
+      "volatility": 0.13,
+      "margin_rate": 0.2,
+      "max_leverage": 4
+    },
+    {
+      "id": "fut_coal",
+      "name": "煤炭期货",
+      "tier": 2,
+      "base_price": 280,
+      "volatility": 0.1,
+      "margin_rate": 0.2,
+      "max_leverage": 4
+    },
+    {
+      "id": "fut_crude_oil",
+      "name": "原油期货",
+      "tier": 2,
+      "base_price": 650,
+      "volatility": 0.16,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_rubber",
+      "name": "天然橡胶期货",
+      "tier": 3,
+      "base_price": 540,
+      "volatility": 0.14,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_silver",
+      "name": "白银期货",
+      "tier": 3,
+      "base_price": 720,
+      "volatility": 0.13,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_spice",
+      "name": "香料期货",
+      "tier": 3,
+      "base_price": 880,
+      "volatility": 0.17,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_tungsten_ti",
+      "name": "钨钛合金期货",
+      "tier": 3,
+      "base_price": 1400,
+      "volatility": 0.18,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_silk",
+      "name": "丝绸期货",
+      "tier": 3,
+      "base_price": 620,
+      "volatility": 0.12,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_glass",
+      "name": "工业玻璃期货",
+      "tier": 3,
+      "base_price": 510,
+      "volatility": 0.11,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_fertilizer",
+      "name": "复合化肥期货",
+      "tier": 3,
+      "base_price": 460,
+      "volatility": 0.1,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    },
+    {
+      "id": "fut_ordnance_parts",
+      "name": "军火零件期货",
+      "tier": 3,
+      "base_price": 1650,
+      "volatility": 0.19,
+      "margin_rate": 0.2,
+      "max_leverage": 5
+    }
+  ],
+  "petrochemical_recipes": [
+    {
+      "id": "rec_petrochemical_01",
+      "name": "常压原油初馏",
+      "line": "petrochemical",
+      "duration_secs": 60,
+      "cost_pounds": 120,
+      "output_good_id": "good_rec_petrochemical_01",
+      "output_value_pounds": 260,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_02",
+      "name": "直馏汽油精制",
+      "line": "petrochemical",
+      "duration_secs": 180,
+      "cost_pounds": 120,
+      "output_good_id": "good_rec_petrochemical_02",
+      "output_value_pounds": 260,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_03",
+      "name": "轻质柴油加氢",
+      "line": "petrochemical",
+      "duration_secs": 300,
+      "cost_pounds": 120,
+      "output_good_id": "good_rec_petrochemical_03",
+      "output_value_pounds": 260,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_04",
+      "name": "船用重油脱硫",
+      "line": "petrochemical",
+      "duration_secs": 420,
+      "cost_pounds": 153.6,
+      "output_good_id": "good_rec_petrochemical_04",
+      "output_value_pounds": 348.4,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_05",
+      "name": "航空煤油雏形分馏",
+      "line": "petrochemical",
+      "duration_secs": 540,
+      "cost_pounds": 153.6,
+      "output_good_id": "good_rec_petrochemical_05",
+      "output_value_pounds": 348.4,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_06",
+      "name": "工业石蜡结晶",
+      "line": "petrochemical",
+      "duration_secs": 660,
+      "cost_pounds": 153.6,
+      "output_good_id": "good_rec_petrochemical_06",
+      "output_value_pounds": 348.4,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_07",
+      "name": "道路石油沥青",
+      "line": "petrochemical",
+      "duration_secs": 60,
+      "cost_pounds": 196.6,
+      "output_good_id": "good_rec_petrochemical_07",
+      "output_value_pounds": 466.9,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_08",
+      "name": "催化裂化轻烃",
+      "line": "petrochemical",
+      "duration_secs": 180,
+      "cost_pounds": 196.6,
+      "output_good_id": "good_rec_petrochemical_08",
+      "output_value_pounds": 466.9,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_09",
+      "name": "合成氨原料气制备",
+      "line": "petrochemical",
+      "duration_secs": 300,
+      "cost_pounds": 196.6,
+      "output_good_id": "good_rec_petrochemical_09",
+      "output_value_pounds": 466.9,
+      "tier": 1
+    },
+    {
+      "id": "synthetic_fertilizer",
+      "name": "现代复合化肥合成",
+      "line": "petrochemical",
+      "duration_secs": 420,
+      "cost_pounds": 251.7,
+      "output_good_id": "good_synthetic_fertilizer",
+      "output_value_pounds": 625.6,
+      "tier": 1,
+      "era1_farm_mult": 20
+    },
+    {
+      "id": "rec_petrochemical_11",
+      "name": "硫化天然橡胶",
+      "line": "petrochemical",
+      "duration_secs": 540,
+      "cost_pounds": 251.7,
+      "output_good_id": "good_rec_petrochemical_11",
+      "output_value_pounds": 625.6,
+      "tier": 1
+    },
+    {
+      "id": "rec_petrochemical_12",
+      "name": "氯丁合成橡胶雏形",
+      "line": "petrochemical",
+      "duration_secs": 660,
+      "cost_pounds": 251.7,
+      "output_good_id": "good_rec_petrochemical_12",
+      "output_value_pounds": 625.6,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_13",
+      "name": "酚醛树脂塑料雏形",
+      "line": "petrochemical",
+      "duration_secs": 60,
+      "cost_pounds": 322.1,
+      "output_good_id": "good_rec_petrochemical_13",
+      "output_value_pounds": 838.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_14",
+      "name": "聚乙烯早期聚合",
+      "line": "petrochemical",
+      "duration_secs": 180,
+      "cost_pounds": 322.1,
+      "output_good_id": "good_rec_petrochemical_14",
+      "output_value_pounds": 838.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_15",
+      "name": "工业硝化甘油炸药",
+      "line": "petrochemical",
+      "duration_secs": 300,
+      "cost_pounds": 322.1,
+      "output_good_id": "good_rec_petrochemical_15",
+      "output_value_pounds": 838.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_16",
+      "name": "无烟火药推进剂",
+      "line": "petrochemical",
+      "duration_secs": 420,
+      "cost_pounds": 412.3,
+      "output_good_id": "good_rec_petrochemical_16",
+      "output_value_pounds": 1123.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_17",
+      "name": "溶剂油萃取剂",
+      "line": "petrochemical",
+      "duration_secs": 540,
+      "cost_pounds": 412.3,
+      "output_good_id": "good_rec_petrochemical_17",
+      "output_value_pounds": 1123.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_18",
+      "name": "高粘度润滑机油",
+      "line": "petrochemical",
+      "duration_secs": 660,
+      "cost_pounds": 412.3,
+      "output_good_id": "good_rec_petrochemical_18",
+      "output_value_pounds": 1123.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_19",
+      "name": "变压器绝缘油",
+      "line": "petrochemical",
+      "duration_secs": 60,
+      "cost_pounds": 527.8,
+      "output_good_id": "good_rec_petrochemical_19",
+      "output_value_pounds": 1505.2,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_20",
+      "name": "煤焦油苯酚提纯",
+      "line": "petrochemical",
+      "duration_secs": 180,
+      "cost_pounds": 527.8,
+      "output_good_id": "good_rec_petrochemical_20",
+      "output_value_pounds": 1505.2,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_21",
+      "name": "乙炔焊割气罐装",
+      "line": "petrochemical",
+      "duration_secs": 300,
+      "cost_pounds": 527.8,
+      "output_good_id": "good_rec_petrochemical_21",
+      "output_value_pounds": 1505.2,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_22",
+      "name": "甲醇工业溶剂",
+      "line": "petrochemical",
+      "duration_secs": 420,
+      "cost_pounds": 675.5,
+      "output_good_id": "good_rec_petrochemical_22",
+      "output_value_pounds": 2017,
+      "tier": 2
+    },
+    {
+      "id": "rec_petrochemical_23",
+      "name": "甘油硝酸酯合成",
+      "line": "petrochemical",
+      "duration_secs": 540,
+      "cost_pounds": 675.5,
+      "output_good_id": "good_rec_petrochemical_23",
+      "output_value_pounds": 2017,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_24",
+      "name": "沥青防水卷材",
+      "line": "petrochemical",
+      "duration_secs": 660,
+      "cost_pounds": 675.5,
+      "output_good_id": "good_rec_petrochemical_24",
+      "output_value_pounds": 2017,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_25",
+      "name": "芳烃染料中间体",
+      "line": "petrochemical",
+      "duration_secs": 60,
+      "cost_pounds": 864.7,
+      "output_good_id": "good_rec_petrochemical_25",
+      "output_value_pounds": 2702.8,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_26",
+      "name": "奎宁合成辅助溶剂",
+      "line": "petrochemical",
+      "duration_secs": 180,
+      "cost_pounds": 864.7,
+      "output_good_id": "good_rec_petrochemical_26",
+      "output_value_pounds": 2702.8,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_27",
+      "name": "防冻液乙二醇",
+      "line": "petrochemical",
+      "duration_secs": 300,
+      "cost_pounds": 864.7,
+      "output_good_id": "good_rec_petrochemical_27",
+      "output_value_pounds": 2702.8,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_28",
+      "name": "高辛烷值航空燃料",
+      "line": "petrochemical",
+      "duration_secs": 420,
+      "cost_pounds": 1106.8,
+      "output_good_id": "good_rec_petrochemical_28",
+      "output_value_pounds": 3621.7,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_29",
+      "name": "石油焦炭电极料",
+      "line": "petrochemical",
+      "duration_secs": 540,
+      "cost_pounds": 1106.8,
+      "output_good_id": "good_rec_petrochemical_29",
+      "output_value_pounds": 3621.7,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_30",
+      "name": "合成洗涤剂母液",
+      "line": "petrochemical",
+      "duration_secs": 660,
+      "cost_pounds": 1106.8,
+      "output_good_id": "good_rec_petrochemical_30",
+      "output_value_pounds": 3621.7,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_31",
+      "name": "高分子密封胶",
+      "line": "petrochemical",
+      "duration_secs": 60,
+      "cost_pounds": 1416.7,
+      "output_good_id": "good_rec_petrochemical_31",
+      "output_value_pounds": 4853.1,
+      "tier": 3
+    },
+    {
+      "id": "rec_petrochemical_32",
+      "name": "战时凝固燃料凝胶",
+      "line": "petrochemical",
+      "duration_secs": 180,
+      "cost_pounds": 1416.7,
+      "output_good_id": "good_rec_petrochemical_32",
+      "output_value_pounds": 4853.1,
+      "tier": 3
+    }
+  ],
+  "rare_metal_recipes": [
+    {
+      "id": "rec_rare_metal_01",
+      "name": "冰晶石电解铝锭",
+      "line": "rare_metal",
+      "duration_secs": 120,
+      "cost_pounds": 450,
+      "output_good_id": "good_rec_rare_metal_01",
+      "output_value_pounds": 980,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_02",
+      "name": "高强度硬铝合金",
+      "line": "rare_metal",
+      "duration_secs": 240,
+      "cost_pounds": 450,
+      "output_good_id": "good_rec_rare_metal_02",
+      "output_value_pounds": 980,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_03",
+      "name": "碳化钨工具钢",
+      "line": "rare_metal",
+      "duration_secs": 360,
+      "cost_pounds": 450,
+      "output_good_id": "good_rec_rare_metal_03",
+      "output_value_pounds": 980,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_04",
+      "name": "高速钨钢切削坯",
+      "line": "rare_metal",
+      "duration_secs": 480,
+      "cost_pounds": 576,
+      "output_good_id": "good_rec_rare_metal_04",
+      "output_value_pounds": 1313.2,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_05",
+      "name": "海绵钛真空冶炼",
+      "line": "rare_metal",
+      "duration_secs": 600,
+      "cost_pounds": 576,
+      "output_good_id": "good_rec_rare_metal_05",
+      "output_value_pounds": 1313.2,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_06",
+      "name": "航空级钛合金板",
+      "line": "rare_metal",
+      "duration_secs": 720,
+      "cost_pounds": 576,
+      "output_good_id": "good_rec_rare_metal_06",
+      "output_value_pounds": 1313.2,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_07",
+      "name": "高锰铁道装甲钢",
+      "line": "rare_metal",
+      "duration_secs": 120,
+      "cost_pounds": 737.3,
+      "output_good_id": "good_rec_rare_metal_07",
+      "output_value_pounds": 1759.7,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_08",
+      "name": "镀铬精密耐蚀轴",
+      "line": "rare_metal",
+      "duration_secs": 240,
+      "cost_pounds": 737.3,
+      "output_good_id": "good_rec_rare_metal_08",
+      "output_value_pounds": 1759.7,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_09",
+      "name": "氧化铝耐高温陶瓷",
+      "line": "rare_metal",
+      "duration_secs": 360,
+      "cost_pounds": 737.3,
+      "output_good_id": "good_rec_rare_metal_09",
+      "output_value_pounds": 1759.7,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_10",
+      "name": "碳化硅耐火砖",
+      "line": "rare_metal",
+      "duration_secs": 480,
+      "cost_pounds": 943.7,
+      "output_good_id": "good_rec_rare_metal_10",
+      "output_value_pounds": 2358,
+      "tier": 1
+    },
+    {
+      "id": "rec_rare_metal_11",
+      "name": "高纯光学玻璃棱镜",
+      "line": "rare_metal",
+      "duration_secs": 600,
+      "cost_pounds": 943.7,
+      "output_good_id": "good_rec_rare_metal_11",
+      "output_value_pounds": 2358,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_12",
+      "name": "复消色差望远镜片",
+      "line": "rare_metal",
+      "duration_secs": 720,
+      "cost_pounds": 943.7,
+      "output_good_id": "good_rec_rare_metal_12",
+      "output_value_pounds": 2358,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_13",
+      "name": "钕铁硼稀土磁胚",
+      "line": "rare_metal",
+      "duration_secs": 120,
+      "cost_pounds": 1208,
+      "output_good_id": "good_rec_rare_metal_13",
+      "output_value_pounds": 3159.7,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_14",
+      "name": "钨丝白炽灯芯雏形",
+      "line": "rare_metal",
+      "duration_secs": 240,
+      "cost_pounds": 1208,
+      "output_good_id": "good_rec_rare_metal_14",
+      "output_value_pounds": 3159.7,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_15",
+      "name": "钴基耐热合金",
+      "line": "rare_metal",
+      "duration_secs": 360,
+      "cost_pounds": 1208,
+      "output_good_id": "good_rec_rare_metal_15",
+      "output_value_pounds": 3159.7,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_16",
+      "name": "镍铬电热丝合金",
+      "line": "rare_metal",
+      "duration_secs": 480,
+      "cost_pounds": 1546.2,
+      "output_good_id": "good_rec_rare_metal_16",
+      "output_value_pounds": 4234,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_17",
+      "name": "锡青铜船用螺旋桨",
+      "line": "rare_metal",
+      "duration_secs": 600,
+      "cost_pounds": 1546.2,
+      "output_good_id": "good_rec_rare_metal_17",
+      "output_value_pounds": 4234,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_18",
+      "name": "高纯度阴极铜排",
+      "line": "rare_metal",
+      "duration_secs": 720,
+      "cost_pounds": 1546.2,
+      "output_good_id": "good_rec_rare_metal_18",
+      "output_value_pounds": 4234,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_19",
+      "name": "硅钢片变压器铁芯",
+      "line": "rare_metal",
+      "duration_secs": 120,
+      "cost_pounds": 1979.1,
+      "output_good_id": "good_rec_rare_metal_19",
+      "output_value_pounds": 5673.5,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_20",
+      "name": "硼钢穿甲弹芯坯",
+      "line": "rare_metal",
+      "duration_secs": 240,
+      "cost_pounds": 1979.1,
+      "output_good_id": "good_rec_rare_metal_20",
+      "output_value_pounds": 5673.5,
+      "tier": 2
+    },
+    {
+      "id": "rec_rare_metal_21",
+      "name": "锰青铜高压阀门",
+      "line": "rare_metal",
+      "duration_secs": 360,
+      "cost_pounds": 1979.1,
+      "output_good_id": "good_rec_rare_metal_21",
+      "output_value_pounds": 5673.5,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_22",
+      "name": "稀有铂族催化剂网",
+      "line": "rare_metal",
+      "duration_secs": 480,
+      "cost_pounds": 2533.3,
+      "output_good_id": "good_rec_rare_metal_22",
+      "output_value_pounds": 7602.6,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_23",
+      "name": "铋铅低熔点焊料",
+      "line": "rare_metal",
+      "duration_secs": 600,
+      "cost_pounds": 2533.3,
+      "output_good_id": "good_rec_rare_metal_23",
+      "output_value_pounds": 7602.6,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_24",
+      "name": "高纯石英坩埚",
+      "line": "rare_metal",
+      "duration_secs": 720,
+      "cost_pounds": 2533.3,
+      "output_good_id": "good_rec_rare_metal_24",
+      "output_value_pounds": 7602.6,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_25",
+      "name": "钛白粉工业涂料",
+      "line": "rare_metal",
+      "duration_secs": 120,
+      "cost_pounds": 3242.6,
+      "output_good_id": "good_rec_rare_metal_25",
+      "output_value_pounds": 10187.4,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_26",
+      "name": "防辐射铅玻璃板",
+      "line": "rare_metal",
+      "duration_secs": 240,
+      "cost_pounds": 3242.6,
+      "output_good_id": "good_rec_rare_metal_26",
+      "output_value_pounds": 10187.4,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_27",
+      "name": "超导前置铌锡线胚",
+      "line": "rare_metal",
+      "duration_secs": 360,
+      "cost_pounds": 3242.6,
+      "output_good_id": "good_rec_rare_metal_27",
+      "output_value_pounds": 10187.4,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_28",
+      "name": "烧结硬质合金刀头",
+      "line": "rare_metal",
+      "duration_secs": 480,
+      "cost_pounds": 4150.5,
+      "output_good_id": "good_rec_rare_metal_28",
+      "output_value_pounds": 13651.2,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_29",
+      "name": "真空感应熔炼锭",
+      "line": "rare_metal",
+      "duration_secs": 600,
+      "cost_pounds": 4150.5,
+      "output_good_id": "good_rec_rare_metal_29",
+      "output_value_pounds": 13651.2,
+      "tier": 3
+    },
+    {
+      "id": "rec_rare_metal_30",
+      "name": "稀土抛光精密粉",
+      "line": "rare_metal",
+      "duration_secs": 720,
+      "cost_pounds": 4150.5,
+      "output_good_id": "good_rec_rare_metal_30",
+      "output_value_pounds": 13651.2,
+      "tier": 3
+    }
+  ],
+  "ordnance_recipes": [
+    {
+      "id": "rec_ordnance_01",
+      "name": "四冲程内燃机雏形",
+      "line": "ordnance",
+      "duration_secs": 180,
+      "cost_pounds": 1200,
+      "output_good_id": "good_rec_ordnance_01",
+      "output_value_pounds": 2700,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_02",
+      "name": "船用大功率柴油机",
+      "line": "ordnance",
+      "duration_secs": 300,
+      "cost_pounds": 1200,
+      "output_good_id": "good_rec_ordnance_02",
+      "output_value_pounds": 2700,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_03",
+      "name": "深海石油钻井平台",
+      "line": "ordnance",
+      "duration_secs": 420,
+      "cost_pounds": 1200,
+      "output_good_id": "good_rec_ordnance_03",
+      "output_value_pounds": 2700,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_04",
+      "name": "破冰船双联推进器",
+      "line": "ordnance",
+      "duration_secs": 540,
+      "cost_pounds": 1536,
+      "output_good_id": "good_rec_ordnance_04",
+      "output_value_pounds": 3618,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_05",
+      "name": "线膛后装野战炮管",
+      "line": "ordnance",
+      "duration_secs": 660,
+      "cost_pounds": 1536,
+      "output_good_id": "good_rec_ordnance_05",
+      "output_value_pounds": 3618,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_06",
+      "name": "加特林多管转轮组件",
+      "line": "ordnance",
+      "duration_secs": 780,
+      "cost_pounds": 1536,
+      "output_good_id": "good_rec_ordnance_06",
+      "output_value_pounds": 3618,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_07",
+      "name": "铆接铁甲蒸汽战车",
+      "line": "ordnance",
+      "duration_secs": 180,
+      "cost_pounds": 1966.1,
+      "output_good_id": "good_rec_ordnance_07",
+      "output_value_pounds": 4848.1,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_08",
+      "name": "装甲铁路炮旋转炮塔",
+      "line": "ordnance",
+      "duration_secs": 300,
+      "cost_pounds": 1966.1,
+      "output_good_id": "good_rec_ordnance_08",
+      "output_value_pounds": 4848.1,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_09",
+      "name": "摩尔斯电报收发机",
+      "line": "ordnance",
+      "duration_secs": 420,
+      "cost_pounds": 1966.1,
+      "output_good_id": "good_rec_ordnance_09",
+      "output_value_pounds": 4848.1,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_10",
+      "name": "野战电话总机",
+      "line": "ordnance",
+      "duration_secs": 540,
+      "cost_pounds": 2516.6,
+      "output_good_id": "good_rec_ordnance_10",
+      "output_value_pounds": 6496.5,
+      "tier": 1
+    },
+    {
+      "id": "rec_ordnance_11",
+      "name": "火山地热汽轮机组",
+      "line": "ordnance",
+      "duration_secs": 660,
+      "cost_pounds": 2516.6,
+      "output_good_id": "good_rec_ordnance_11",
+      "output_value_pounds": 6496.5,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_12",
+      "name": "高压蒸汽锅炉总成",
+      "line": "ordnance",
+      "duration_secs": 780,
+      "cost_pounds": 2516.6,
+      "output_good_id": "good_rec_ordnance_12",
+      "output_value_pounds": 6496.5,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_13",
+      "name": "液压矿山掘进机",
+      "line": "ordnance",
+      "duration_secs": 180,
+      "cost_pounds": 3221.2,
+      "output_good_id": "good_rec_ordnance_13",
+      "output_value_pounds": 8705.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_14",
+      "name": "港口电动门式起重机",
+      "line": "ordnance",
+      "duration_secs": 300,
+      "cost_pounds": 3221.2,
+      "output_good_id": "good_rec_ordnance_14",
+      "output_value_pounds": 8705.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_15",
+      "name": "高空侦察热气球吊舱",
+      "line": "ordnance",
+      "duration_secs": 420,
+      "cost_pounds": 3221.2,
+      "output_good_id": "good_rec_ordnance_15",
+      "output_value_pounds": 8705.3,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_16",
+      "name": "潜望镜光学测距仪",
+      "line": "ordnance",
+      "duration_secs": 540,
+      "cost_pounds": 4123.2,
+      "output_good_id": "good_rec_ordnance_16",
+      "output_value_pounds": 11665.1,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_17",
+      "name": "水雷与鱼雷推进舱",
+      "line": "ordnance",
+      "duration_secs": 660,
+      "cost_pounds": 4123.2,
+      "output_good_id": "good_rec_ordnance_17",
+      "output_value_pounds": 11665.1,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_18",
+      "name": "重型铁路转向架",
+      "line": "ordnance",
+      "duration_secs": 780,
+      "cost_pounds": 4123.2,
+      "output_good_id": "good_rec_ordnance_18",
+      "output_value_pounds": 11665.1,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_19",
+      "name": "自动化纺织高速机",
+      "line": "ordnance",
+      "duration_secs": 180,
+      "cost_pounds": 5277.7,
+      "output_good_id": "good_rec_ordnance_19",
+      "output_value_pounds": 15631.2,
+      "tier": 2
+    },
+    {
+      "id": "rec_ordnance_20",
+      "name": "精密车床主轴箱",
+      "line": "ordnance",
+      "duration_secs": 300,
+      "cost_pounds": 5277.7,
+      "output_good_id": "good_rec_ordnance_20",
+      "output_value_pounds": 15631.2,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_21",
+      "name": "大型空气压缩机",
+      "line": "ordnance",
+      "duration_secs": 420,
+      "cost_pounds": 5277.7,
+      "output_good_id": "good_rec_ordnance_21",
+      "output_value_pounds": 15631.2,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_22",
+      "name": "深水潜水钟救生舱",
+      "line": "ordnance",
+      "duration_secs": 540,
+      "cost_pounds": 6755.4,
+      "output_good_id": "good_rec_ordnance_22",
+      "output_value_pounds": 20945.8,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_23",
+      "name": "工兵爆破定向装药",
+      "line": "ordnance",
+      "duration_secs": 660,
+      "cost_pounds": 6755.4,
+      "output_good_id": "good_rec_ordnance_23",
+      "output_value_pounds": 20945.8,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_24",
+      "name": "野战X光医疗箱",
+      "line": "ordnance",
+      "duration_secs": 780,
+      "cost_pounds": 6755.4,
+      "output_good_id": "good_rec_ordnance_24",
+      "output_value_pounds": 20945.8,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_25",
+      "name": "风洞空气动力模型",
+      "line": "ordnance",
+      "duration_secs": 180,
+      "cost_pounds": 8646.9,
+      "output_good_id": "good_rec_ordnance_25",
+      "output_value_pounds": 28067.4,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_26",
+      "name": "无线电火花隙发射器",
+      "line": "ordnance",
+      "duration_secs": 300,
+      "cost_pounds": 8646.9,
+      "output_good_id": "good_rec_ordnance_26",
+      "output_value_pounds": 28067.4,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_27",
+      "name": "全钢装甲运输车底盘",
+      "line": "ordnance",
+      "duration_secs": 420,
+      "cost_pounds": 8646.9,
+      "output_good_id": "good_rec_ordnance_27",
+      "output_value_pounds": 28067.4,
+      "tier": 3
+    },
+    {
+      "id": "rec_ordnance_28",
+      "name": "电气化高压变压器原型",
+      "line": "ordnance",
+      "duration_secs": 540,
+      "cost_pounds": 11068,
+      "output_good_id": "good_rec_ordnance_28",
+      "output_value_pounds": 37610.3,
+      "tier": 3
+    }
+  ]
+}

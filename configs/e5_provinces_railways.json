@@ -1,0 +1,872 @@
+{
+  "provinces": [
+    {
+      "id": "great_plains",
+      "name": "丰饶大平原",
+      "climate": "温带黑土平原",
+      "unlock_gate_key": "starter",
+      "unlock_gate_desc": "进入时代 5 自动解锁",
+      "open_cost_pounds": 50,
+      "tier_base_cost_pounds": 120,
+      "population_per_tier": 25,
+      "base_pounds_per_sec": 18,
+      "research_bonus_pct": 0,
+      "debuff_id": "none",
+      "debuff_name": "无负面环境",
+      "debuff_penalty_pct": 0,
+      "counter_facility_id": "national_granary_center",
+      "counter_facility_name": "国家粮储中心",
+      "counter_facility_cost_pounds": 180,
+      "specialties": [
+        {
+          "id": "gp_winter_wheat",
+          "name": "黑土冬小麦",
+          "kind": "grain",
+          "base_price_pounds": 8,
+          "rate_per_min": 24
+        },
+        {
+          "id": "gp_golden_corn",
+          "name": "高产黄金玉米",
+          "kind": "grain",
+          "base_price_pounds": 10,
+          "rate_per_min": 20
+        },
+        {
+          "id": "gp_sugar_beet",
+          "name": "高糖甜菜",
+          "kind": "crop",
+          "base_price_pounds": 12,
+          "rate_per_min": 18
+        },
+        {
+          "id": "gp_prairie_beef",
+          "name": "草原育肥肉牛",
+          "kind": "livestock",
+          "base_price_pounds": 18,
+          "rate_per_min": 14
+        },
+        {
+          "id": "gp_dairy_creamery",
+          "name": "机械化乳品厂",
+          "kind": "livestock",
+          "base_price_pounds": 20,
+          "rate_per_min": 12
+        },
+        {
+          "id": "gp_flax_fiber",
+          "name": "工业亚麻纤维",
+          "kind": "fiber",
+          "base_price_pounds": 14,
+          "rate_per_min": 16
+        },
+        {
+          "id": "gp_sunflower_oil",
+          "name": "精炼葵花油",
+          "kind": "oilseed",
+          "base_price_pounds": 16,
+          "rate_per_min": 15
+        },
+        {
+          "id": "gp_grain_silo",
+          "name": "钢混立筒粮仓",
+          "kind": "facility",
+          "base_price_pounds": 26,
+          "rate_per_min": 10
+        },
+        {
+          "id": "gp_tractor_depot",
+          "name": "蒸汽拖拉机站",
+          "kind": "facility",
+          "base_price_pounds": 32,
+          "rate_per_min": 8
+        },
+        {
+          "id": "gp_seed_institute",
+          "name": "黑土育种所",
+          "kind": "facility",
+          "base_price_pounds": 40,
+          "rate_per_min": 6
+        }
+      ]
+    },
+    {
+      "id": "equatorial_rainforest",
+      "name": "赤道雨林",
+      "climate": "湿热热带雨林",
+      "unlock_gate_key": "starter",
+      "unlock_gate_desc": "进入时代 5 自动解锁",
+      "open_cost_pounds": 80,
+      "tier_base_cost_pounds": 160,
+      "population_per_tier": 25,
+      "base_pounds_per_sec": 24,
+      "research_bonus_pct": 0,
+      "debuff_id": "tropical_epidemic_rust",
+      "debuff_name": "热带疫病与潮湿锈蚀",
+      "debuff_penalty_pct": 30,
+      "counter_facility_id": "tropical_medical_depot",
+      "counter_facility_name": "热带医疗站与防潮仓",
+      "counter_facility_cost_pounds": 260,
+      "specialties": [
+        {
+          "id": "er_natural_rubber",
+          "name": "天然橡胶乳",
+          "kind": "material",
+          "base_price_pounds": 15,
+          "rate_per_min": 20
+        },
+        {
+          "id": "er_rosewood",
+          "name": "硬质紫檀木",
+          "kind": "timber",
+          "base_price_pounds": 22,
+          "rate_per_min": 15
+        },
+        {
+          "id": "er_quinine",
+          "name": "金鸡纳奎宁药材",
+          "kind": "medicine",
+          "base_price_pounds": 24,
+          "rate_per_min": 14
+        },
+        {
+          "id": "er_royal_spice",
+          "name": "顶级雨林香料",
+          "kind": "spice",
+          "base_price_pounds": 28,
+          "rate_per_min": 12
+        },
+        {
+          "id": "er_cocoa_beans",
+          "name": "可可豆",
+          "kind": "crop",
+          "base_price_pounds": 14,
+          "rate_per_min": 18
+        },
+        {
+          "id": "er_palm_oil",
+          "name": "工业棕榈油",
+          "kind": "oilseed",
+          "base_price_pounds": 16,
+          "rate_per_min": 17
+        },
+        {
+          "id": "er_teak_timber",
+          "name": "耐腐柚木",
+          "kind": "timber",
+          "base_price_pounds": 20,
+          "rate_per_min": 15
+        },
+        {
+          "id": "er_botanical_lab",
+          "name": "雨林植化实验室",
+          "kind": "facility",
+          "base_price_pounds": 35,
+          "rate_per_min": 9
+        },
+        {
+          "id": "er_rubber_smoke",
+          "name": "橡胶熏制工坊",
+          "kind": "facility",
+          "base_price_pounds": 30,
+          "rate_per_min": 11
+        },
+        {
+          "id": "er_humidity_vault",
+          "name": "恒温防潮库",
+          "kind": "facility",
+          "base_price_pounds": 42,
+          "rate_per_min": 7
+        }
+      ]
+    },
+    {
+      "id": "golden_desert",
+      "name": "黄金沙漠绿洲",
+      "climate": "干旱沙漠油田",
+      "unlock_gate_key": "desert_gate",
+      "unlock_gate_desc": "丰饶大平原达 3 阶 且 研发铁路科技",
+      "open_cost_pounds": 600,
+      "tier_base_cost_pounds": 750,
+      "population_per_tier": 30,
+      "base_pounds_per_sec": 110,
+      "research_bonus_pct": 0,
+      "debuff_id": "extreme_drought",
+      "debuff_name": "极度缺水减产",
+      "debuff_penalty_pct": 35,
+      "counter_facility_id": "desert_aqueduct_line",
+      "counter_facility_name": "长距离输水渠干线",
+      "counter_facility_cost_pounds": 1200,
+      "specialties": [
+        {
+          "id": "gd_crude_oil",
+          "name": "轻质原油",
+          "kind": "energy",
+          "base_price_pounds": 45,
+          "rate_per_min": 22
+        },
+        {
+          "id": "gd_natural_asphalt",
+          "name": "天然沥青",
+          "kind": "material",
+          "base_price_pounds": 32,
+          "rate_per_min": 18
+        },
+        {
+          "id": "gd_high_silica",
+          "name": "高纯硅砂",
+          "kind": "mineral",
+          "base_price_pounds": 28,
+          "rate_per_min": 20
+        },
+        {
+          "id": "gd_crystal_ore",
+          "name": "沙漠琉璃矿",
+          "kind": "mineral",
+          "base_price_pounds": 50,
+          "rate_per_min": 12
+        },
+        {
+          "id": "gd_date_palm",
+          "name": "绿洲蜜枣",
+          "kind": "crop",
+          "base_price_pounds": 18,
+          "rate_per_min": 16
+        },
+        {
+          "id": "gd_rock_salt",
+          "name": "精制岩盐",
+          "kind": "mineral",
+          "base_price_pounds": 22,
+          "rate_per_min": 19
+        },
+        {
+          "id": "gd_solar_brine",
+          "name": "晒盐卤水矿",
+          "kind": "chemical",
+          "base_price_pounds": 36,
+          "rate_per_min": 14
+        },
+        {
+          "id": "gd_oil_derrick",
+          "name": "深井抽油塔",
+          "kind": "facility",
+          "base_price_pounds": 68,
+          "rate_per_min": 10
+        },
+        {
+          "id": "gd_oasis_cistern",
+          "name": "地下坎儿井",
+          "kind": "facility",
+          "base_price_pounds": 55,
+          "rate_per_min": 11
+        },
+        {
+          "id": "gd_glass_kiln",
+          "name": "高温光学窑",
+          "kind": "facility",
+          "base_price_pounds": 72,
+          "rate_per_min": 8
+        }
+      ]
+    },
+    {
+      "id": "polar_tundra",
+      "name": "极地雪原",
+      "climate": "极寒冻土矿区",
+      "unlock_gate_key": "polar_gate",
+      "unlock_gate_desc": "通关边疆第 20 关 且 解锁石油精炼",
+      "open_cost_pounds": 5000,
+      "tier_base_cost_pounds": 3500,
+      "population_per_tier": 35,
+      "base_pounds_per_sec": 420,
+      "research_bonus_pct": 80,
+      "debuff_id": "polar_freeze_shutdown",
+      "debuff_name": "极寒停机减产",
+      "debuff_penalty_pct": 40,
+      "counter_facility_id": "polar_heating_grid",
+      "counter_facility_name": "燃油集中供暖网",
+      "counter_facility_cost_pounds": 7500,
+      "specialties": [
+        {
+          "id": "pt_tungsten_ore",
+          "name": "高品位黑钨矿",
+          "kind": "metal",
+          "base_price_pounds": 120,
+          "rate_per_min": 18
+        },
+        {
+          "id": "pt_titanium_ore",
+          "name": "金红石钛矿",
+          "kind": "metal",
+          "base_price_pounds": 145,
+          "rate_per_min": 15
+        },
+        {
+          "id": "pt_cold_iron",
+          "name": "深海寒铁矿",
+          "kind": "metal",
+          "base_price_pounds": 95,
+          "rate_per_min": 20
+        },
+        {
+          "id": "pt_glacial_ice",
+          "name": "万年净水冰川",
+          "kind": "resource",
+          "base_price_pounds": 60,
+          "rate_per_min": 22
+        },
+        {
+          "id": "pt_arctic_fur",
+          "name": "极地白狐裘皮",
+          "kind": "luxury",
+          "base_price_pounds": 110,
+          "rate_per_min": 12
+        },
+        {
+          "id": "pt_cod_liver",
+          "name": "深海鳕鱼肝油",
+          "kind": "medicine",
+          "base_price_pounds": 85,
+          "rate_per_min": 14
+        },
+        {
+          "id": "pt_cobalt_sand",
+          "name": "低温钴土",
+          "kind": "metal",
+          "base_price_pounds": 160,
+          "rate_per_min": 11
+        },
+        {
+          "id": "pt_aurora_obs",
+          "name": "极光观测站",
+          "kind": "facility",
+          "base_price_pounds": 220,
+          "rate_per_min": 8
+        },
+        {
+          "id": "pt_permafrost_mine",
+          "name": "冻土竖井矿场",
+          "kind": "facility",
+          "base_price_pounds": 190,
+          "rate_per_min": 9
+        },
+        {
+          "id": "pt_ice_foundry",
+          "name": "低温精炼工坊",
+          "kind": "facility",
+          "base_price_pounds": 240,
+          "rate_per_min": 7
+        }
+      ]
+    },
+    {
+      "id": "volcanic_islands",
+      "name": "火山群岛",
+      "climate": "地热活火山群岛",
+      "unlock_gate_key": "volcanic_gate",
+      "unlock_gate_desc": "极地雪原达 3 阶 且 解锁特种冶金",
+      "open_cost_pounds": 30000,
+      "tier_base_cost_pounds": 15000,
+      "population_per_tier": 40,
+      "base_pounds_per_sec": 1800,
+      "research_bonus_pct": 20,
+      "debuff_id": "volcanic_ash_quake",
+      "debuff_name": "火山灰预警停工",
+      "debuff_penalty_pct": 42,
+      "counter_facility_id": "seismic_reinforced_works",
+      "counter_facility_name": "防震加固工坊",
+      "counter_facility_cost_pounds": 42000,
+      "specialties": [
+        {
+          "id": "vi_native_sulfur",
+          "name": "高纯自然硫磺",
+          "kind": "chemical",
+          "base_price_pounds": 280,
+          "rate_per_min": 20
+        },
+        {
+          "id": "vi_obsidian",
+          "name": "火山黑曜石",
+          "kind": "mineral",
+          "base_price_pounds": 320,
+          "rate_per_min": 16
+        },
+        {
+          "id": "vi_rare_earth",
+          "name": "稀土伴生原矿",
+          "kind": "metal",
+          "base_price_pounds": 460,
+          "rate_per_min": 12
+        },
+        {
+          "id": "vi_geothermal_steam",
+          "name": "高压地热蒸汽",
+          "kind": "energy",
+          "base_price_pounds": 390,
+          "rate_per_min": 18
+        },
+        {
+          "id": "vi_basalt_fiber",
+          "name": "玄武岩耐火纤维",
+          "kind": "material",
+          "base_price_pounds": 350,
+          "rate_per_min": 14
+        },
+        {
+          "id": "vi_pumice_stone",
+          "name": "工业浮石研磨料",
+          "kind": "mineral",
+          "base_price_pounds": 240,
+          "rate_per_min": 19
+        },
+        {
+          "id": "vi_mercury_cinnabar",
+          "name": "朱砂汞矿",
+          "kind": "chemical",
+          "base_price_pounds": 410,
+          "rate_per_min": 11
+        },
+        {
+          "id": "vi_geo_wellhead",
+          "name": "地热井口电站",
+          "kind": "facility",
+          "base_price_pounds": 620,
+          "rate_per_min": 9
+        },
+        {
+          "id": "vi_ash_precipitator",
+          "name": "静电除尘塔",
+          "kind": "facility",
+          "base_price_pounds": 540,
+          "rate_per_min": 10
+        },
+        {
+          "id": "vi_rare_leach_vat",
+          "name": "稀土酸浸池",
+          "kind": "facility",
+          "base_price_pounds": 710,
+          "rate_per_min": 7
+        }
+      ]
+    },
+    {
+      "id": "azure_archipelago",
+      "name": "沧溟群岛",
+      "climate": "深水良港群岛",
+      "unlock_gate_key": "azure_gate",
+      "unlock_gate_desc": "建成《跨陆大运河》阶段 2",
+      "open_cost_pounds": 100000,
+      "tier_base_cost_pounds": 45000,
+      "population_per_tier": 45,
+      "base_pounds_per_sec": 7200,
+      "research_bonus_pct": 30,
+      "debuff_id": "ocean_typhoon_storm",
+      "debuff_name": "远洋风暴阻航",
+      "debuff_penalty_pct": 45,
+      "counter_facility_id": "ironclad_lighthouse_net",
+      "counter_facility_name": "铁甲护卫与灯塔网",
+      "counter_facility_cost_pounds": 140000,
+      "specialties": [
+        {
+          "id": "aa_deepwater_freight",
+          "name": "深水良港吞吐券",
+          "kind": "trade",
+          "base_price_pounds": 850,
+          "rate_per_min": 18
+        },
+        {
+          "id": "aa_pelagic_tuna",
+          "name": "远洋金枪鱼获",
+          "kind": "food",
+          "base_price_pounds": 640,
+          "rate_per_min": 20
+        },
+        {
+          "id": "aa_pearl_coral",
+          "name": "皇家珍珠珊瑚",
+          "kind": "luxury",
+          "base_price_pounds": 1100,
+          "rate_per_min": 12
+        },
+        {
+          "id": "aa_kelp_iodine",
+          "name": "深海海带碘碱",
+          "kind": "chemical",
+          "base_price_pounds": 580,
+          "rate_per_min": 17
+        },
+        {
+          "id": "aa_whale_ambergris",
+          "name": "龙涎香原料",
+          "kind": "luxury",
+          "base_price_pounds": 1450,
+          "rate_per_min": 8
+        },
+        {
+          "id": "aa_guano_nitrate",
+          "name": "海岛鸟粪硝石",
+          "kind": "chemical",
+          "base_price_pounds": 720,
+          "rate_per_min": 15
+        },
+        {
+          "id": "aa_manganese_nodule",
+          "name": "深海锰结核",
+          "kind": "metal",
+          "base_price_pounds": 1250,
+          "rate_per_min": 10
+        },
+        {
+          "id": "aa_royal_drydock",
+          "name": "皇家远洋干船坞",
+          "kind": "facility",
+          "base_price_pounds": 1800,
+          "rate_per_min": 7
+        },
+        {
+          "id": "aa_coastal_battery",
+          "name": "海防要塞炮台",
+          "kind": "facility",
+          "base_price_pounds": 1550,
+          "rate_per_min": 9
+        },
+        {
+          "id": "aa_nav_observatory",
+          "name": "航海天文台",
+          "kind": "facility",
+          "base_price_pounds": 1950,
+          "rate_per_min": 6
+        }
+      ]
+    }
+  ],
+  "railways": [
+    {
+      "id": "rail_capital_plains",
+      "name": "首都—丰饶大平原主干线",
+      "from_province": "capital",
+      "to_province": "great_plains",
+      "cost_pounds": 1200,
+      "workforce_req": 4,
+      "throughput_bonus_pct": 15
+    },
+    {
+      "id": "rail_plains_rainforest",
+      "name": "平原—赤道雨林橡胶线",
+      "from_province": "great_plains",
+      "to_province": "equatorial_rainforest",
+      "cost_pounds": 2800,
+      "workforce_req": 5,
+      "throughput_bonus_pct": 18
+    },
+    {
+      "id": "rail_capital_desert",
+      "name": "首都—黄金沙漠石油线",
+      "from_province": "capital",
+      "to_province": "golden_desert",
+      "cost_pounds": 6500,
+      "workforce_req": 6,
+      "throughput_bonus_pct": 20
+    },
+    {
+      "id": "rail_plains_desert",
+      "name": "大平原—绿洲输水伴行线",
+      "from_province": "great_plains",
+      "to_province": "golden_desert",
+      "cost_pounds": 9000,
+      "workforce_req": 6,
+      "throughput_bonus_pct": 20
+    },
+    {
+      "id": "rail_rainforest_desert",
+      "name": "雨林—沙漠化工原料线",
+      "from_province": "equatorial_rainforest",
+      "to_province": "golden_desert",
+      "cost_pounds": 14000,
+      "workforce_req": 7,
+      "throughput_bonus_pct": 22
+    },
+    {
+      "id": "rail_capital_polar",
+      "name": "首都—极地雪原重矿线",
+      "from_province": "capital",
+      "to_province": "polar_tundra",
+      "cost_pounds": 32000,
+      "workforce_req": 8,
+      "throughput_bonus_pct": 25
+    },
+    {
+      "id": "rail_desert_polar",
+      "name": "沙漠燃油—极地供暖线",
+      "from_province": "golden_desert",
+      "to_province": "polar_tundra",
+      "cost_pounds": 48000,
+      "workforce_req": 8,
+      "throughput_bonus_pct": 25
+    },
+    {
+      "id": "rail_polar_volcanic",
+      "name": "极地—火山地热矿运线",
+      "from_province": "polar_tundra",
+      "to_province": "volcanic_islands",
+      "cost_pounds": 85000,
+      "workforce_req": 10,
+      "throughput_bonus_pct": 28
+    },
+    {
+      "id": "rail_capital_volcanic",
+      "name": "首都—火山重工跨海桥隧",
+      "from_province": "capital",
+      "to_province": "volcanic_islands",
+      "cost_pounds": 120000,
+      "workforce_req": 10,
+      "throughput_bonus_pct": 30
+    },
+    {
+      "id": "rail_plains_azure",
+      "name": "大平原—沧溟深水港粮运线",
+      "from_province": "great_plains",
+      "to_province": "azure_archipelago",
+      "cost_pounds": 180000,
+      "workforce_req": 12,
+      "throughput_bonus_pct": 30
+    },
+    {
+      "id": "rail_volcanic_azure",
+      "name": "火山—沧溟造船钢材线",
+      "from_province": "volcanic_islands",
+      "to_province": "azure_archipelago",
+      "cost_pounds": 240000,
+      "workforce_req": 12,
+      "throughput_bonus_pct": 32
+    },
+    {
+      "id": "rail_ring_imperial",
+      "name": "环大陆帝国高速复线",
+      "from_province": "capital",
+      "to_province": "azure_archipelago",
+      "cost_pounds": 420000,
+      "workforce_req": 15,
+      "throughput_bonus_pct": 45
+    }
+  ],
+  "train_types": [
+    {
+      "id": "train_freight",
+      "name": "普通货运列车",
+      "cost_pounds": 1000,
+      "bonus_key": "warehouse_throughput_pct",
+      "bonus_val": 15
+    },
+    {
+      "id": "train_heavy_ore",
+      "name": "超重矿石专列",
+      "cost_pounds": 3500,
+      "bonus_key": "metallurgy_output_pct",
+      "bonus_val": 25
+    },
+    {
+      "id": "train_cold_chain",
+      "name": "冷链生鲜专列",
+      "cost_pounds": 5000,
+      "bonus_key": "saturation_guard_pct",
+      "bonus_val": 20
+    },
+    {
+      "id": "train_oil_tanker",
+      "name": "密封油罐专列",
+      "cost_pounds": 8500,
+      "bonus_key": "petro_output_pct",
+      "bonus_val": 30
+    },
+    {
+      "id": "train_post_research",
+      "name": "高速邮政科研专列",
+      "cost_pounds": 12000,
+      "bonus_key": "research_speed_pct",
+      "bonus_val": 35
+    },
+    {
+      "id": "train_troop_carrier",
+      "name": "铁甲兵员运兵车",
+      "cost_pounds": 18000,
+      "bonus_key": "frontier_speed_pct",
+      "bonus_val": 30
+    },
+    {
+      "id": "train_rail_artillery",
+      "name": "重炮装甲支援列车",
+      "cost_pounds": 26000,
+      "bonus_key": "frontier_attack_pct",
+      "bonus_val": 40
+    },
+    {
+      "id": "train_royal_tour",
+      "name": "皇家巡游专列",
+      "cost_pounds": 40000,
+      "bonus_key": "province_morale_pct",
+      "bonus_val": 50
+    }
+  ],
+  "imperial_professions": [
+    {
+      "id": "prof_great_plains",
+      "name": "丰饶大平原农垦署",
+      "group": "provinces",
+      "tab_id": "provinces",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_rainforest",
+      "name": "赤道雨林采伐署",
+      "group": "provinces",
+      "tab_id": "provinces",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_desert",
+      "name": "黄金沙漠采油署",
+      "group": "provinces",
+      "tab_id": "provinces",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_polar",
+      "name": "极地雪原矿业署",
+      "group": "provinces",
+      "tab_id": "provinces",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_volcanic",
+      "name": "火山群岛地热署",
+      "group": "provinces",
+      "tab_id": "provinces",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_azure",
+      "name": "沧溟群岛港务署",
+      "group": "provinces",
+      "tab_id": "provinces",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_heavy_industry",
+      "name": "石化与稀金属重工",
+      "group": "industry",
+      "tab_id": "heavy_industry",
+      "default_cap": 160
+    },
+    {
+      "id": "prof_railways",
+      "name": "跨省铁路调度员",
+      "group": "industry",
+      "tab_id": "railways_governors",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_intelligence",
+      "name": "外务谍报与博物院",
+      "group": "diplomacy",
+      "tab_id": "diplomacy_museum",
+      "default_cap": 100
+    },
+    {
+      "id": "prof_ocean_fleet",
+      "name": "大航海远洋舰队",
+      "group": "military",
+      "tab_id": "ocean_voyage",
+      "default_cap": 120
+    },
+    {
+      "id": "prof_frontier_army",
+      "name": "铁血边疆野战军团",
+      "group": "military",
+      "tab_id": "frontier",
+      "default_cap": 160
+    },
+    {
+      "id": "prof_wonders_eng",
+      "name": "大工程与奇观施工队",
+      "group": "wonders",
+      "tab_id": "wonders",
+      "default_cap": 160
+    }
+  ],
+  "workforce_presets": [
+    {
+      "id": "balanced",
+      "name": "均衡统筹",
+      "weights": {
+        "prof_great_plains": 16,
+        "prof_rainforest": 14,
+        "prof_desert": 10,
+        "prof_polar": 8,
+        "prof_volcanic": 6,
+        "prof_azure": 6,
+        "prof_heavy_industry": 12,
+        "prof_railways": 8,
+        "prof_intelligence": 5,
+        "prof_ocean_fleet": 5,
+        "prof_frontier_army": 5,
+        "prof_wonders_eng": 5
+      }
+    },
+    {
+      "id": "heavy_ind",
+      "name": "重工基建",
+      "weights": {
+        "prof_great_plains": 8,
+        "prof_rainforest": 8,
+        "prof_desert": 14,
+        "prof_polar": 12,
+        "prof_volcanic": 10,
+        "prof_azure": 4,
+        "prof_heavy_industry": 20,
+        "prof_railways": 10,
+        "prof_intelligence": 2,
+        "prof_ocean_fleet": 2,
+        "prof_frontier_army": 2,
+        "prof_wonders_eng": 8
+      }
+    },
+    {
+      "id": "frontier_war",
+      "name": "边疆远征",
+      "weights": {
+        "prof_great_plains": 12,
+        "prof_rainforest": 8,
+        "prof_desert": 8,
+        "prof_polar": 8,
+        "prof_volcanic": 6,
+        "prof_azure": 4,
+        "prof_heavy_industry": 12,
+        "prof_railways": 6,
+        "prof_intelligence": 8,
+        "prof_ocean_fleet": 6,
+        "prof_frontier_army": 20,
+        "prof_wonders_eng": 2
+      }
+    },
+    {
+      "id": "research_ocean",
+      "name": "科研航海",
+      "weights": {
+        "prof_great_plains": 10,
+        "prof_rainforest": 10,
+        "prof_desert": 6,
+        "prof_polar": 16,
+        "prof_volcanic": 8,
+        "prof_azure": 14,
+        "prof_heavy_industry": 6,
+        "prof_railways": 6,
+        "prof_intelligence": 6,
+        "prof_ocean_fleet": 12,
+        "prof_frontier_army": 2,
+        "prof_wonders_eng": 4
+      }
+    }
+  ]
+}

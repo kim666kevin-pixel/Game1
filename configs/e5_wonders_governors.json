@@ -1,0 +1,136 @@
+{
+  "megaprojects": [
+    {
+      "id": "transcontinental_canal",
+      "name": "跨陆大运河",
+      "stages": 5,
+      "stage_cost_pounds": 180000,
+      "stage_duration_secs": 3600,
+      "effect_desc": "永久免除全国水运与海运耗时损耗，贸易额 +60%，阶段 2 解锁沧溟群岛"
+    },
+    {
+      "id": "continental_rail_hub",
+      "name": "环大陆铁路总枢纽",
+      "stages": 5,
+      "stage_cost_pounds": 240000,
+      "stage_duration_secs": 4200,
+      "effect_desc": "列车载重与速度翻倍，解锁全国零延迟自动调拨"
+    },
+    {
+      "id": "royal_academy",
+      "name": "国家皇家科学院",
+      "stages": 5,
+      "stage_cost_pounds": 320000,
+      "stage_duration_secs": 4800,
+      "effect_desc": "科研点数上限翻倍，允许同时并行研究 3 项前沿科技"
+    },
+    {
+      "id": "central_mint",
+      "name": "中央造币与黄金储备局",
+      "stages": 5,
+      "stage_cost_pounds": 420000,
+      "stage_duration_secs": 5400,
+      "effect_desc": "银行复利与期货杠杆安全垫翻倍，免疫金融危机负面事件"
+    },
+    {
+      "id": "polar_icebreaker_port",
+      "name": "极地破冰深水港",
+      "stages": 5,
+      "stage_cost_pounds": 550000,
+      "stage_duration_secs": 6000,
+      "effect_desc": "永久解除极地雪原寒冷停机，极光科研加成再翻倍"
+    },
+    {
+      "id": "volcanic_geothermal_base",
+      "name": "火山地热重工基地",
+      "stages": 5,
+      "stage_cost_pounds": 720000,
+      "stage_duration_secs": 7200,
+      "effect_desc": "提供近乎无限的清洁地热能源，提前铺垫时代 6 全球电网"
+    }
+  ],
+  "wonders": [
+    {
+      "id": "hanging_gardens",
+      "name": "空中花园",
+      "stages": 10,
+      "stage_cost_pounds": 950000,
+      "stage_duration_secs": 10800,
+      "effect_desc": "建成后全帝国农田、果园与温室永久免疫冬季、干旱与风暴灾害，生态轮作连击翻倍"
+    },
+    {
+      "id": "great_library",
+      "name": "大图书馆",
+      "stages": 10,
+      "stage_cost_pounds": 1100000,
+      "stage_duration_secs": 10800,
+      "effect_desc": "建成后 16 小时夜间离线科研效率永久翻倍，每 24 小时自动点亮 1 条隐藏灵感科技"
+    }
+  ],
+  "governor_templates": [
+    {
+      "id": "gov_max_grain",
+      "name": "极限产粮模板",
+      "focus_key": "food_output",
+      "output_bonus_pct": 35,
+      "research_bonus_pct": 5,
+      "disaster_guard_pct": 25
+    },
+    {
+      "id": "gov_heavy_petro",
+      "name": "石化重工模板",
+      "focus_key": "petro_output",
+      "output_bonus_pct": 40,
+      "research_bonus_pct": 10,
+      "disaster_guard_pct": 15
+    },
+    {
+      "id": "gov_aurora_research",
+      "name": "极光科研模板",
+      "focus_key": "research_boost",
+      "output_bonus_pct": 15,
+      "research_bonus_pct": 45,
+      "disaster_guard_pct": 20
+    },
+    {
+      "id": "gov_ocean_trade",
+      "name": "远洋商贸模板",
+      "focus_key": "trade_profit",
+      "output_bonus_pct": 35,
+      "research_bonus_pct": 10,
+      "disaster_guard_pct": 20
+    },
+    {
+      "id": "gov_wartime_ordnance",
+      "name": "战时军工模板",
+      "focus_key": "ordnance_output",
+      "output_bonus_pct": 38,
+      "research_bonus_pct": 8,
+      "disaster_guard_pct": 25
+    },
+    {
+      "id": "gov_eco_balance",
+      "name": "生态均衡模板",
+      "focus_key": "balanced_all",
+      "output_bonus_pct": 25,
+      "research_bonus_pct": 20,
+      "disaster_guard_pct": 40
+    },
+    {
+      "id": "gov_wonder_supply",
+      "name": "奇观供料模板",
+      "focus_key": "wonder_speed",
+      "output_bonus_pct": 30,
+      "research_bonus_pct": 15,
+      "disaster_guard_pct": 25
+    },
+    {
+      "id": "gov_financial_hedge",
+      "name": "金融避险模板",
+      "focus_key": "pounds_stability",
+      "output_bonus_pct": 32,
+      "research_bonus_pct": 12,
+      "disaster_guard_pct": 35
+    }
+  ]
+}

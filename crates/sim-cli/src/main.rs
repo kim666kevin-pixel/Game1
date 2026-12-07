@@ -565,6 +565,159 @@ fn main() {
                     );
                 }
                 println!("Era 4 Day 43-56 simulation completed (prestiged={prestiged}).");
+
+                // Era 5 simulation (Day 57 - Day 70)
+                if !engine.era4_progression_panel().founding_expo_completed {
+                    let mut snap = engine.export_snapshot();
+                    snap.era4.progression.founding_expo_completed = true;
+                    snap.era4.unlock_metrics.founding_expo_completed = true;
+                    engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                }
+                if engine.apply_command(GameCommand::EnterEra5).ok {
+                    let mut charter_day: Option<u32> = None;
+                    let all_tech_ids: Vec<String> = game_core::era5::catalog::tech_compendium_catalog()
+                        .techs
+                        .iter()
+                        .map(|t| t.id.clone())
+                        .collect();
+                    let all_railways: Vec<String> = game_core::era5::catalog::provinces_railways_catalog()
+                        .railways
+                        .iter()
+                        .map(|r| r.id.clone())
+                        .collect();
+                    let all_megaprojects: Vec<String> = game_core::era5::catalog::wonders_governors_catalog()
+                        .megaprojects
+                        .iter()
+                        .map(|m| m.id.clone())
+                        .collect();
+
+                    for day in 57..=70 {
+                        for _hour in 0..8 {
+                            engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
+                            now_ms += 3_600 * 1000;
+                            engine.tick(now_ms);
+
+                            let _ = engine.apply_command(GameCommand::HarvestEra5Provinces);
+                            let _ = engine.apply_command(GameCommand::ApplyEra5WorkforcePreset {
+                                preset_id: if day >= 62 { "frontier_war" } else { "heavy_ind" }.into(),
+                            });
+                            for pid in [
+                                "great_plains",
+                                "equatorial_rainforest",
+                                "golden_desert",
+                                "polar_tundra",
+                                "volcanic_islands",
+                                "azure_archipelago",
+                            ] {
+                                let _ = engine.apply_command(GameCommand::OpenEra5Province {
+                                    province_id: pid.into(),
+                                });
+                                let _ = engine.apply_command(GameCommand::UpgradeEra5Province {
+                                    province_id: pid.into(),
+                                });
+                                let _ = engine.apply_command(GameCommand::BuildEra5ProvinceFacility {
+                                    province_id: pid.into(),
+                                });
+                            }
+                            let _ = engine.apply_command(GameCommand::SetEra5IndustryRecipe {
+                                line_id: "petrochemical".into(),
+                                queue_idx: 0,
+                                recipe_id: "synthetic_fertilizer".into(),
+                            });
+                            let _ = engine.apply_command(GameCommand::SellAllEra5Overflow);
+                            for rid in &all_railways {
+                                let _ = engine.apply_command(GameCommand::BuildEra5Railway {
+                                    railway_id: rid.clone(),
+                                });
+                            }
+                            for (pid, tpl) in [
+                                ("great_plains", "gov_max_grain"),
+                                ("equatorial_rainforest", "gov_eco_balance"),
+                                ("golden_desert", "gov_heavy_petro"),
+                                ("polar_tundra", "gov_aurora_research"),
+                            ] {
+                                let _ = engine.apply_command(GameCommand::AssignEra5Governor {
+                                    province_id: pid.into(),
+                                    template_id: tpl.into(),
+                                });
+                            }
+                            for tid in &all_tech_ids {
+                                let _ = engine.apply_command(GameCommand::UnlockEra5Tech {
+                                    tech_id: tid.clone(),
+                                });
+                            }
+                            for uid in [
+                                "unit_breech_artillery",
+                                "unit_steam_tank",
+                                "unit_rail_gun",
+                                "unit_marines",
+                                "unit_ski_jaeger",
+                                "unit_balloon_recon",
+                            ] {
+                                let _ = engine.apply_command(GameCommand::RecruitEra5ArmyUnit {
+                                    unit_id: uid.into(),
+                                });
+                            }
+                            let _ = engine.apply_command(GameCommand::CollectEra5FrontierRewards);
+                            for mp in &all_megaprojects {
+                                let _ = engine.apply_command(GameCommand::StartEra5MegaprojectStage {
+                                    project_id: mp.clone(),
+                                });
+                            }
+                            let _ = engine.apply_command(GameCommand::StartEra5WonderStage {
+                                wonder_id: "hanging_gardens".into(),
+                            });
+                            let _ = engine.apply_command(GameCommand::Era5FocusWonderRush);
+                            let _ = engine.apply_command(GameCommand::DisplayEra5MuseumWing {
+                                wing_id: "wing_aquatic".into(),
+                            });
+                            let _ = engine.apply_command(GameCommand::DisplayEra5MuseumWing {
+                                wing_id: "wing_insect".into(),
+                            });
+                            let _ = engine.apply_command(GameCommand::BuildEra5Ship {
+                                ship_id: "ship_paddle_frigate".into(),
+                            });
+                            let _ = engine.apply_command(GameCommand::DispatchEra5Fleet {
+                                ship_id: "ship_paddle_frigate".into(),
+                                sea_id: "sea_emerald".into(),
+                            });
+                            let _ = engine.apply_command(GameCommand::CollectEra5VoyageRewards);
+                            if charter_day.is_none()
+                                && engine
+                                    .apply_command(GameCommand::CompleteEra5ElectrificationExpo)
+                                    .ok
+                            {
+                                charter_day = Some(day);
+                            }
+                        }
+                        now_ms += 16 * 3_600 * 1000;
+                        engine.tick(now_ms);
+                        let ov5 = engine.era5_overview_panel();
+                        let fr5 = engine.era5_frontier_panel();
+                        let wd5 = engine.era5_wonders_panel();
+                        let tp5 = engine.era5_tech_panel();
+                        println!(
+                            "Day {day:02} (Era5) | pounds={} | rate={} | pop={} | stage={}/100 | mega={}/6 | wonders={}/2 | techs={}/220 | tabs={}/11",
+                            ov5.treasury_pounds_display,
+                            ov5.era5_rate_display,
+                            ov5.workforce.total_capacity,
+                            fr5.max_stage_cleared,
+                            wd5.completed_megaprojects_count,
+                            wd5.completed_wonders_count,
+                            tp5.unlocked_techs_count,
+                            ov5.unlocked_tabs.len()
+                        );
+                    }
+                    match charter_day {
+                        Some(d) => println!("Era 5 Electrification Charter cleared on Day {d:02}!"),
+                        None => println!("Era 5 Day 57-70 simulation completed (charter tracked)."),
+                    }
+                    let t5_0 = std::time::Instant::now();
+                    now_ms += 48 * 3_600 * 1000;
+                    engine.tick(now_ms);
+                    let elapsed5_ms = t5_0.elapsed().as_secs_f64() * 1000.0;
+                    println!("Era 5 48h offline tick elapsed: {elapsed5_ms:.2} ms (< 250 ms target)");
+                }
             }
         }
     }
