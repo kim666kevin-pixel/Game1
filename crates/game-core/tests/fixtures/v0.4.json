@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "revision": 240,
+  "last_tick_ms": 2400000,
+  "focus_energy": 80.0,
+  "offline_flux_secs": 1800.0,
+  "auto_replant": true,
+  "skin_id": "ime",
+  "unlocked_techs": ["t_farm_1"],
+  "resources": {
+    "coin": { "mantissa": 1.0, "exponent": 10 }
+  },
+  "era2": {
+    "unlocked": true,
+    "silver_coins": { "mantissa": 1.0, "exponent": 8 }
+  },
+  "era3": {
+    "unlocked": true,
+    "town_coins": { "mantissa": 2.5, "exponent": 5 },
+    "science_points": 5000.0
+  }
+}

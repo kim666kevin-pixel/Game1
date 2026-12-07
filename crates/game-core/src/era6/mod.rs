@@ -477,6 +477,9 @@ impl Era6State {
         {
             self.progression.unlock_inspiration("e6_insp_20");
         }
+        if self.bank_warehouse.realized_net_profit >= 1e11 {
+            self.progression.unlock_inspiration("e6_insp_32");
+        }
     }
 
     /// Strict §2.5 acyclic AND-gated 11-tab unlocking.
@@ -846,9 +849,15 @@ impl Era6State {
         let expo_done = self
             .wonders_spark
             .is_wonder_completed("world_expo_pavilion");
+        if expo_done && total_game_compendium >= 2_000 {
+            self.progression.unlock_inspiration("e6_insp_16");
+        }
         let comp_mult = self
             .progression
-            .compendium_multiplier(expo_done, total_game_compendium);
+            .compendium_multiplier(false, 0)
+            * self
+                .progression
+                .world_expo_multiplier(expo_done, total_game_compendium);
         let wonder_mult = self.wonders_spark.trade_port_multiplier().min(5.0)
             * self.wonders_spark.collider_multiplier().min(10.0)
             * self
@@ -859,24 +868,40 @@ impl Era6State {
             * self.progression.tech_multiplier("global_mult")
             * self.prestige_timelines.gene_tree_multiplier("global_mult");
 
+        let no_commerce = self.prestige_timelines.has_active_rule("no_commerce");
         let crop_sink_units =
             (self.farm_university.total_super_crop_carbon_sink() / 2.5).round() as u32;
-        let gc_tick = self.grid_compute.advance(
+        let power_snap = self
+            .grid_compute
+            .power_summary(era1_orchard_units + crop_sink_units);
+        let script_ctx = grid_compute::E6ScriptEvalContext {
+            grid_redundancy_pct: power_snap.redundancy_pct,
+            net_carbon_emission: power_snap.net_carbon_emission,
+            cycle_id: self.bank_warehouse.current_cycle().id.clone(),
+            wonder_in_progress: self.wonders_spark.spark_tower.in_progress
+                || self.wonders_spark.wonders.values().any(|w| w.in_progress),
+            global_credits: self.global_credits.to_f64_clamped(),
+            no_commerce,
+        };
+        let gc_tick = self.grid_compute.advance_with_context(
             dt_secs,
             eff_focus,
             &self.workforce,
             era1_orchard_units + crop_sink_units,
             self.unlock_metrics.info_ai_topics_completed,
             &self.progression.unlocked_techs,
+            &script_ctx,
         );
         if gc_tick.credits_generated > 0.0 {
             self.add_credits(gc_tick.credits_generated * global_mult);
         }
-
-        let no_commerce = self.prestige_timelines.has_active_rule("no_commerce");
-        let bank_tick = self.bank_warehouse.advance(
+        if let Some(rate) = gc_tick.script_effects.desired_interest_rate_pct {
+            let _ = self.bank_warehouse.set_base_interest_rate(rate);
+        }
+        let bank_tick = self.bank_warehouse.advance_with_rate(
             dt_secs,
             self.global_credits.to_f64_clamped(),
+            self.last_credits_rate_per_sec,
             self.grid_compute.flops_reserve,
             no_commerce,
         );
@@ -941,7 +966,11 @@ impl Era6State {
         let build_mult = self.bank_warehouse.build_speed_multiplier()
             * self.council_forces.covenant_multiplier("wonder_mult")
             * speedrun_build_mult;
-        let ws_tick = self.wonders_spark.advance(dt_secs, eng_wf, build_mult);
+        let ws_tick = self.wonders_spark.advance(
+            dt_secs + gc_tick.script_effects.wonder_boost_secs,
+            eng_wf,
+            build_mult,
+        );
         if ws_tick.newly_captured_signals > 0 {
             *self
                 .progression
@@ -951,9 +980,11 @@ impl Era6State {
         }
 
         let tl_wf = self.workforce.allocated_on("prof_timeline_ops");
-        let tl_tick =
-            self.prestige_timelines
-                .advance(dt_secs, &mut self.grid_compute.flops_reserve, tl_wf);
+        let tl_tick = self.prestige_timelines.advance(
+            dt_secs + gc_tick.script_effects.timeline_boost_secs,
+            &mut self.grid_compute.flops_reserve,
+            tl_wf,
+        );
         if tl_tick.credits_essence_gained > 0.0 {
             self.add_credits(tl_tick.credits_essence_gained);
         }
@@ -1027,9 +1058,10 @@ impl Era6State {
         &self,
         category_filter: Option<&str>,
     ) -> Era6CentralBankWarehousePanelDto {
-        self.bank_warehouse.panel_dto(
+        self.bank_warehouse.panel_dto_with_rate(
             category_filter,
             self.global_credits.to_f64_clamped(),
+            self.last_credits_rate_per_sec,
             self.prestige_timelines.has_active_rule("no_commerce"),
         )
     }

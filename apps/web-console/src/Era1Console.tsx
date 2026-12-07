@@ -1,0 +1,1785 @@
+import { useState } from "react";
+import type React from "react";
+import type {
+  CompanionsPanelDto,
+  CompendiumEndgamePanelDto,
+  CraftPanelDto,
+  DrawerQuickDto,
+  EcologyPanelDto,
+  FarmingPanelDto,
+  FishingPanelDto,
+  ForagingPanelDto,
+  GameCommand,
+  HeirloomChroniclePanelDto,
+  InventoryPanelDto,
+  TasksPanelDto,
+  TechPanelDto,
+  WonderPanelDto,
+} from "./tauriBridge";
+import { sendGameCommand } from "./tauriBridge";
+import type { Era1TabId, EraMode } from "./hooks/usePollingEngine";
+import { HelpTip } from "./components/hmi/HelpTip";
+import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
+import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
+
+const BRANCH_LABELS: Record<string, string> = {
+  all: "全部分支",
+  farming: "农学",
+  fishing: "垂钓",
+  foraging: "荒野",
+  ecology: "生态",
+  commerce: "集市",
+  craft: "工艺",
+};
+
+export interface Era1ConsoleProps {
+  activeTab: Era1TabId;
+  drawer: DrawerQuickDto;
+  farming: FarmingPanelDto | null;
+  fishing: FishingPanelDto | null;
+  inventory: InventoryPanelDto | null;
+  tasksPanel: TasksPanelDto | null;
+  techPanel: TechPanelDto | null;
+  ecologyPanel: EcologyPanelDto | null;
+  foragingPanel: ForagingPanelDto | null;
+  companionsPanel: CompanionsPanelDto | null;
+  craftPanel: CraftPanelDto | null;
+  wonderPanel: WonderPanelDto | null;
+  compendiumPanel: CompendiumEndgamePanelDto | null;
+  heirloomPanel: HeirloomChroniclePanelDto | null;
+  onRefreshHeirloom: () => void;
+  onSwitchEra: (era: EraMode) => void;
+  onCommand: (
+    cmd: GameCommand | Record<string, unknown>,
+    floatText?: string,
+    evt?: React.MouseEvent,
+  ) => Promise<unknown>;
+  refreshDrawer: () => Promise<void>;
+}
+
+export function Era1Console({
+  activeTab,
+  drawer,
+  farming,
+  fishing,
+  inventory,
+  tasksPanel,
+  techPanel,
+  ecologyPanel,
+  foragingPanel,
+  companionsPanel,
+  craftPanel,
+  wonderPanel,
+  compendiumPanel,
+  heirloomPanel,
+  onRefreshHeirloom,
+  onSwitchEra,
+  onCommand: execCommand,
+  refreshDrawer,
+}: Era1ConsoleProps) {
+  const [e1CompSubView, setE1CompSubView] = useState<"compendium" | "heirloom">("compendium");
+  const [milestoneFilter, setMilestoneFilter] = useState<"todo" | "all">("todo");
+  const [breedParentA, setBreedParentA] = useState<string>("wheat");
+  const [breedParentB, setBreedParentB] = useState<string>("soybean");
+  const [graftTreeA, setGraftTreeA] = useState<string>("apple_tree");
+  const [graftTreeB, setGraftTreeB] = useState<string>("peach_tree");
+  const [compendiumFilter, setCompendiumFilter] = useState<"all" | "fog" | "hinted" | "discovered">("all");
+  const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
+  const [techBranch, setTechBranch] = useState<string>("all");
+
+  const seedCountMap: Record<string, number> = {};
+  for (const s of inventory?.seeds ?? []) {
+    seedCountMap[s.crop_id] = s.count;
+  }
+
+  const filteredItems =
+    inventory?.items.filter((item) => invFilter === "all" || item.category === invFilter) ?? [];
+  const filteredTechs =
+    techPanel?.techs.filter((t) => techBranch === "all" || t.branch === techBranch) ?? [];
+
+  const e1Alloc = (id: string) =>
+    drawer.workforce.allocations.find((a) => a.node_id === id)?.allocated ?? 0;
+  const readyHeirloomBadge =
+    (drawer.hud.ready_heirloom_count ?? 0) > 0
+      ? `封存${drawer.hud.ready_heirloom_count}`
+      : null;
+
+  return (
+    <>      {activeTab === "farming" && farming && (
+        <div className="l3-panel">
+          <MicroGuideStrip
+            guideKey="e1_farming"
+            steps={[
+              { label: "派驻 ≥1 名农田人力", done: e1Alloc("farming") > 0 || farming.plots.length >= 2 },
+              { label: "收获任意作物", done: drawer.hud.warehouse_used > 0 || drawer.hud.coin_display !== "0" || farming.plots.length >= 2 },
+              { label: "开垦第 2 块农田", done: farming.plots.length >= 2 },
+            ]}
+          />
+          <div className="l3-toolbar">
+            <strong>
+              农田与节气 · {farming.season} / {farming.solar_term}（{farming.solar_effect}）·
+              地块 {farming.plots.length}/{farming.max_plots}
+              <HelpTip text="支持 42 种作物与果树，最高 16 块农田。每块地拥有随机微地形与 5 阶土地品阶（荒地→贡田），改造至熟地后可解锁立体套种。" />
+            </strong>
+            <InPlaceWorkforceBar
+              nodeId="farming"
+              label="农田耕作"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
+            <span className="muted" style={{ fontSize: 11 }}>
+              照料 {farming.tended_plots_count}/{farming.plots.length} 块 · 自动收割{" "}
+              {farming.tend_capacity > 0
+                ? `${farming.auto_harvest_secs_per_plot.toFixed(1)}s/块`
+                : "无人（熟后停产待手收）"}
+            </span>
+            <HelpTip text="每名农田人口初期照料 2 块地（4 项科技后 4 块/人，农田管家托管全田），按 3.0s→0.5s/块（随镰刀升阶缩短）自动收割续种。无人照料的地块成熟 1 轮后暂停，需手动点击收获。" />
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "irrigate_all" });
+                await refreshDrawer();
+              }}
+            >
+              手动灌溉(+40%)
+            </button>
+            <HelpTip text="免费提水补水 +40%，无人口占用。湿度 <30% 减速 50%，70–100% 提速 +25% 且产量 +10%。" />
+          </div>
+          <div className="l3-toolbar">
+            <span>
+              水利设施：<strong>{farming.irrigation_label}</strong>
+              {farming.next_irrigation_cost != null && (
+                <>
+                  {" "}
+                  <button
+                    className="btn-plain"
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "upgrade_irrigation" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    升级水利 ({farming.next_irrigation_cost} 铜钱)
+                  </button>
+                  <HelpTip text={farming.next_irrigation_desc ?? "四阶水利自动维持农田湿度"} />
+                </>
+              )}
+            </span>
+            {farming.reclaim_active ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <strong>
+                  开垦地块 #{farming.reclaim_active.target_plot_id} 进度{" "}
+                  {farming.reclaim_active.progress_pct}% (剩{" "}
+                  {farming.reclaim_active.remaining_secs}s)
+                </strong>
+                <InPlaceWorkforceBar
+                  nodeId="reclaim"
+                  label="开垦作业"
+                  drawer={drawer}
+                  onDone={refreshDrawer}
+                />
+              </span>
+            ) : (
+              farming.can_unlock_more && (
+                <>
+                  <button
+                    className="btn-plain"
+                    disabled={!farming.reclaim_gate_met}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "unlock_plot" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    开垦第 {farming.plots.length + 1} 块地 ({farming.unlock_cost} 铜钱 ·{" "}
+                    {farming.reclaim_next_duration_secs}s)
+                  </button>
+                  <HelpTip
+                    text={`开垦需派驻人力按耗时推进（2 人合力耗时 ×0.6，中断保留进度）。${farming.reclaim_gate_desc ?? ""}`}
+                  />
+                  {!farming.reclaim_gate_met && farming.reclaim_gate_desc && (
+                    <span className="badge-warn">{farming.reclaim_gate_desc}</span>
+                  )}
+                </>
+              )
+            )}
+          </div>
+          <div className="l3-toolbar">
+            <span>
+              当前气象：<strong>{farming.weather.name}</strong> ({farming.weather.remaining_secs}s)
+              · {farming.weather.effect_desc} · 红利：{farming.weather.bonus_desc}
+              {farming.weather.post_rain_mushroom_secs > 0
+                ? ` · 🌧️ 雨后菌菇x3剩余 ${farming.weather.post_rain_mushroom_secs}s`
+                : ""}
+              <HelpTip text="天气每 5~8 分钟动态轮转。建造蓄水池(防干旱)、防寒草棚(防霜冻/冰雹并收集冰晶)、防风林带(防大风)即可免疫减益并稳享逆向红利。" />
+            </span>
+            <button
+              className="btn-plain"
+              disabled={farming.weather.reservoir_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "reservoir" });
+                await refreshDrawer();
+              }}
+            >
+              {farming.weather.reservoir_built ? "✓ 蓄水池" : "建蓄水池 (600)"}
+            </button>
+            <button
+              className="btn-plain"
+              disabled={farming.weather.frost_shed_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "frost_shed" });
+                await refreshDrawer();
+              }}
+            >
+              {farming.weather.frost_shed_built ? "✓ 防寒草棚" : "建防寒草棚 (1200)"}
+            </button>
+            <button
+              className="btn-plain"
+              disabled={farming.weather.windbreak_built}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "windbreak" });
+                await refreshDrawer();
+              }}
+            >
+              {farming.weather.windbreak_built ? "✓ 防风林带" : "建防风林带 (2000)"}
+            </button>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>
+                  地块 / 微地形{" "}
+                  <HelpTip text="每块地自带永久微地形词条与土地品阶（荒地→熟地→良田→沃土→贡田），升阶可永久提高该地块产速并解锁立体套种。" />
+                </th>
+                <th>
+                  当前作物{" "}
+                  <HelpTip text="仅显示当前拥有种子或正在种植的作物；前往「背包集市与物价」购买更多种子，或通过收获/垂钓/采集获取新作物种子。" />
+                </th>
+                <th>
+                  进度 / 待收{" "}
+                  <button
+                    className="btn-plain btn-primary"
+                    style={{ marginLeft: 4, padding: "2px 6px" }}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    一键收获
+                  </button>
+                </th>
+                <th>
+                  四维土壤 (肥/湿/pH/菌){" "}
+                  <HelpTip text="肥力、湿度、酸碱度 pH(6.0~7.5 最佳)、微生物活性共同影响产速。点击「绿肥」可快速恢复微生物与 pH 平衡。" />
+                </th>
+                <th>
+                  立体套种{" "}
+                  <HelpTip text="熟地解锁「稻田养鱼」「林下菌菇」，良田解锁「萤火虫光环」。收获时联动产出河鱼/菌菇或提升昆虫发现率。" />
+                </th>
+                <th>
+                  轮作连击{" "}
+                  <HelpTip text="改种与上一茬不同大类的作物可累积轮作连击（最高 x20），黑钙沃土额外 +0.5x。" />
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {farming.plots.map((p) => {
+                const plantableCatalog = farming.catalog.filter(
+                  (c) => (seedCountMap[c.id] ?? 0) > 0 || c.id === p.crop_id,
+                );
+                const groupedCrops = plantableCatalog.reduce<Record<string, typeof farming.catalog>>(
+                  (acc, c) => {
+                    (acc[c.category_label] ??= []).push(c);
+                    return acc;
+                  },
+                  {},
+                );
+                return (
+                  <tr key={p.plot_id}>
+                    <td>
+                      <div>
+                        <strong>#{p.plot_id}</strong> · {p.land_tier_label}
+                        <span className="muted" style={{ fontSize: 10, marginLeft: 4 }}>
+                          {p.tended ? "· 专人照料" : "· 待手收"}
+                        </span>
+                        {p.upgrade_cost != null && (
+                          <button
+                            className="btn-plain"
+                            style={{ marginLeft: 6, padding: "2px 5px" }}
+                            onClick={async () => {
+                              await sendGameCommand({
+                                cmd: "upgrade_plot_tier",
+                                plot_id: p.plot_id,
+                              });
+                              await refreshDrawer();
+                            }}
+                          >
+                            升阶({p.upgrade_cost})
+                          </button>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 10, color: "#57606a", marginTop: 2 }}>
+                        {p.terrain_label}：{p.terrain_desc}
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        value={p.crop_id}
+                        onChange={async (e) => {
+                          await sendGameCommand({
+                            cmd: "plant_crop",
+                            plot_id: p.plot_id,
+                            crop_id: e.target.value,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {Object.entries(groupedCrops).map(([catLabel, list]) => (
+                          <optgroup key={catLabel} label={catLabel}>
+                            {list.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name} (种子×{seedCountMap[c.id] ?? 0} · {c.grow_secs}s · 基价{c.base_price})
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <span>
+                        {p.progress_pct}% / 待收 {p.ready_count}
+                      </span>
+                      <button
+                        className="btn-plain"
+                        style={{ marginLeft: 6, padding: "2px 6px" }}
+                        disabled={p.ready_count === 0}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "harvest_plot", plot_id: p.plot_id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        收获
+                      </button>
+                    </td>
+                    <td>
+                      <span>
+                        {p.fertility_pct}% / {p.moisture_pct}% / pH{p.ph} / 菌{p.microbe_pct}%
+                      </span>
+                      <button
+                        className="btn-plain"
+                        style={{ marginLeft: 6, padding: "2px 5px" }}
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "apply_green_manure",
+                            plot_id: p.plot_id,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        绿肥
+                      </button>
+                    </td>
+                    <td>
+                      <select
+                        value={p.intercrop}
+                        onChange={async (e) => {
+                          await sendGameCommand({
+                            cmd: "set_intercrop",
+                            plot_id: p.plot_id,
+                            intercrop: e.target.value,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        <option value="none">无套种</option>
+                        <option value="rice_fish" disabled={p.land_tier < 1}>
+                          稻田养鱼 {p.land_tier < 1 ? "(需熟地)" : ""}
+                        </option>
+                        <option value="understory_mushroom" disabled={p.land_tier < 1}>
+                          林下菌菇 {p.land_tier < 1 ? "(需熟地)" : ""}
+                        </option>
+                        <option value="firefly_aura" disabled={p.land_tier < 2}>
+                          萤火虫光环 {p.land_tier < 2 ? "(需良田)" : ""}
+                        </option>
+                      </select>
+                    </td>
+                    <td>x{p.rotation_streak}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTab === "fishing" && fishing && (
+        <div className="l3-panel">
+          <MicroGuideStrip
+            guideKey="e1_fishing"
+            steps={[
+              { label: "派驻 ≥1 名垂钓人力", done: e1Alloc("fishing") > 0 || fishing.total_catches > 0 },
+              { label: "钓起首条渔获", done: fishing.total_catches > 0 },
+              { label: "拆开 1 只漂流瓶", done: fishing.journal_fragments > 0 || fishing.journal_chapters > 0 },
+            ]}
+          />
+          <div className="l3-toolbar">
+            <strong>
+              溪畔垂钓 · 进度 {fishing.cast_progress_pct}% · 总渔获 {fishing.total_catches} · 图鉴{" "}
+              {fishing.discovered_count}/{fishing.total_fish_count} · 《荒野手记》{" "}
+              {fishing.journal_fragments}/24 (第{fishing.journal_chapters}章 · 全局{" "}
+              {fishing.journal_mult_pct}%)
+              <HelpTip text="覆盖 7 大钓点与 64 种鱼类奇物。拆开漂流瓶除铜钱与沙漏外，还可收集《荒野手记》残片（每 4 片拼齐 1 章永久全局 +8%）。" />
+            </strong>
+            <InPlaceWorkforceBar
+              nodeId="fishing"
+              label="垂钓人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
+            <button
+              className="btn-plain"
+              disabled={fishing.bottle_count === 0}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "open_bottle" });
+                await refreshDrawer();
+              }}
+            >
+              拆漂流瓶 ({fishing.bottle_count})
+            </button>
+            <HelpTip text="每拆开 1 个漂流瓶可获得 60~119 铜钱、+120s 离线时间沙漏与 1 片《荒野手记》残片。" />
+          </div>
+          <div className="l3-toolbar">
+            <span>
+              窝料：
+              {fishing.active_bait_name
+                ? `${fishing.active_bait_name} (剩 ${fishing.bait_remaining_secs}s)`
+                : "未投放"}
+              <HelpTip text="投放自制窝料可持续 30 分钟提升抛竿速度、双倍上钩概率与漂流瓶权重。" />
+            </span>
+            {fishing.baits.map((b) => (
+              <button
+                key={b.id}
+                className={`btn-plain ${b.active ? "btn-active" : ""}`}
+                title={b.desc}
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "apply_bait", bait_id: b.id });
+                  await refreshDrawer();
+                }}
+              >
+                {b.name} ({b.cost})
+              </button>
+            ))}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>钓点</th>
+                <th>抛竿周期</th>
+                <th>解锁条件</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fishing.spots.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.name}</td>
+                  <td>{s.cast_secs}s</td>
+                  <td>{s.unlocked ? "已解锁" : `${s.unlock_cost} 铜钱`}</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={s.active}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "select_fishing_spot", spot_id: s.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {s.active ? "垂钓中" : s.unlocked ? "切换" : "解锁并切换"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTab === "inventory" && inventory && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              背包仓库 · 占用 {inventory.used_count}/{inventory.capacity} · 预估总价{" "}
+              {inventory.total_value_display} 铜钱
+              <HelpTip text="存放所有已收获的农作物、渔获与奇物。可按分类筛选、单独锁定重要物品防止误售，或开启「入库自动直卖」。" />
+            </strong>
+            <span className={inventory.saturation_active ? "badge-warn" : "muted"} style={{ fontSize: 12 }}>
+              {inventory.saturation_active
+                ? "动态物价已开启（同品连卖降价，多品类出售/换节气回暖）"
+                : "新手保护期（100% 原价收购，4 块地或 4 种作物后开启动态物价）"}
+            </span>
+            <button
+              className="btn-plain btn-primary"
+              disabled={inventory.items.every((i) => i.locked || i.quantity === 0)}
+              onClick={async () => {
+                await sendGameCommand({
+                  cmd: "sell_all",
+                  category: invFilter === "all" ? null : invFilter,
+                });
+                await refreshDrawer();
+              }}
+            >
+              {invFilter === "all" ? "一键出售全部(非锁定)" : "出售当前分类(非锁定)"}
+            </button>
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "upgrade_warehouse" });
+                await refreshDrawer();
+              }}
+            >
+              扩容 +200 ({inventory.upgrade_cost} 铜钱)
+            </button>
+            <HelpTip text="每级扩容增加 200 仓库容量，便于囤积作物等待高价节气（如霜降根茎售价 x2）统一出售。" />
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "toggle_auto_sell" });
+                await refreshDrawer();
+              }}
+            >
+              自动直卖: {inventory.auto_sell ? "开" : "关"}
+            </button>
+            <HelpTip text="开启后，新收获的作物与渔获不再占用仓库格子，直接按实时单价结算为铜钱。" />
+          </div>
+          <div className="l3-toolbar">
+            <span>分类筛选：</span>
+            {(
+              [
+                ["all", "全部"],
+                ["crop", "农作物"],
+                ["fish", "渔获"],
+                ["forage", "山货草药"],
+                ["curio", "奇物"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                className={`btn-plain ${invFilter === key ? "btn-active" : ""}`}
+                onClick={() => setInvFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>物品名称</th>
+                <th>分类</th>
+                <th>数量</th>
+                <th>
+                  当前单价{" "}
+                  <HelpTip text="已计入全局精通池加成与当前节气售价倍率（如霜降根茎类 x2.0）。" />
+                </th>
+                <th>总估值</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="empty-cell">
+                    仓库暂无此类物品，请先在农田收获或等待溪畔垂钓产出
+                  </td>
+                </tr>
+              ) : (
+                filteredItems.map((item) => (
+                  <tr key={item.item_id}>
+                    <td>
+                      {item.locked ? "🔒 " : ""}
+                      {item.name}
+                    </td>
+                    <td>{item.category_label}</td>
+                    <td>{item.quantity}</td>
+                    <td>
+                      {item.unit_price}{" "}
+                      <span
+                        className={
+                          item.sluggish
+                            ? "badge-sluggish"
+                            : item.price_mult_pct < 85
+                              ? "badge-warn"
+                              : "muted"
+                        }
+                      >
+                        ({item.price_mult_pct}%{item.sluggish ? " 滞销" : ""})
+                      </span>
+                    </td>
+                    <td>{item.total_value}</td>
+                    <td className="action-cell">
+                      <button
+                        className="btn-plain"
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "toggle_item_lock",
+                            item_id: item.item_id,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {item.locked ? "解锁" : "锁定"}
+                      </button>
+                      <button
+                        className="btn-plain"
+                        disabled={item.locked || item.quantity === 0}
+                        onClick={async () => {
+                          await sendGameCommand({
+                            cmd: "sell_item",
+                            item_id: item.item_id,
+                            amount: 0,
+                          });
+                          await refreshDrawer();
+                        }}
+                      >
+                        全部出售
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              种子库与集市购种 · 稀有果苗补货 {inventory.sapling_stock}/5 (剩{" "}
+              {inventory.sapling_restock_secs}s)
+              <HelpTip text="小萝卜永久免费兜底（归零自动补 5 颗）。收获时基础 35% 概率留种，也可在此用铜钱直购或从漂流瓶/采集/旅人获得。" />
+            </strong>
+          </div>
+          <div className="seed-grid">
+            {inventory.seeds.slice(0, 18).map((s) => (
+              <div key={s.crop_id} className="seed-chip">
+                <span>
+                  {s.name}：<strong>{s.count}</strong>
+                </span>
+                <button
+                  className="btn-plain"
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "buy_seed", crop_id: s.crop_id, qty: 5 });
+                    await refreshDrawer();
+                  }}
+                >
+                  {s.buy_cost_per_seed === 0
+                    ? "免费领×5"
+                    : `买×5 (${s.buy_cost_per_seed * 5}钱)`}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "tasks" && tasksPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              日常任务 · 已完成 {tasksPanel.completed_count} 次 · 全局精通池 Lv.
+              {tasksPanel.mastery_global_level}（加成 {tasksPanel.mastery_global_mult_pct}%）
+              <HelpTip text="始终保持 3 个滚动迷你任务。领取后立即刷新下一条任务，并同时奖励铜钱与「任务精通经验」，推动全局精通池升级。" />
+            </strong>
+            <button
+              className="btn-plain btn-primary"
+              disabled={tasksPanel.claimable_count === 0}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "claim_all_tasks" });
+                await refreshDrawer();
+              }}
+            >
+              一键领取全部 ({tasksPanel.claimable_count})
+            </button>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>任务目标</th>
+                <th>当前进度</th>
+                <th>完成奖励</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasksPanel.tasks.map((t) => (
+                <tr key={t.task_id}>
+                  <td>{t.title}</td>
+                  <td>
+                    {t.progress} / {t.target}
+                  </td>
+                  <td>{t.reward_coins} 铜钱 + 精通经验</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={!t.claimable}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "claim_task", task_id: t.task_id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {t.claimable ? "领取奖励" : "进行中"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              时代里程碑 · 已达成 {tasksPanel.claimed_milestones_count}/
+              {tasksPanel.total_milestones_count ?? tasksPanel.milestones.length}
+              <HelpTip text="时代 1 共 80 项阶梯里程碑，涵盖农田收割、垂钓、采集、贸易、科研、手账与奇遇。每条分支仅显示当前阶段，领取后自动解锁下一阶。" />
+            </strong>
+            <button
+              className="btn-plain btn-primary"
+              disabled={tasksPanel.claimable_milestones === 0}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "claim_all_milestones" });
+                await refreshDrawer();
+              }}
+            >
+              一键领取全部里程碑 ({tasksPanel.claimable_milestones})
+            </button>
+            <button
+              className={`btn-plain ${milestoneFilter === "todo" ? "btn-active" : ""}`}
+              onClick={() => setMilestoneFilter("todo")}
+            >
+              仅看当前阶段
+            </button>
+            <button
+              className={`btn-plain ${milestoneFilter === "all" ? "btn-active" : ""}`}
+              onClick={() => setMilestoneFilter("all")}
+            >
+              显示全部已见 ({tasksPanel.milestones.length})
+            </button>
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>里程碑</th>
+                <th>进度</th>
+                <th>奖励</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasksPanel.milestones
+                .filter((m) => milestoneFilter === "all" || !m.claimed)
+                .slice(0, 24)
+                .map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.title}</td>
+                    <td>
+                      {m.progress} / {m.target}
+                    </td>
+                    <td>{m.reward_coins} 铜钱</td>
+                    <td>
+                      <button
+                        className="btn-plain"
+                        disabled={!m.claimable || m.claimed}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "claim_milestone", milestone_id: m.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {m.claimed ? "已领取" : m.claimable ? "领取" : "未达成"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+
+          {wonderPanel && (
+            <>
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  过路旅人奇遇（已接待 {wonderPanel.events.travelers_hosted} 次）· 农谚气象竞猜（胜{" "}
+                  {wonderPanel.events.wins} / 连胜 {wonderPanel.events.streak}）
+                  <HelpTip text="每隔数分钟会有 8 类旅人之一到访，可二选一获取铜钱或时间沙漏；同时可根据农谚线索竞猜下次气象变化。" />
+                </strong>
+              </div>
+              <table className="l3-table">
+                <tbody>
+                  <tr>
+                    <td>
+                      <strong>过路旅人</strong>
+                      {wonderPanel.events.pending_traveler ? (
+                        <div style={{ marginTop: 4 }}>
+                          {wonderPanel.events.pending_traveler.name}：
+                          {wonderPanel.events.pending_traveler.intro}
+                        </div>
+                      ) : (
+                        <div style={{ marginTop: 4, color: "#57606a" }}>
+                          暂无旅人来访（预计 {wonderPanel.events.next_traveler_secs}s 后路过）
+                        </div>
+                      )}
+                    </td>
+                    <td className="action-cell">
+                      {wonderPanel.events.pending_traveler && (
+                        <>
+                          <button
+                            className="btn-plain btn-primary"
+                            onClick={async () => {
+                              await sendGameCommand({ cmd: "resolve_traveler", choice: 0 });
+                              await refreshDrawer();
+                            }}
+                          >
+                            {wonderPanel.events.pending_traveler.choice_a_label}
+                          </button>
+                          <button
+                            className="btn-plain"
+                            onClick={async () => {
+                              await sendGameCommand({ cmd: "resolve_traveler", choice: 1 });
+                              await refreshDrawer();
+                            }}
+                          >
+                            {wonderPanel.events.pending_traveler.choice_b_label}
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <strong>农谚气象竞猜</strong>：『{wonderPanel.events.current_proverb}』
+                      {wonderPanel.events.guessed_weather_name
+                        ? ` · 已下注「${wonderPanel.events.guessed_weather_name}」等待下次变天开奖`
+                        : ""}
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {(
+                          [
+                            ["clear", "晴朗"],
+                            ["drought", "干旱"],
+                            ["rainstorm", "暴雨"],
+                            ["frost", "霜冻"],
+                            ["gale", "大风"],
+                            ["dense_fog", "浓雾"],
+                            ["hail", "冰雹"],
+                          ] as const
+                        ).map(([wk, wlabel]) => (
+                          <button
+                            key={wk}
+                            className="btn-plain"
+                            disabled={Boolean(wonderPanel.events.guessed_weather_name)}
+                            onClick={async () => {
+                              await sendGameCommand({ cmd: "place_weather_guess", weather_kind: wk });
+                              await refreshDrawer();
+                            }}
+                          >
+                            {wlabel}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
+      )}
+
+      {activeTab === "tech" && techPanel && (
+        <div className="l3-panel">
+          <MicroGuideStrip
+            guideKey="e1_tech"
+            steps={[
+              { label: "解锁首项农学科技", done: techPanel.unlocked_tech_count > 0 },
+              { label: "解锁 ≥4 项科技扩展照料上限", done: techPanel.unlocked_tech_count >= 4 },
+              { label: "触发 1 条隐藏灵感", done: techPanel.unlocked_inspirations_count > 0 },
+            ]}
+          />
+          <div className="l3-toolbar">
+            <strong>
+              科技研发 · 已解锁 {techPanel.unlocked_tech_count}/{techPanel.total_tech_count} ·
+              全局精通加成 {techPanel.mastery_global_mult_pct}%
+              <HelpTip text="科技树按前置阶梯渐进解锁（如研发精耕细作 I 后开放 II）。同乘区加法叠加（如 +30% 与 +45% 合计 +75%），独立乘算科技（×1.60）按乘积生效：总产率 = (基础 + Add) × (1 + AddMul) × Mul。" />
+            </strong>
+          </div>
+          <div className="l3-toolbar">
+            <span>科技分支：</span>
+            {(["all", "farming", "soil", "fishing", "foraging", "craft", "focus"] as const).map(
+              (br) => (
+                <button
+                  key={br}
+                  className={`btn-plain ${techBranch === br ? "btn-active" : ""}`}
+                  onClick={() => setTechBranch(br)}
+                >
+                  {BRANCH_LABELS[br] ?? br}
+                </button>
+              ),
+            )}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>科技名称</th>
+                <th>分支</th>
+                <th>效果说明</th>
+                <th>研发消耗</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredTechs.map((tech) => (
+                <tr key={tech.id}>
+                  <td>{tech.name}</td>
+                  <td>{BRANCH_LABELS[tech.branch] ?? tech.branch}</td>
+                  <td>{tech.desc}</td>
+                  <td>{tech.cost} 铜钱</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={tech.unlocked}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "unlock_tech", tech_id: tech.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {tech.unlocked ? "已研发" : "研发"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              20 项隐藏灵感科技 · 已顿悟 {techPanel.unlocked_inspirations_count}/
+              {techPanel.inspirations.length}
+              <HelpTip text="无需花费铜钱，达成特定田园行为后自动顿悟点亮，每项提供永久全局产率 +4% 加成。" />
+            </strong>
+          </div>
+          <div className="ecology-grid">
+            {techPanel.inspirations.map((ins) => (
+              <div
+                key={ins.id}
+                className={`insect-card ${ins.unlocked ? "discovered" : "undiscovered"}`}
+              >
+                <div className="insect-title">
+                  <span>{ins.unlocked ? ins.name : "未顿悟灵感"}</span>
+                  <span className="insect-rarity">{ins.unlocked ? "已点亮" : "隐藏"}</span>
+                </div>
+                <div className="insect-desc">
+                  {ins.unlocked ? `${ins.condition_desc} · ${ins.effect_desc}` : ins.condition_desc}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "compendium" && compendiumPanel && (
+        <div className="l3-panel">
+          <div className="heirloom-subnav">
+            <button
+              type="button"
+              className={`btn-tiny ${e1CompSubView === "compendium" ? "active" : ""}`}
+              onClick={() => setE1CompSubView("compendium")}
+            >
+              线索图鉴与丰收祭
+            </button>
+            <button
+              type="button"
+              className={`btn-tiny ${e1CompSubView === "heirloom" ? "active" : ""}`}
+              onClick={() => {
+                setE1CompSubView("heirloom");
+                onRefreshHeirloom();
+              }}
+            >
+              传家宝与编年史{readyHeirloomBadge ? ` (${readyHeirloomBadge})` : ""}
+            </button>
+          </div>
+          {e1CompSubView === "heirloom" ? (
+            <HeirloomChronicleView
+              panel={heirloomPanel}
+              onCommand={(cmd) => execCommand(cmd)}
+              onRefresh={() => {
+                onRefreshHeirloom();
+              }}
+            />
+          ) : (
+            <>
+          <div className="l3-toolbar">
+            <strong>
+              全收集三态线索手账 · 已点亮 {compendiumPanel.compendium.discovered_total}/
+              {compendiumPanel.compendium.total_entries} · 已提示{" "}
+              {compendiumPanel.compendium.hinted_total} · 博物全局加成{" "}
+              {compendiumPanel.compendium.bonus_mult_pct}%
+              <HelpTip text="条目依次经历迷雾态(???)→提示态(使用线索道具100%优先揭示未知条件)→点亮态(永久加成并继承至时代 2)。" />
+            </strong>
+          </div>
+          <div className="l3-toolbar">
+                <span>5 类线索道具：</span>
+                {compendiumPanel.compendium.clues.map((cl) => (
+                  <button
+                    key={cl.id}
+                    className="btn-plain"
+                    disabled={cl.count === 0}
+                    title={cl.source_desc}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "use_clue", clue_id: cl.id });
+                      await refreshDrawer();
+                    }}
+                  >
+                    {cl.name} ({cl.count})
+                  </button>
+                ))}
+              </div>
+              <table className="l3-table">
+                <thead>
+                  <tr>
+                    <th>手账分类</th>
+                    <th>已收录 / 总数</th>
+                    <th>完成度</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compendiumPanel.compendium.categories.map((c) => (
+                    <tr key={c.id}>
+                      <td>{c.name}</td>
+                      <td>
+                        {c.discovered} / {c.total}
+                      </td>
+                      <td>{Math.round((c.discovered / Math.max(1, c.total)) * 100)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <span>图鉴状态筛选：</span>
+                {(
+                  [
+                    ["all", "全部"],
+                    ["hinted", "已提示"],
+                    ["fog", "迷雾 ???"],
+                    ["discovered", "已点亮"],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    className={`btn-plain ${compendiumFilter === k ? "btn-active" : ""}`}
+                    onClick={() => setCompendiumFilter(k)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <div className="ecology-grid">
+                {compendiumPanel.compendium.entries
+                  .filter((e) => compendiumFilter === "all" || e.state === compendiumFilter)
+                  .slice(0, 60)
+                  .map((e) => (
+                    <div
+                      key={e.id}
+                      className={`insect-card ${e.state === "discovered" ? "discovered" : "undiscovered"}`}
+                    >
+                      <div className="insect-title">
+                        <span>{e.display_name}</span>
+                        <span className="insect-rarity">
+                          {e.category_label} ·{" "}
+                          {e.state === "discovered"
+                            ? "已点亮"
+                            : e.state === "hinted"
+                              ? "已提示"
+                              : "迷雾"}
+                        </span>
+                      </div>
+                      <div className="insect-desc">{e.hint_text}</div>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  终局大考：【十里丰收祭】·{" "}
+                  {compendiumPanel.endgame.festival_completed
+                    ? "✓ 已举办完成 (全局产率 130% · 时代 2 已就绪)"
+                    : `筹备费用 ${compendiumPanel.endgame.festival_coin_cost} 铜钱`}
+                  <HelpTip text="满足开垦 12 块地、36 项科技、100 项手账与筹备铜钱即可举办【十里丰收祭】，永久解锁「农田管家」全托管与时代 2 继承资格。" />
+                </strong>
+                {!compendiumPanel.endgame.festival_completed ? (
+                  <button
+                    className="btn-plain btn-primary"
+                    disabled={!compendiumPanel.endgame.can_complete_festival}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "complete_harvest_festival" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    举办【十里丰收祭】
+                  </button>
+                ) : (
+                  <div className="action-row">
+                    <button
+                      className="btn-plain btn-primary"
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "toggle_farm_manager" });
+                        await refreshDrawer();
+                      }}
+                    >
+                      农田管家全托管: {compendiumPanel.endgame.farm_manager_enabled ? "开启" : "暂停"}
+                    </button>
+                    {!drawer.hud.era2_unlocked && (
+                      <button
+                        className="btn-plain btn-primary"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "enter_era2" });
+                          await refreshDrawer();
+                          onSwitchEra("era2");
+                        }}
+                      >
+                        迈入时代 2：自给家园
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <table className="l3-table">
+                <thead>
+                  <tr>
+                    <th>丰收祭考核条件</th>
+                    <th>当前 / 目标</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compendiumPanel.endgame.requirements.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.label}</td>
+                      <td>
+                        {r.current} / {r.target}
+                      </td>
+                      <td>{r.met ? "✓ 已达标" : "未达标"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="l3-toolbar">
+                <div>
+                  <strong>向时代 2【自给家园】继承清单：</strong>
+                  <ul style={{ marginLeft: 18, marginTop: 4 }}>
+                    {compendiumPanel.endgame.era2_inheritance_notes.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {activeTab === "foraging" && foragingPanel && companionsPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              荒野六区采集 · 进度 {foragingPanel.progress_pct}% · 累计采集{" "}
+              {foragingPanel.total_forages} 次 · 图鉴 {foragingPanel.discovered_count}/
+              {foragingPanel.total_item_count}
+              <HelpTip text="后台自动在选定荒野区域采集 54 种山货与草药，暴雨过后的菌菇爆发期采到菌菇产量直接 x3。" />
+            </strong>
+            <InPlaceWorkforceBar
+              nodeId="foraging"
+              label="采集人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>采集区域</th>
+                <th>周期</th>
+                <th>特产说明</th>
+                <th>解锁条件</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {foragingPanel.zones.map((z) => (
+                <tr key={z.id}>
+                  <td>{z.name}</td>
+                  <td>{z.forage_secs}s</td>
+                  <td>{z.desc}</td>
+                  <td>{z.unlocked ? "已解锁" : `${z.unlock_cost} 铜钱`}</td>
+                  <td>
+                    <button
+                      className="btn-plain"
+                      disabled={z.active}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "select_forage_zone", zone_id: z.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      {z.active ? "采集中" : z.unlocked ? "切换" : "解锁并切换"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              田园三伴侣（不占人口槽） · 农田 {companionsPanel.farming_bonus_pct}% · 垂钓{" "}
+              {companionsPanel.fishing_bonus_pct}% · 采集 {companionsPanel.foraging_bonus_pct}%
+              <HelpTip text="结识并喂养大黄、花花与黑羽（均不占人口槽），可永久提升农田/垂钓/采集速度；黑羽可提前精准预报极端天气并衔回稀有种子，花花可自动捕虫。" />
+            </strong>
+            {companionsPanel.weather_forecast && (
+              <span className="badge-warn">{companionsPanel.weather_forecast}</span>
+            )}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>伴侣</th>
+                <th>专长</th>
+                <th>说明</th>
+                <th>好感等级 / 寻宝进度</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {companionsPanel.companions.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.name}</td>
+                  <td>{c.role}</td>
+                  <td>{c.desc}</td>
+                  <td>
+                    {c.unlocked
+                      ? `Lv.${c.level}/${c.max_level} · ${c.fetch_progress_pct}% (已寻宝 ${c.total_fetches} 次)`
+                      : `未结识 (需 ${c.unlock_cost} 铜钱)`}
+                  </td>
+                  <td>
+                    {!c.unlocked ? (
+                      <button
+                        className="btn-plain btn-primary"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "unlock_companion", companion_id: c.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        结识 ({c.unlock_cost})
+                      </button>
+                    ) : (
+                      <button
+                        className="btn-plain"
+                        disabled={c.level >= c.max_level}
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "feed_companion", companion_id: c.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        {c.level >= c.max_level ? "已满级" : `喂养升级 (${c.feed_cost})`}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTab === "craft" && craftPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              农具打造与 24 词条洗练 · 农田 {craftPanel.tools.farming_bonus_pct}% · 垂钓{" "}
+              {craftPanel.tools.fishing_bonus_pct}% · 采集 {craftPanel.tools.foraging_bonus_pct}%
+              <HelpTip text="6 件农具按 木→石→铜→铁→精钢 5 阶派驻人力锻造升级（最高 3 词条槽）。铜制起可点击词条按钮锁定，洗练时保留已锁定词条。" />
+            </strong>
+            <InPlaceWorkforceBar
+              nodeId="forging"
+              label="锻造人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
+            {craftPanel.tools.active_forge && (
+              <span className="badge-warn">
+                锻造中：{craftPanel.tools.active_forge.tool_name} ({craftPanel.tools.active_forge.progress_pct}%, 剩{" "}
+                {craftPanel.tools.active_forge.remaining_secs}s)
+              </span>
+            )}
+          </div>
+          <table className="l3-table">
+            <thead>
+              <tr>
+                <th>农具</th>
+                <th>品阶 / 锋利度</th>
+                <th>词条 ({craftPanel.tools.tools[0]?.affix_slots ?? 1} 槽)</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {craftPanel.tools.tools.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <strong>{t.name}</strong>
+                    <div style={{ fontSize: 10, color: "#57606a" }}>{t.desc}</div>
+                  </td>
+                  <td>
+                    {t.tier_label} · 锋利 {t.sharpness_pct}%
+                  </td>
+                  <td>
+                    {t.affix_names.length > 0 ? (
+                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        {t.affix_names.map((name, idx) => {
+                          const aid = t.affix_ids[idx];
+                          const isLocked = aid ? t.locked_affixes.includes(aid) : false;
+                          return (
+                            <button
+                              key={`${t.id}-${aid ?? idx}`}
+                              className={`btn-plain ${isLocked ? "btn-active" : ""}`}
+                              title="点击锁定/解锁词条（需 ≥2 槽）"
+                              onClick={async () => {
+                                if (!aid) return;
+                                await sendGameCommand({
+                                  cmd: "toggle_lock_affix",
+                                  tool_id: t.id,
+                                  affix_id: aid,
+                                });
+                                await refreshDrawer();
+                              }}
+                            >
+                              {isLocked ? "🔒 " : ""}
+                              {name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      "暂无词条（点击洗练）"
+                    )}
+                  </td>
+                  <td className="action-cell">
+                    {t.upgrade_cost != null && (
+                      <button
+                        className="btn-plain"
+                        onClick={async () => {
+                          await sendGameCommand({ cmd: "upgrade_tool", tool_id: t.id });
+                          await refreshDrawer();
+                        }}
+                      >
+                        升阶({t.upgrade_cost})
+                      </button>
+                    )}
+                    <button
+                      className="btn-plain"
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "reforge_tool", tool_id: t.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      洗练({t.reforge_cost})
+                    </button>
+                    <button
+                      className="btn-plain"
+                      disabled={drawer.hud.workflow_energy < 10}
+                      onClick={async () => {
+                        await sendGameCommand({ cmd: "focus_reforge_tool", tool_id: t.id });
+                        await refreshDrawer();
+                      }}
+                    >
+                      精力洗(10)
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              12 图腾九宫格光环 · 农田加成 {craftPanel.totem_grid.farming_bonus_pct}% · 相邻共鸣{" "}
+              {craftPanel.totem_grid.synergy_pairs} 对 ·{" "}
+              {craftPanel.totem_grid.bagua_resonance ? "✓ 已激活《九宫八卦田》(+25%)" : "未激活八卦共鸣"}
+              <HelpTip text="先解锁图腾，再于下方 3×3 九宫格中摆放。任意相邻不同图腾触发协同加成；中心格与上下左右 4 个不同图腾同时落位时触发《九宫八卦田》额外 +25%。" />
+            </strong>
+          </div>
+          <div className="l3-toolbar">
+            {craftPanel.totem_grid.totems.map((tm) => (
+              <button
+                key={tm.id}
+                className={`btn-plain ${tm.unlocked ? "btn-primary" : ""}`}
+                disabled={tm.unlocked}
+                title={tm.desc}
+                onClick={async () => {
+                  await sendGameCommand({ cmd: "unlock_totem", totem_id: tm.id });
+                  await refreshDrawer();
+                }}
+              >
+                {tm.unlocked ? `✓ ${tm.name}` : `解锁 ${tm.name} (${tm.unlock_cost})`}
+              </button>
+            ))}
+          </div>
+          <div className="totem-grid">
+            {craftPanel.totem_grid.slots.map((slot) => (
+              <div key={slot.slot} className={`totem-cell ${slot.slot === 4 ? "center" : ""}`}>
+                <div className="totem-cell-label">
+                  #{slot.slot + 1} {slot.slot === 4 ? "(阵眼)" : ""}
+                </div>
+                <select
+                  value={slot.totem_id ?? ""}
+                  onChange={async (e) => {
+                    const val = e.target.value;
+                    await sendGameCommand({
+                      cmd: "place_totem",
+                      slot: slot.slot,
+                      totem_id: val === "" ? null : val,
+                    });
+                    await refreshDrawer();
+                  }}
+                >
+                  <option value="">空置</option>
+                  {craftPanel.totem_grid.totems
+                    .filter((t) => t.unlocked)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            ))}
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              草药晒制与 16 种田园茶饮（双杯并行） · 1杯：
+              {craftPanel.tea.active_tea_name
+                ? `${craftPanel.tea.active_tea_name} (${Math.ceil(craftPanel.tea.remaining_secs / 60)}m)`
+                : "空"}{" "}
+              · 2杯：
+              {craftPanel.tea.second_tea_name
+                ? `${craftPanel.tea.second_tea_name} (${Math.ceil(craftPanel.tea.second_remaining_secs / 60)}m)`
+                : "空"}{" "}
+              · 图鉴 {craftPanel.tea.discovered_count}/{craftPanel.tea.total_count}
+              <HelpTip text="可同时生效 2 杯茶饮。可在晒架耗时 5m 低成本提前晒制茶干库存，并开启自动续杯。" />
+            </strong>
+            <button
+              className="btn-plain"
+              onClick={async () => {
+                await sendGameCommand({ cmd: "toggle_tea_auto_refill" });
+                await refreshDrawer();
+              }}
+            >
+              自动续杯: {craftPanel.tea.auto_refill ? "开" : "关"}
+            </button>
+            {craftPanel.tea.drying_tea_name && (
+              <span className="badge-warn">
+                晒架晾晒中：{craftPanel.tea.drying_tea_name} ({craftPanel.tea.drying_progress_pct}%)
+              </span>
+            )}
+          </div>
+          <div className="ecology-grid">
+            {craftPanel.tea.teas.map((tea) => (
+              <div key={tea.id} className={`insect-card ${tea.active ? "btn-primary" : ""}`}>
+                <div className="insect-title">
+                  <span>{tea.name}</span>
+                  <span className="insect-rarity">
+                    {tea.duration_mins}m · 存{tea.dried_count}
+                  </span>
+                </div>
+                <div className="insect-desc">{tea.desc}</div>
+                <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
+                  <button
+                    className="btn-plain"
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "brew_tea", tea_id: tea.id });
+                      await refreshDrawer();
+                    }}
+                  >
+                    {tea.dried_count > 0 ? "用库存冲泡" : tea.active ? `续泡 (${tea.cost})` : `冲泡 (${tea.cost})`}
+                  </button>
+                  <button
+                    className="btn-plain"
+                    disabled={Boolean(craftPanel.tea.drying_tea_name)}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "dry_tea", tea_id: tea.id });
+                      await refreshDrawer();
+                    }}
+                  >
+                    晒制({Math.max(20, Math.floor(tea.cost / 2))})
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {ecologyPanel && (
+            <>
+              <div className="l3-toolbar" style={{ marginTop: 14 }}>
+                <strong>
+                  昆虫微生态与立体共生 · 图鉴 {ecologyPanel.discovered_count}/
+                  {ecologyPanel.total_count} · 生态全局倍率 {ecologyPanel.bonus_mult_pct}% ·
+                  田间光环 {ecologyPanel.aura_bonus_pct}%
+                  <HelpTip text="建造诱虫灯后每 2m 自动捕虫；将已发现的益虫装配至下方 4 个田间光环槽（流萤 +25%、独角仙 +20%、七星瓢虫 +15%、蚯蚓 +12%）可叠加农田加成。" />
+                </strong>
+                <button
+                  className="btn-plain"
+                  disabled={ecologyPanel.trap_lamp_built}
+                  onClick={async () => {
+                    await sendGameCommand({ cmd: "build_insect_trap" });
+                    await refreshDrawer();
+                  }}
+                >
+                  {ecologyPanel.trap_lamp_built
+                    ? "✓ 诱虫灯运转中"
+                    : `建诱虫灯 (${ecologyPanel.trap_cost}钱)`}
+                </button>
+                <span>
+                  累计发现 {ecologyPanel.total_found} 次 · 稻田养鱼收获{" "}
+                  {ecologyPanel.rice_fish_harvests} 次 · 林下菌菇收获{" "}
+                  {ecologyPanel.understory_mushroom_harvests} 次
+                </span>
+              </div>
+              <div className="l3-toolbar">
+                <span>田间 4 槽昆虫光环：</span>
+                {ecologyPanel.aura_slots.map((equippedId, idx) => (
+                  <select
+                    key={idx}
+                    value={equippedId ?? ""}
+                    onChange={async (e) => {
+                      const val = e.target.value;
+                      await sendGameCommand({
+                        cmd: "equip_insect_aura",
+                        slot: idx,
+                        insect_id: val === "" ? null : val,
+                      });
+                      await refreshDrawer();
+                    }}
+                  >
+                    <option value="">槽 #{idx + 1} 空置</option>
+                    {ecologyPanel.insects
+                      .filter((ins) => ins.discovered)
+                      .map((ins) => (
+                        <option key={ins.id} value={ins.id}>
+                          {ins.name}
+                        </option>
+                      ))}
+                  </select>
+                ))}
+              </div>
+              <div className="ecology-grid">
+                {ecologyPanel.insects.map((ins) => (
+                  <div
+                    key={ins.id}
+                    className={`insect-card ${ins.discovered ? "discovered" : "undiscovered"}`}
+                  >
+                    <div className="insect-title">
+                      <span>{ins.discovered ? ins.name : "？？？"}</span>
+                      <span className="insect-rarity">{ins.rarity_label}</span>
+                    </div>
+                    <div className="insect-desc">
+                      {ins.discovered ? ins.desc : "继续耕作收获或开启萤火虫光环以解锁图鉴"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {activeTab === "wonder" && wonderPanel && (
+        <div className="l3-panel">
+          <div className="l3-toolbar">
+            <strong>
+              双亲杂交与 24 作物基因库 · 已解锁 {wonderPanel.genetics.unlocked_count}/
+              {wonderPanel.genetics.total_count} · 基因全局加成{" "}
+              {wonderPanel.genetics.bonus_mult_pct}%
+              <HelpTip text="选择任意两种作物进行双亲杂交授粉，并派驻至少 1 名育种人力后推进培育进度，完成后有高概率培育出尚未解锁的永久基因词条。" />
+            </strong>
+            <InPlaceWorkforceBar
+              nodeId="breeding"
+              label="育种人力"
+              drawer={drawer}
+              onDone={refreshDrawer}
+            />
+            {wonderPanel.genetics.active_parent_a ? (
+              <span>
+                培育中：{wonderPanel.genetics.active_parent_a} ×{" "}
+                {wonderPanel.genetics.active_parent_b} ({wonderPanel.genetics.progress_pct}%)
+                {!drawer.breeding_catalyst_active && (
+                  <button
+                    className="btn-plain"
+                    style={{ marginLeft: 8 }}
+                    disabled={drawer.hud.workflow_energy < 30}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "catalyze_breeding" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    精力催化(30)
+                  </button>
+                )}
+                {drawer.breeding_catalyst_active && (
+                  <span className="muted" style={{ marginLeft: 8 }}>
+                    ✓ 已注入催化
+                  </span>
+                )}
+                {wonderPanel.genetics.ready_to_claim && (
+                  <button
+                    className="btn-plain btn-primary"
+                    style={{ marginLeft: 8 }}
+                    onClick={async () => {
+                      await sendGameCommand({ cmd: "claim_breeding" });
+                      await refreshDrawer();
+                    }}
+                  >
+                    收获基因
+                  </button>
+                )}
+              </span>
+            ) : (
+              <>
+                <select
+                  value={breedParentA}
+                  onChange={(e) => setBreedParentA(e.target.value)}
+                >
+                  {(farming?.catalog ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <span>×</span>
+                <select
+                  value={breedParentB}
+                  onChange={(e) => setBreedParentB(e.target.value)}
+                >
+                  {(farming?.catalog ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="btn-plain btn-primary"
+                  onClick={async () => {
+                    await sendGameCommand({
+                      cmd: "start_breeding",
+                      parent_a: breedParentA,
+                      parent_b: breedParentB,
+                    });
+                    await refreshDrawer();
+                  }}
+                >
+                  开始杂交
+                </button>
+              </>
+            )}
+          </div>
+          <div className="ecology-grid">
+            {wonderPanel.genetics.genes.map((g) => (
+              <div
+                key={g.id}
+                className={`insect-card ${g.unlocked ? "discovered" : "undiscovered"}`}
+              >
+                <div className="insect-title">
+                  <span>{g.unlocked ? g.name : "未解锁基因"}</span>
+                  <span className="insect-rarity">{g.unlocked ? "✓" : "?"}</span>
+                </div>
+                <div className="insect-desc">{g.unlocked ? g.desc : "通过双亲杂交育种解锁"}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              多年生果树双树嫁接 · 已培育 {wonderPanel.genetics.grafts.length}/
+              {wonderPanel.genetics.max_grafts}
+              <HelpTip text="花费铜钱将两种多年生果树进行双树嫁接，融合特性并永久提升全农田产率 +12%。" />
+            </strong>
+            <select value={graftTreeA} onChange={(e) => setGraftTreeA(e.target.value)}>
+              {(farming?.catalog ?? [])
+                .filter((c) => c.category === "perennial")
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+            <span>×</span>
+            <select value={graftTreeB} onChange={(e) => setGraftTreeB(e.target.value)}>
+              {(farming?.catalog ?? [])
+                .filter((c) => c.category === "perennial")
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+            <button
+              className="btn-plain"
+              disabled={wonderPanel.genetics.grafts.length >= wonderPanel.genetics.max_grafts}
+              onClick={async () => {
+                await sendGameCommand({
+                  cmd: "graft_trees",
+                  tree_a: graftTreeA,
+                  tree_b: graftTreeB,
+                });
+                await refreshDrawer();
+              }}
+            >
+              嫁接 ({wonderPanel.genetics.graft_cost}钱)
+            </button>
+            {wonderPanel.genetics.grafts.map((g) => (
+              <span key={g.id} className="badge-warn">
+                {g.name} (+{g.bonus_pct}%)
+              </span>
+            ))}
+          </div>
+
+          <div className="l3-toolbar" style={{ marginTop: 14 }}>
+            <strong>
+              案头三槽纯陪伴盆景 · 总加成 {wonderPanel.bonsai.bonus_mult_pct}% ·{" "}
+              {wonderPanel.bonsai.winter_immunity ? "✓ 已触发《岁寒三友》(免疫霜冻)" : "未触发岁寒三友"}
+              <HelpTip text="3 个案头盆景槽位均不靠铜钱速成，仅随真实挂机时长与专注满载自然进阶。冬季升阶或达 Lv.5 触发《岁寒三友》。" />
+            </strong>
+            <button
+              className="btn-plain"
+              disabled={wonderPanel.bonsai.stage >= wonderPanel.bonsai.max_stage}
+              onClick={async () => {
+                await sendGameCommand({ cmd: "nurture_bonsai" });
+                await refreshDrawer();
+              }}
+            >
+              免费拂尘赏景
+            </button>
+          </div>
+          <div className="ecology-grid">
+            {wonderPanel.bonsai.slots.map((slot) => (
+              <div key={slot.id} className="insect-card discovered">
+                <div className="insect-title">
+                  <span>
+                    {slot.name} · Lv.{slot.stage}/{slot.max_stage}
+                  </span>
+                  <span className="insect-rarity">{slot.stage_name}</span>
+                </div>
+                <div className="insect-desc">
+                  进度 {slot.progress_pct}% · 陪伴 {slot.age_hours}h
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::bignum::softcap;
+use crate::bignum::unified_compendium_multiplier;
 use crate::compendium::CompendiumEntryState;
 
 use super::catalog::{tech_compendium_catalog, E5MilestoneDef, E5TechDef, E5TrialDef};
@@ -277,8 +277,7 @@ impl Era5ProgressionState {
             .values()
             .filter(|s| **s == CompendiumEntryState::Discovered)
             .count();
-        let raw_mult = 1.0 + (disc as f64) * 0.02;
-        softcap(raw_mult, 6.0, 0.55)
+        unified_compendium_multiplier(disc)
     }
 
     pub fn unlock_next_inspiration(&mut self) -> Option<String> {
@@ -291,11 +290,42 @@ impl Era5ProgressionState {
         None
     }
 
-    pub fn complete_trial(&mut self, trial_id: &str) -> Result<(String, String), String> {
+    pub fn complete_trial(
+        &mut self,
+        trial_id: &str,
+        futures_profitable_closes: u64,
+        era5_total_pounds_earned: f64,
+        frontier_stage_cleared: u32,
+        railways_built: usize,
+        heavy_industry_batches: u64,
+        workforce_cap: u32,
+    ) -> Result<(String, String), String> {
         let def = find_trial(trial_id)
             .ok_or_else(|| format!("未知时代 5 试炼：{trial_id}"))?;
         if self.completed_trials.contains(&def.id) {
             return Err(format!("试炼「{}」已完成", def.name));
+        }
+        match def.id.as_str() {
+            "global_financial_crisis" => {
+                if futures_profitable_closes < 1 && era5_total_pounds_earned < 100_000.0 {
+                    return Err("试炼「全球金融风暴」需至少完成 1 次期货盈利平仓或累计赚取 100,000 金镑".to_string());
+                }
+            }
+            "six_nation_blockade" => {
+                if frontier_stage_cleared < 50 || railways_built < 4 {
+                    return Err(format!(
+                        "试炼「六国围堵突围战」需边疆推进 ≥ 50 关（当前 {frontier_stage_cleared}）且铁路 ≥ 4 条（当前 {railways_built}）"
+                    ));
+                }
+            }
+            "polar_geothermal_defense" => {
+                if heavy_industry_batches < 50 || workforce_cap < 500 {
+                    return Err(format!(
+                        "试炼「极寒地热能源保卫战」需重工生产 ≥ 50 批次（当前 {heavy_industry_batches}）且帝国编制 ≥ 500（当前 {workforce_cap}）"
+                    ));
+                }
+            }
+            _ => {}
         }
         self.completed_trials.push(def.id.clone());
         Ok((def.name.clone(), def.reward_title.clone()))

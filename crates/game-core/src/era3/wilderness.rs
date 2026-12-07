@@ -19,6 +19,8 @@ pub struct MapProgressState {
 pub struct WildernessState {
     pub maps: HashMap<String, MapProgressState>,
     pub total_cycles: u64,
+    #[serde(default)]
+    pub pending_milestone_fragments: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -45,6 +47,12 @@ pub struct Era3WildernessPanelDto {
 }
 
 impl WildernessState {
+    pub fn take_milestone_fragments(&mut self) -> u64 {
+        let out = self.pending_milestone_fragments;
+        self.pending_milestone_fragments = 0;
+        out
+    }
+
     pub fn ensure_starter_maps(&mut self) {
         for mid in ["map_01", "map_02"] {
             let entry = self.maps.entry(mid.to_string()).or_default();
@@ -114,7 +122,7 @@ impl WildernessState {
         let worker_factor = 1.0 + (gather_workers as f64) * 0.18;
         let effective_dt = dt_secs * worker_factor * speed_mult.max(0.1);
 
-        for map_def in &cat.maps {
+        for (map_idx, map_def) in cat.maps.iter().enumerate() {
             let Some(st) = self.maps.get_mut(&map_def.id) else {
                 continue;
             };
@@ -133,7 +141,16 @@ impl WildernessState {
             self.total_cycles += cycles;
 
             // Explore progress (+0.5% per cycle, capped at 100%)
+            let prev_explore = st.explore_pct;
             st.explore_pct = (st.explore_pct + (cycles as f64) * 0.5).min(100.0);
+            if map_idx < 6 {
+                if prev_explore < 60.0 && st.explore_pct >= 60.0 {
+                    self.pending_milestone_fragments += 1;
+                }
+                if prev_explore < 100.0 && st.explore_pct >= 100.0 {
+                    self.pending_milestone_fragments += 2;
+                }
+            }
             let master_mult = if st.explore_pct >= 100.0 { 1.30 } else { 1.0 };
             let transport_eff = if active_route_maps.iter().any(|id| id == &map_def.id) {
                 0.91 // 30% base loss * (1 - 70% reduction) = 9% loss -> 91% kept

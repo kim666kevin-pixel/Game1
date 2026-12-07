@@ -10,6 +10,7 @@ pub const AUTO_LOCK_RESERVE_QTY: u64 = 5;
 pub const FUTURES_FEE_RATE: f64 = 0.005;
 pub const INSIDER_LOCK_COST: f64 = 35.0;
 pub const INSIDER_LOCK_DURATION_SECS: f64 = 600.0;
+pub const MAX_OPEN_FUTURES_POSITIONS: usize = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -299,6 +300,21 @@ impl FuturesWarehouseState {
         if margin_pounds < 50.0 || !margin_pounds.is_finite() {
             return Err("期货开仓保证金最低 50 金镑".to_string());
         }
+        if self.positions.len() >= MAX_OPEN_FUTURES_POSITIONS {
+            return Err(format!(
+                "期货并发持仓已达上限（最多 {MAX_OPEN_FUTURES_POSITIONS} 笔）"
+            ));
+        }
+        if let Some(tp) = take_profit_pct {
+            if !tp.is_finite() || !(1.0..=1000.0).contains(&tp) {
+                return Err("止盈百分比必须在 1.0% ~ 1000.0% 之间且为有限数值".to_string());
+            }
+        }
+        if let Some(sl) = stop_loss_pct {
+            if !sl.is_finite() || !(1.0..=90.0).contains(&sl) {
+                return Err("止损百分比必须在 1.0% ~ 90.0% 之间且为有限数值".to_string());
+            }
+        }
         let eff_max_lev = def.max_leverage.min(max_allowed_leverage).max(1);
         let lev = leverage.clamp(1, eff_max_lev);
         let fee = if self.insider_lock_secs > 0.0 {
@@ -392,28 +408,13 @@ impl FuturesWarehouseState {
         }
     }
 
-    pub fn advance(
+    fn settle_epoch_positions_and_quant(
         &mut self,
-        dt_secs: f64,
         unlocked_tier: u8,
         max_allowed_leverage: u8,
         available_pounds: f64,
-    ) -> FuturesTickSettlement {
-        if dt_secs <= 0.0 || !dt_secs.is_finite() {
-            return FuturesTickSettlement::default();
-        }
-        self.ensure_initialized();
-        if self.insider_lock_secs > 0.0 {
-            self.insider_lock_secs = (self.insider_lock_secs - dt_secs).max(0.0);
-        }
-
-        let mut settlement = FuturesTickSettlement::default();
-        self.quote_timer_secs += dt_secs;
-        while self.quote_timer_secs >= FUTURES_QUOTE_INTERVAL_SECS {
-            self.quote_timer_secs -= FUTURES_QUOTE_INTERVAL_SECS;
-            self.refresh_quotes();
-        }
-
+        settlement: &mut FuturesTickSettlement,
+    ) {
         // Check take-profit, stop-loss, and liquidation.
         let mut to_close: Vec<(u64, bool)> = Vec::new();
         for pos in &self.positions {
@@ -463,7 +464,12 @@ impl FuturesWarehouseState {
                     let cur = self.current_price(&cid);
                     let threshold = def.base_price * (self.quant_rule.buy_below_pct / 100.0);
                     let margin = self.quant_rule.margin_per_trade.max(50.0);
-                    if cur <= threshold && available_pounds >= margin * 1.1 {
+                    let eff_available = (available_pounds
+                        + settlement.principal_return_total
+                        + settlement.net_profit_total
+                        - settlement.quant_opened_debit)
+                        .max(0.0);
+                    if cur <= threshold && eff_available >= margin * 1.1 {
                         let tp = Some((self.quant_rule.sell_above_pct - 100.0).max(5.0));
                         let sl = Some(25.0);
                         if let Ok((_, debit)) = self.open_position(
@@ -476,7 +482,7 @@ impl FuturesWarehouseState {
                             unlocked_tier,
                             max_allowed_leverage,
                         ) {
-                            if debit <= available_pounds {
+                            if debit <= eff_available {
                                 settlement.quant_opened_debit += debit;
                             } else if let Some(last) = self.positions.last() {
                                 let last_id = last.id;
@@ -486,6 +492,50 @@ impl FuturesWarehouseState {
                     }
                 }
             }
+        }
+    }
+
+    pub fn advance(
+        &mut self,
+        dt_secs: f64,
+        unlocked_tier: u8,
+        max_allowed_leverage: u8,
+        available_pounds: f64,
+    ) -> FuturesTickSettlement {
+        if dt_secs <= 0.0 || !dt_secs.is_finite() {
+            return FuturesTickSettlement::default();
+        }
+        self.ensure_initialized();
+
+        let mut settlement = FuturesTickSettlement::default();
+        let mut remaining = dt_secs;
+        while self.quote_timer_secs + remaining >= FUTURES_QUOTE_INTERVAL_SECS {
+            let step = (FUTURES_QUOTE_INTERVAL_SECS - self.quote_timer_secs).max(0.0);
+            if self.insider_lock_secs > 0.0 {
+                self.insider_lock_secs = (self.insider_lock_secs - step).max(0.0);
+            }
+            remaining -= step;
+            self.quote_timer_secs = 0.0;
+            self.refresh_quotes();
+            self.settle_epoch_positions_and_quant(
+                unlocked_tier,
+                max_allowed_leverage,
+                available_pounds,
+                &mut settlement,
+            );
+        }
+
+        if remaining > 0.0 {
+            if self.insider_lock_secs > 0.0 {
+                self.insider_lock_secs = (self.insider_lock_secs - remaining).max(0.0);
+            }
+            self.quote_timer_secs += remaining;
+            self.settle_epoch_positions_and_quant(
+                unlocked_tier,
+                max_allowed_leverage,
+                available_pounds,
+                &mut settlement,
+            );
         }
 
         settlement
@@ -613,5 +663,41 @@ impl FuturesWarehouseState {
             contracts,
             positions,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn e5_futures_per_epoch_liquidation_and_tpsl() {
+        let mut fw_batch = FuturesWarehouseState::default();
+        fw_batch.ensure_initialized();
+        let contract_id = futures_industry_catalog().futures_contracts[0].id.clone();
+        fw_batch
+            .open_position(&contract_id, true, 10, 1_000.0, Some(15.0), Some(20.0), 3, 10)
+            .unwrap();
+        let mut fw_step = fw_batch.clone();
+
+        let batch = fw_batch.advance(600.0, 3, 10, 100_000.0);
+
+        let mut step_principal = 0.0;
+        let mut step_profit = 0.0;
+        let mut step_auto_closed = 0_u64;
+        let mut avail = 100_000.0;
+        for _ in 0..5 {
+            let s = fw_step.advance(120.0, 3, 10, avail);
+            step_principal += s.principal_return_total;
+            step_profit += s.net_profit_total;
+            step_auto_closed += s.auto_closed_count;
+            avail += s.principal_return_total + s.net_profit_total - s.quant_opened_debit;
+        }
+
+        assert_eq!(batch.auto_closed_count, step_auto_closed);
+        assert_eq!(fw_batch.liquidations_count, fw_step.liquidations_count);
+        assert!((batch.principal_return_total - step_principal).abs() < 1e-6);
+        assert!((batch.net_profit_total - step_profit).abs() < 1e-6);
+        assert_eq!(fw_batch.positions.len(), fw_step.positions.len());
     }
 }

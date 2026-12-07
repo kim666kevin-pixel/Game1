@@ -297,6 +297,11 @@ impl BankState {
                     bond.total_invested * CITY_BOND_HOURLY_YIELD * focus_bonus * hours;
             }
         }
+
+        if let Some(loan) = self.active_loan.as_mut() {
+            let factor = (1.0 + 0.005_f64).powf(hours) - 1.0;
+            loan.remaining += loan.remaining * factor.max(0.0);
+        }
     }
 
     pub fn time_warp_4h(&mut self, focus_energy: f64) {

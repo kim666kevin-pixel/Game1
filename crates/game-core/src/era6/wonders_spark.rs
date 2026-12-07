@@ -77,6 +77,7 @@ pub struct Era6WondersSparkPanelDto {
     pub spark_tower_in_progress: bool,
     pub spark_tower_progress_pct: f64,
     pub spark_tower_next_cost: Option<f64>,
+    pub next_stage_cost_credits: Option<f64>,
     pub completed_mid_wonders_count: usize,
     pub completed_new_wonders_count: usize,
     pub final_wonders_ready: bool,
@@ -214,6 +215,18 @@ impl WondersSparkState {
         Ok((def.name.clone(), rt.completed_stages + 1, cost))
     }
 
+    /// Exponential stage cost for the 12-stage Civilization Spark Tower: 1e10 (stage 1) -> 1e14 (stage 12).
+    pub fn spark_tower_stage_cost(stage: u8) -> f64 {
+        let clamped = stage.clamp(1, 12);
+        if clamped == 1 {
+            return 1e10;
+        }
+        if clamped == 12 {
+            return 1e14;
+        }
+        (1e10 * 10_f64.powf(4.0 * ((clamped - 1) as f64) / 11.0)).round()
+    }
+
     pub fn start_spark_tower_stage(
         &mut self,
         current_credits: f64,
@@ -227,16 +240,18 @@ impl WondersSparkState {
         if self.spark_tower.in_progress {
             return Err("【文明火种塔】当前阶段正在施工中".to_string());
         }
-        let cost = (def.stage_cost_credits * cost_mult).round();
+        let next_stage = self.spark_tower.completed_stages + 1;
+        let cost = (Self::spark_tower_stage_cost(next_stage) * cost_mult)
+            .round()
+            .min(1e14);
         if current_credits + 1e-6 < cost {
             return Err(format!(
-                "全球信用点不足，推进【文明火种塔】第 {} 阶段需要 {cost:.0} 信用点",
-                self.spark_tower.completed_stages + 1
+                "全球信用点不足，推进【文明火种塔】第 {next_stage} 阶段需要 {cost:.0} 信用点"
             ));
         }
         self.spark_tower.in_progress = true;
         self.spark_tower.stage_elapsed_secs = 0.0;
-        Ok((self.spark_tower.completed_stages + 1, cost))
+        Ok((next_stage, cost))
     }
 
     pub fn decode_multiverse_coord(
@@ -395,14 +410,19 @@ impl WondersSparkState {
             })
             .collect();
 
+        let next_spark_cost = (self.spark_tower.completed_stages < st_def.stages).then(|| {
+            (Self::spark_tower_stage_cost(self.spark_tower.completed_stages + 1) * cost_mult)
+                .round()
+                .min(1e14)
+        });
         Era6WondersSparkPanelDto {
             wonders,
             spark_tower_stage: self.spark_tower.completed_stages,
             spark_tower_total_stages: st_def.stages,
             spark_tower_in_progress: self.spark_tower.in_progress,
             spark_tower_progress_pct: st_pct,
-            spark_tower_next_cost: (self.spark_tower.completed_stages < st_def.stages)
-                .then(|| (st_def.stage_cost_credits * cost_mult).round()),
+            spark_tower_next_cost: next_spark_cost,
+            next_stage_cost_credits: next_spark_cost,
             completed_mid_wonders_count: self.completed_mid_wonders_count(),
             completed_new_wonders_count: self.completed_new_wonders_count(),
             final_wonders_ready,

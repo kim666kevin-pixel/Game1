@@ -1158,6 +1158,10 @@ impl Era3State {
         for (cid, qty) in w_clues {
             *self.clues.entry(cid).or_insert(0) += qty;
         }
+        let bonus_frags = self.wilderness.take_milestone_fragments();
+        if bonus_frags > 0 {
+            self.research.fragments_total += bonus_frags;
+        }
 
         let mut workers_by_workshop = HashMap::new();
         workers_by_workshop.insert("smelter".to_string(), self.workforce.allocated_on("smelter"));
@@ -1191,6 +1195,8 @@ impl Era3State {
         } else {
             1.0
         };
+        let prev_relics_len = self.research.repaired_relics.len();
+        let prev_topics_len = self.research.completed_topics.len();
         let sci_earned = self.research.step(
             dt_secs,
             self.workforce.allocated_on("scholar"),
@@ -1201,6 +1207,8 @@ impl Era3State {
         );
         self.add_science(sci_earned);
 
+        let prev_stage = self.militia.max_stage_cleared;
+        let prev_policies_len = self.militia.ever_used_policies.len();
         let war_spirit = self.research.has_set("set_05");
         self.militia.step(
             dt_secs,
@@ -1224,39 +1232,47 @@ impl Era3State {
         );
 
         self.sync_m2_metrics();
-        // Auto-discover compendium entries for completed relics, topics, combat stages, policies & tonics
-        let repaired_relics = self.research.repaired_relics.clone();
-        for rid in &repaired_relics {
-            if let Some(idx) = science_archaeology_militia_catalog()
-                .relics
-                .iter()
-                .position(|r| &r.id == rid)
-            {
-                self.progression.discover_by_category_index("relic_frag", idx);
+        // Auto-discover compendium entries only when counts change to keep 48h offline O(1).
+        if self.research.repaired_relics.len() != prev_relics_len {
+            let repaired_relics = self.research.repaired_relics.clone();
+            for rid in &repaired_relics {
+                if let Some(idx) = science_archaeology_militia_catalog()
+                    .relics
+                    .iter()
+                    .position(|r| &r.id == rid)
+                {
+                    self.progression.discover_by_category_index("relic_frag", idx);
+                }
             }
         }
-        let completed_topics = self.research.completed_topics.clone();
-        for tid in &completed_topics {
-            if let Some(idx) = science_archaeology_militia_catalog()
-                .research_topics
-                .iter()
-                .position(|t| &t.id == tid)
-            {
-                self.progression
-                    .discover_by_category_index("relic_frag", 36 + idx);
+        if self.research.completed_topics.len() != prev_topics_len {
+            let completed_topics = self.research.completed_topics.clone();
+            for tid in &completed_topics {
+                if let Some(idx) = science_archaeology_militia_catalog()
+                    .research_topics
+                    .iter()
+                    .position(|t| &t.id == tid)
+                {
+                    self.progression
+                        .discover_by_category_index("relic_frag", 36 + idx);
+                }
             }
         }
-        self.progression
-            .discover_up_to_in_category("militia_foe", self.militia.max_stage_cleared as usize);
-        let used_policies = self.militia.ever_used_policies.clone();
-        for pid in &used_policies {
-            if let Some(idx) = science_archaeology_militia_catalog()
-                .policies
-                .iter()
-                .position(|p| &p.id == pid)
-            {
-                self.progression
-                    .discover_by_category_index("militia_foe", 40 + idx);
+        if self.militia.max_stage_cleared != prev_stage {
+            self.progression
+                .discover_up_to_in_category("militia_foe", self.militia.max_stage_cleared as usize);
+        }
+        if self.militia.ever_used_policies.len() != prev_policies_len {
+            let used_policies = self.militia.ever_used_policies.clone();
+            for pid in &used_policies {
+                if let Some(idx) = science_archaeology_militia_catalog()
+                    .policies
+                    .iter()
+                    .position(|p| &p.id == pid)
+                {
+                    self.progression
+                        .discover_by_category_index("militia_foe", 40 + idx);
+                }
             }
         }
         if self.civic.total_tonics_brewed > 0 {

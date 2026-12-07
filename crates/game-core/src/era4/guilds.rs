@@ -281,8 +281,13 @@ impl GuildsState {
         }
         self.ensure_initialized();
         self.refresh_timer_secs += dt_secs;
-        if self.refresh_timer_secs >= ORDER_REFRESH_SECS {
+        while self.refresh_timer_secs >= ORDER_REFRESH_SECS {
+            self.refresh_timer_secs -= ORDER_REFRESH_SECS;
             self.refresh_orders();
+            for g in self.guilds.values_mut() {
+                g.rep = g.rep.saturating_add(15);
+                g.level = Self::level_for_rep(g.rep);
+            }
         }
     }
 

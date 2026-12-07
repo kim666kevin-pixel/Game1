@@ -89,7 +89,11 @@ impl BigNumber {
             return 0.0;
         }
         if self.exponent > 308 {
-            return f64::MAX;
+            return if self.mantissa.is_sign_negative() {
+                f64::MIN
+            } else {
+                f64::MAX
+            };
         }
         if self.exponent < -308 {
             return 0.0;
@@ -101,7 +105,14 @@ impl BigNumber {
         if self.mantissa == 0.0 {
             return "0".to_string();
         }
-        if self.exponent < 3 && self.exponent >= 0 {
+        if self.exponent < 0 {
+            let val = self.to_f64_clamped();
+            if val.abs() < 0.01 {
+                return "<0.01".to_string();
+            }
+            return format!("{val:.2}");
+        }
+        if self.exponent < 3 {
             return format!("{:.1}", self.to_f64_clamped());
         }
         if self.exponent < 15 {
@@ -109,7 +120,8 @@ impl BigNumber {
                 3..=5 => ("k", 3),
                 6..=8 => ("M", 6),
                 9..=11 => ("B", 9),
-                _ => ("T", 12),
+                12..=14 => ("T", 12),
+                _ => unreachable!(),
             };
             let scaled = self.mantissa * 10f64.powi((self.exponent - shift) as i32);
             return format!("{scaled:.2}{suffix}");
@@ -171,6 +183,15 @@ pub fn softcap(value: f64, threshold: f64, power: f64) -> f64 {
     threshold + (value - threshold).powf(clamped_p)
 }
 
+/// Unified cross-era compendium output multiplier curve (Era 1-6).
+pub fn unified_compendium_multiplier(discovered: usize) -> f64 {
+    if discovered <= 50 {
+        1.0 + (discovered as f64) * 0.02
+    } else {
+        2.0 + ((discovered - 50) as f64).powf(0.65) * 0.04
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,5 +220,28 @@ mod tests {
         assert!(!b.gte(a));
         assert_eq!(a.sub_clamped(b).format_short(), "380.0");
         assert_eq!(b.sub_clamped(a), BigNumber::zero());
+    }
+
+    #[test]
+    fn bignum_fractional_format_and_negative_clamp() {
+        assert_eq!(BigNumber::zero().format_short(), "0");
+        assert_eq!(BigNumber::from_f64(0.001).format_short(), "<0.01");
+        assert_eq!(BigNumber::from_f64(0.5).format_short(), "0.50");
+        assert_eq!(BigNumber::from_f64(999.9).format_short(), "999.9");
+        assert_eq!(BigNumber::from_f64(1000.0).format_short(), "1.00k");
+        assert_eq!(BigNumber::from_f64(1e14).format_short(), "100.00T");
+        assert_eq!(BigNumber::from_f64(1e65).format_short(), "1.00e65");
+
+        let pos_huge = BigNumber {
+            mantissa: 1.5,
+            exponent: 320,
+        };
+        assert_eq!(pos_huge.to_f64_clamped(), f64::MAX);
+
+        let neg_huge = BigNumber {
+            mantissa: -1.5,
+            exponent: 320,
+        };
+        assert_eq!(neg_huge.to_f64_clamped(), f64::MIN);
     }
 }

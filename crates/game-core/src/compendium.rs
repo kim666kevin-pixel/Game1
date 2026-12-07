@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::bignum::softcap;
+use crate::bignum::unified_compendium_multiplier;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -178,7 +178,7 @@ pub struct CompendiumPanelDto {
 }
 
 pub fn compendium_bonus_multiplier(discovered_total: usize) -> f64 {
-    1.0 + softcap((discovered_total as f64) * 0.004, 0.50, 0.65)
+    unified_compendium_multiplier(discovered_total)
 }
 
 #[cfg(test)]

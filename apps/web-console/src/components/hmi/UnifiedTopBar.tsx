@@ -6,6 +6,7 @@ import type {
   Era4OverviewPanelDto,
   Era5OverviewPanelDto,
   Era6OverviewPanelDto,
+  HeirloomChroniclePanelDto,
 } from "../../tauriBridge";
 import {
   CoinIcon,
@@ -29,6 +30,7 @@ interface UnifiedTopBarProps {
   era4Overview: Era4OverviewPanelDto | null;
   era5Overview?: Era5OverviewPanelDto | null;
   era6Overview?: Era6OverviewPanelDto | null;
+  heirloomPanel?: HeirloomChroniclePanelDto | null;
   festivalCompleted: boolean;
   expoCompleted: boolean;
   townCharterCompleted: boolean;
@@ -128,6 +130,7 @@ export function UnifiedTopBar({
   era4Overview,
   era5Overview,
   era6Overview,
+  heirloomPanel,
   festivalCompleted,
   expoCompleted,
   townCharterCompleted,
@@ -140,8 +143,10 @@ export function UnifiedTopBar({
 }: UnifiedTopBarProps) {
   const [energyOpen, setEnergyOpen] = useState(false);
   const [wfOpen, setWfOpen] = useState(false);
+  const [synergyOpen, setSynergyOpen] = useState(false);
   const energyRef = useRef<HTMLDivElement>(null);
   const wfRef = useRef<HTMLDivElement>(null);
+  const synergyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -151,11 +156,15 @@ export function UnifiedTopBar({
       if (wfOpen && wfRef.current && !wfRef.current.contains(e.target as Node)) {
         setWfOpen(false);
       }
+      if (synergyOpen && synergyRef.current && !synergyRef.current.contains(e.target as Node)) {
+        setSynergyOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setEnergyOpen(false);
         setWfOpen(false);
+        setSynergyOpen(false);
       }
     };
     document.addEventListener("click", onDocClick);
@@ -164,7 +173,7 @@ export function UnifiedTopBar({
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [energyOpen, wfOpen]);
+  }, [energyOpen, wfOpen, synergyOpen]);
 
   const { hud } = drawer;
   const isE2 = eraMode === "era2";
@@ -969,6 +978,66 @@ export function UnifiedTopBar({
                 >
                   一键召回
                 </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Cross-Era Synergy Overview Card */}
+        <div className="hmi-pop-anchor" ref={synergyRef}>
+          <button
+            type="button"
+            className="hmi-top-trigger pressable"
+            title="只读查看跨时代反哺链路（厩肥/蒸汽化肥/石化复合肥/基因作物/博物院与传家宝共鸣）"
+            onClick={() => {
+              setSynergyOpen((v) => !v);
+              setEnergyOpen(false);
+              setWfOpen(false);
+            }}
+          >
+            <SproutIcon size={13} />
+            <span>反哺链路</span>
+          </button>
+          {synergyOpen && (
+            <div className="hmi-popover" style={{ width: 320 }}>
+              <div className="hmi-pop-title">
+                <span>跨时代反哺链路（只读总览）</span>
+                <span className="tabular" style={{ color: "var(--sage-600)" }}>
+                  {era6Unlocked ? "Era 1–6" : era5Unlocked ? "Era 1–5" : era4Unlocked ? "Era 1–4" : era2Unlocked ? "Era 1–2" : "Era 1"}
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
+                <div className="hmi-synergy-row">
+                  <span>Era 2 厩肥 → Era 1 农田</span>
+                  <strong className="tabular" style={{ color: era2Unlocked ? "var(--sage-600)" : "var(--ink-muted)" }}>
+                    {era2Unlocked ? "+30%" : "未解锁"}
+                  </strong>
+                </div>
+                <div className="hmi-synergy-row">
+                  <span>Era 4 蒸汽化肥 → 农牧产线</span>
+                  <strong className="tabular" style={{ color: era4Unlocked ? "var(--sage-600)" : "var(--ink-muted)" }}>
+                    {era4Unlocked ? "×10" : "未解锁"}
+                  </strong>
+                </div>
+                <div className="hmi-synergy-row">
+                  <span>Era 5 石化复合肥 → 全农牧</span>
+                  <strong className="tabular" style={{ color: era5Unlocked ? "var(--sage-600)" : "var(--ink-muted)" }}>
+                    {era5Unlocked ? "×20" : "未解锁"}
+                  </strong>
+                </div>
+                <div className="hmi-synergy-row">
+                  <span>Era 6 基因作物 → Era 2 牧场</span>
+                  <strong className="tabular" style={{ color: era6Unlocked ? "var(--sage-600)" : "var(--ink-muted)" }}>
+                    {era6Unlocked ? "×5" : "未解锁"}
+                  </strong>
+                </div>
+                <div className="hmi-synergy-row">
+                  <span>博物院软实力 · 传家宝共鸣</span>
+                  <strong className="tabular" style={{ color: "var(--amber-600)" }}>
+                    {era5Unlocked ? `${hud.era5_soft_power_display ?? "0"}` : "待启"} ·{" "}
+                    {heirloomPanel ? `${heirloomPanel.active_resonance_count}组 (+${heirloomPanel.warm_bonus_pct}%)` : "已封存共鸣"}
+                  </strong>
+                </div>
               </div>
             </div>
           )}

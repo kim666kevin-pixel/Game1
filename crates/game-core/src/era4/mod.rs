@@ -175,9 +175,16 @@ impl Era4State {
         if amount <= 0.0 || !amount.is_finite() {
             return;
         }
-        let next = self.guild_gold.to_f64_clamped() + amount;
+        let mut net_amount = amount;
+        if self.bank.active_loan.is_some() {
+            let repay_budget = amount * 0.25;
+            if let Ok((paid, _)) = self.bank.repay_loan(repay_budget) {
+                net_amount = (amount - paid).max(0.0);
+            }
+        }
+        let next = self.guild_gold.to_f64_clamped() + net_amount;
         self.guild_gold = BigNumber::from_f64(next);
-        let earned = self.era4_total_guild_gold_earned.to_f64_clamped() + amount;
+        let earned = self.era4_total_guild_gold_earned.to_f64_clamped() + net_amount;
         self.era4_total_guild_gold_earned = BigNumber::from_f64(earned);
     }
 
@@ -890,6 +897,7 @@ impl Era4State {
             expedition_stalled: false,
             preview_legacy_points: self.preview_legacy_points(),
             culture_points: self.culture_points,
+            ..Default::default()
         }
     }
 

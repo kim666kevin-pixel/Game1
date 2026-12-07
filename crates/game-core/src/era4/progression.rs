@@ -93,12 +93,7 @@ impl Era4ProgressionState {
     }
 
     pub fn compendium_multiplier(&self) -> f64 {
-        let raw = 1.0 + (self.discovered_compendium.len() as f64) * 0.02;
-        if raw > 4.0 {
-            4.0 + (raw - 4.0).powf(0.75)
-        } else {
-            raw
-        }
+        crate::bignum::unified_compendium_multiplier(self.discovered_compendium.len())
     }
 
     pub fn trial_output_multiplier(&self) -> f64 {

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "revision": 480,
+  "last_tick_ms": 4800000,
+  "focus_energy": 95.0,
+  "offline_flux_secs": 3600.0,
+  "auto_replant": true,
+  "skin_id": "ime",
+  "unlocked_techs": ["t_farm_1"],
+  "resources": {},
+  "era2": { "unlocked": true },
+  "era3": { "unlocked": true },
+  "era4": { "unlocked": true },
+  "era5": {
+    "unlocked": true,
+    "treasury_pounds": { "mantissa": 8.0, "exponent": 5 },
+    "soft_power": 150.0
+  }
+}

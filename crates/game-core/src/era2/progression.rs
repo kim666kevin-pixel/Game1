@@ -303,6 +303,10 @@ impl Era2ProgressionState {
         1.0 + crate::bignum::softcap(raw, 1.2, 0.45)
     }
 
+    pub fn compendium_multiplier(discovered: usize) -> f64 {
+        crate::bignum::unified_compendium_multiplier(discovered)
+    }
+
     pub fn inspiration_multiplier(&self) -> f64 {
         1.0 + (self.unlocked_inspirations.len() as f64) * 0.03
     }

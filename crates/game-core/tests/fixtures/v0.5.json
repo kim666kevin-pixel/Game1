@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "revision": 360,
+  "last_tick_ms": 3600000,
+  "focus_energy": 90.0,
+  "offline_flux_secs": 2400.0,
+  "auto_replant": true,
+  "skin_id": "ime",
+  "unlocked_techs": ["t_farm_1"],
+  "resources": {},
+  "era2": { "unlocked": true },
+  "era3": { "unlocked": true, "science_points": 12000.0 },
+  "era4": {
+    "unlocked": true,
+    "guild_gold": { "mantissa": 3.5, "exponent": 5 },
+    "culture_points": 800.0
+  }
+}

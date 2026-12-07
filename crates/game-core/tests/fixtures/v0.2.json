@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "revision": 42,
+  "last_tick_ms": 500000,
+  "focus_energy": 85.0,
+  "offline_flux_secs": 600.0,
+  "auto_replant": true,
+  "skin_id": "game",
+  "unlocked_techs": ["t_farm_1", "t_soil_1"],
+  "resources": {
+    "coin": { "mantissa": 2.5, "exponent": 5 },
+    "wheat": { "mantissa": 1.0, "exponent": 3 }
+  },
+  "companions": {
+    "companions": [
+      { "id": "farm_dog", "unlocked": true, "level": 3, "fetch_progress_secs": 10.0, "total_fetches": 2 },
+      { "id": "barn_cat", "unlocked": false, "level": 1, "fetch_progress_secs": 0.0, "total_fetches": 0 },
+      { "id": "crane", "unlocked": true, "level": 4, "fetch_progress_secs": 25.0, "total_fetches": 5 }
+    ]
+  }
+}

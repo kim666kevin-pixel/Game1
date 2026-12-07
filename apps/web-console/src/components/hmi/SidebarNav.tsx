@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FocusSensorMode, UnlockRoadmapItemDto } from "../../tauriBridge";
+import type { FocusSensorMode, SaveStatusDto, UnlockRoadmapItemDto } from "../../tauriBridge";
 import { LockIcon, SettingsIcon } from "./Icons";
 
 export interface NavItemDef {
@@ -26,6 +26,7 @@ interface SidebarNavProps {
   onToggleTheme: (val: boolean) => void;
   sensorMode: FocusSensorMode;
   onChangeSensorMode: (mode: FocusSensorMode) => void;
+  saveStatus?: SaveStatusDto | null;
 }
 
 export function SidebarNav({
@@ -40,6 +41,7 @@ export function SidebarNav({
   onToggleTheme,
   sensorMode,
   onChangeSensorMode,
+  saveStatus,
 }: SidebarNavProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
@@ -152,14 +154,32 @@ export function SidebarNav({
         )}
 
         <div>
+          {saveStatus && !saveStatus.last_save_ok && (
+            <div className="save-error-banner" role="alert" style={{ marginBottom: 6 }}>
+              <strong>存档失败</strong>
+              <span>
+                {saveStatus.last_save_error || "写入失败"}（请检查 saves/ 目录权限或磁盘空间）
+              </span>
+            </div>
+          )}
           <button
             type="button"
             className="hmi-settings-toggle pressable"
+            style={
+              saveStatus && !saveStatus.last_save_ok
+                ? { borderColor: "var(--rose-border)", color: "var(--rose-600)" }
+                : undefined
+            }
             onClick={() => setSettingsOpen((v) => !v)}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <SettingsIcon size={13} />
               <span>系统设置</span>
+              {saveStatus && !saveStatus.last_save_ok && (
+                <span className="badge-danger" style={{ fontSize: 10 }}>
+                  存档异常
+                </span>
+              )}
             </span>
             <span>{settingsOpen ? "▾" : "▸"}</span>
           </button>
@@ -203,8 +223,16 @@ export function SidebarNav({
                   <option value="pomodoro">番茄钟稳态</option>
                 </select>
               </label>
-              <div className="muted-line" style={{ fontSize: 10 }}>
-                自动原子存档：`saves/save_latest.g1z`（每 60s 及退出保存）
+              <div
+                className="muted-line"
+                style={{
+                  fontSize: 10,
+                  color: saveStatus && !saveStatus.last_save_ok ? "var(--rose-600)" : undefined,
+                }}
+              >
+                {saveStatus && !saveStatus.last_save_ok
+                  ? `存档失败：${saveStatus.last_save_error ?? "未知错误"}（请检查目录权限或磁盘空间）`
+                  : "自动原子存档：`saves/save_latest.g1z`（每 60s 及退出保存）"}
               </div>
             </div>
           )}

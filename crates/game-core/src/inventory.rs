@@ -183,8 +183,25 @@ impl InventoryState {
         500u64.saturating_mul(1u64 << self.upgrade_level.min(12))
     }
 
+    pub fn effective_capacity(&self, cap_mult: f64) -> u64 {
+        if !cap_mult.is_finite() || cap_mult <= 0.0 {
+            return self.capacity;
+        }
+        ((self.capacity as f64) * cap_mult).round().max(1.0) as u64
+    }
+
     /// Stores up to remaining capacity unless `auto_sell` is enabled; returns `(stored, overflow)`.
     pub fn add_item(&mut self, item_id: &str, amount: u64) -> (u64, u64) {
+        self.add_item_with_cap_mult(item_id, amount, 1.0)
+    }
+
+    /// Stores up to remaining capacity scaled by `cap_mult`; returns `(stored, overflow)`.
+    pub fn add_item_with_cap_mult(
+        &mut self,
+        item_id: &str,
+        amount: u64,
+        cap_mult: f64,
+    ) -> (u64, u64) {
         if amount == 0 {
             return (0, 0);
         }
@@ -192,7 +209,8 @@ impl InventoryState {
             return (0, amount);
         }
         let used = self.used_count();
-        let free = self.capacity.saturating_sub(used);
+        let cap = self.effective_capacity(cap_mult);
+        let free = cap.saturating_sub(used);
         let stored = amount.min(free);
         let overflow = amount - stored;
         if stored > 0 {

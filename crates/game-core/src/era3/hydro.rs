@@ -145,7 +145,7 @@ impl HydroState {
             if self.water_spirit_set_active {
                 season_mult = 1.0;
             } else {
-                if self.drought_trial_cleared {
+                if self.drought_trial_cleared || dam_count > 0 {
                     season_mult = season_mult.max(0.80);
                 }
                 season_mult = (season_mult + (dam_count as f64) * 0.20).min(1.0);

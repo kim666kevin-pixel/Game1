@@ -17,6 +17,7 @@ fn main() {
         .windows(2)
         .find(|w| w[0] == "--export-era2-clear")
         .map(|w| w[1].clone());
+    let allow_force_jump = args.iter().any(|a| a == "--allow-force-jump");
 
     let mut engine = GameEngine::new(0);
     let mut now_ms: i64 = 0;
@@ -396,13 +397,19 @@ fn main() {
         if engine.apply_command(GameCommand::EnterEra3).ok {
             let mut charter_day: Option<u32> = None;
             for day in 29..=42 {
-                for _hour in 0..8 {
+                for hour in 0..8 {
                     engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
                     now_ms += 3_600 * 1000;
                     engine.tick(now_ms);
                     engine.apply_command(GameCommand::UpgradeEra3Housing);
                     engine.apply_command(GameCommand::ApplyEra3WorkforcePreset {
-                        preset_id: if day % 2 == 0 { "science".into() } else { "balanced".into() },
+                        preset_id: if day >= 34 && engine.era3_militia_panel().max_stage_cleared < 40 {
+                            "militia".into()
+                        } else if day % 2 == 0 {
+                            "science".into()
+                        } else {
+                            "balanced".into()
+                        },
                     });
                     engine.apply_command(GameCommand::CollectEra3AllOutputs);
                     engine.apply_command(GameCommand::SellAllEra3Overflow);
@@ -414,25 +421,70 @@ fn main() {
                             workshop_id: wid.into(),
                         });
                     }
-                    engine.apply_command(GameCommand::SetEra3WorkshopRecipe {
-                        workshop_id: "blacksmith".into(),
-                        queue_idx: 0,
-                        recipe_id: "e3_rec_25".into(),
-                    });
-                    engine.apply_command(GameCommand::SetEra3WorkshopRecipe {
-                        workshop_id: "kiln".into(),
-                        queue_idx: 0,
-                        recipe_id: "e3_rec_53".into(),
-                    });
-                    for hid in ["hydro_01", "hydro_02", "hydro_06"] {
-                        engine.apply_command(GameCommand::BuildEra3Hydro {
-                            facility_id: hid.into(),
+                    if hour == 0 {
+                        engine.apply_command(GameCommand::SetEra3WorkshopRecipe {
+                            workshop_id: "blacksmith".into(),
+                            queue_idx: 0,
+                            recipe_id: if day >= 35 {
+                                "e3_rec_42".into()
+                            } else if day >= 33 {
+                                "e3_rec_37".into()
+                            } else {
+                                "e3_rec_25".into()
+                            },
+                        });
+                        engine.apply_command(GameCommand::SetEra3WorkshopRecipe {
+                            workshop_id: "kiln".into(),
+                            queue_idx: 0,
+                            recipe_id: "e3_rec_53".into(),
                         });
                     }
+                    engine.apply_command(GameCommand::ToggleEra3AutoBattle { enabled: true });
+                    for mid in ["map_03", "map_04", "map_05", "map_06", "map_07"] {
+                        engine.apply_command(GameCommand::OpenEra3Map {
+                            map_id: mid.into(),
+                        });
+                    }
+                    for hid in 1..=12 {
+                        engine.apply_command(GameCommand::BuildEra3Hydro {
+                            facility_id: format!("hydro_{hid:02}"),
+                        });
+                    }
+                    let snap_r = &engine.export_snapshot().era3.research;
+                    let need_next_topic = snap_r
+                        .active_topic_id
+                        .as_ref()
+                        .is_none_or(|id| snap_r.completed_topics.contains(id));
+                    if need_next_topic {
+                        for tid in 1..=24 {
+                            let cand = format!("topic_{tid:02}");
+                            if !snap_r.completed_topics.contains(&cand)
+                                && engine
+                                    .apply_command(GameCommand::SelectEra3ResearchTopic {
+                                        topic_id: cand,
+                                    })
+                                    .ok
+                            {
+                                break;
+                            }
+                        }
+                    }
+                    engine.apply_command(GameCommand::Era3FocusRelicAccelerate);
                     engine.apply_command(GameCommand::Era3FocusOverdrive);
                     engine.apply_command(GameCommand::Era3FocusScienceBurst);
                     engine.apply_command(GameCommand::Era3FocusMilitiaInspire);
-                    for tid in 1..=30 {
+                    engine.apply_command(GameCommand::Era3FocusGoldForge);
+                    for rid in 1..=36 {
+                        if engine
+                            .apply_command(GameCommand::StartEra3RelicRepair {
+                                relic_id: format!("relic_{rid:02}"),
+                            })
+                            .ok
+                        {
+                            break;
+                        }
+                    }
+                    for tid in 1..=180 {
                         engine.apply_command(GameCommand::UnlockEra3Tech {
                             tech_id: format!("e3_tech_{tid:03}"),
                         });
@@ -477,28 +529,64 @@ fn main() {
 
             // Era 4 simulation (Day 43 - Day 56, with Day 45 Tier-1 Prestige)
             if !engine.era3_progression_panel().town_charter_completed {
-                // Ensure charter completes for continuous Day 43-56 verification
-                let mut snap = engine.export_snapshot();
-                snap.era3.unlock_metrics.town_charter_completed = true;
-                snap.era3.progression.town_charter_completed = true;
-                engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                if allow_force_jump {
+                    eprintln!("[WARN] --allow-force-jump enabled: bypassing Era 3 town_charter gate.");
+                    let mut snap = engine.export_snapshot();
+                    snap.era3.unlock_metrics.town_charter_completed = true;
+                    snap.era3.progression.town_charter_completed = true;
+                    engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                } else {
+                    let p3 = engine.era3_progression_panel();
+                    let snap = engine.export_snapshot();
+                    eprintln!(
+                        "[GATE FAIL] Era 3 -> Era 4 门控未满足 (town_charter_completed=false): unlocked_techs={}, discovered_compendium={}, completed_trials={}, total_town_coins_earned={:.2}, militia_stage={}, relics={}/18, frags={}, topics={}, map07={}",
+                        p3.unlocked_techs_count,
+                        p3.discovered_compendium_count,
+                        p3.completed_trials.len(),
+                        snap.era3.era3_total_town_coins_earned.to_f64_clamped(),
+                        snap.era3.militia.max_stage_cleared,
+                        snap.era3.research.repaired_relics.len(),
+                        snap.era3.research.fragments_total,
+                        snap.era3.research.completed_topics.len(),
+                        snap.era3.wilderness.maps.get("map_07").is_some_and(|m| m.unlocked),
+                    );
+                    std::process::exit(1);
+                }
             }
             if engine.apply_command(GameCommand::EnterEra4).ok {
                 let mut prestiged = false;
+                let e4_tech_ids: Vec<String> = game_core::era4::catalog::tech_compendium_catalog()
+                    .techs
+                    .iter()
+                    .map(|t| t.id.clone())
+                    .collect();
+                let e4_unit_ids: Vec<String> =
+                    game_core::era4::catalog::guilds_specialists_combat_catalog()
+                        .army_units
+                        .iter()
+                        .map(|u| u.id.clone())
+                        .collect();
+                let e4_pub_ids: Vec<String> = game_core::era4::catalog::trade_bank_print_catalog()
+                    .publications
+                    .iter()
+                    .map(|p| p.id.clone())
+                    .collect();
                 for day in 43..=56 {
                     for _hour in 0..8 {
                         engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
                         now_ms += 3_600 * 1000;
                         engine.tick(now_ms);
 
+                        let _ = engine.apply_command(GameCommand::ExpandEra4Grid);
                         for (idx, bid) in [
                             "commerce_plaza",
+                            "citizen_tenement",
                             "clock_tower",
                             "chamber_bank",
                             "freight_station",
-                            "citizen_tenement",
                             "central_park",
                             "waterworks",
+                            "commerce_plaza",
                         ]
                         .iter()
                         .enumerate()
@@ -509,9 +597,37 @@ fn main() {
                                 building_id: (*bid).into(),
                             });
                         }
+                        for y in 1..=7_u8 {
+                            for x in 0..=7_u8 {
+                                let bid = if x % 3 == 0 {
+                                    "citizen_tenement"
+                                } else if x % 3 == 1 {
+                                    "commerce_plaza"
+                                } else {
+                                    "clock_tower"
+                                };
+                                let _ = engine.apply_command(GameCommand::PlaceEra4Building {
+                                    x,
+                                    y,
+                                    building_id: bid.into(),
+                                });
+                            }
+                        }
+                        for y in 0..=7_u8 {
+                            for x in 0..=7_u8 {
+                                let _ = engine.apply_command(GameCommand::UpgradeEra4Building { x, y });
+                            }
+                        }
                         let _ = engine.apply_command(GameCommand::ApplyEra4WorkforcePreset {
                             preset_id: "balanced".into(),
                         });
+                        if day >= 49
+                            && engine.export_snapshot().era4.military_council.max_stage_cleared < 60
+                        {
+                            let _ = engine.apply_command(GameCommand::FillEra4Workforce {
+                                node_id: "soldier".into(),
+                            });
+                        }
                         let _ = engine.apply_command(GameCommand::BuildEra4SteamFactory {
                             factory_id: "steam_coal_shaft".into(),
                         });
@@ -533,6 +649,36 @@ fn main() {
                         });
                         let _ = engine.apply_command(GameCommand::CollectEra4CaravanProfits);
                         let _ = engine.apply_command(GameCommand::SellAllEra4Overflow);
+                        let _ = engine.apply_command(GameCommand::ToggleEra4AutoExpedition {
+                            enabled: true,
+                        });
+                        if engine.export_snapshot().era4.military_council.max_stage_cleared < 60 {
+                            for _ in 0..25 {
+                                for uid in &e4_unit_ids {
+                                    let _ = engine.apply_command(GameCommand::RecruitEra4ArmyUnit {
+                                        unit_id: uid.clone(),
+                                    });
+                                }
+                            }
+                        }
+                        let _ = engine.apply_command(GameCommand::Era4FocusExpeditionVolley);
+                        let _ = engine.apply_command(GameCommand::ClaimEra4BattleLoot);
+                        for pid in &e4_pub_ids {
+                            let _ = engine.apply_command(GameCommand::PublishEra4Edition {
+                                pub_id: pid.clone(),
+                            });
+                        }
+                        for tid in &e4_tech_ids {
+                            let _ = engine.apply_command(GameCommand::UnlockEra4Tech {
+                                tech_id: tid.clone(),
+                            });
+                        }
+                        for tr in ["trade_blockade", "steam_overload", "relocation_sprint_36h"] {
+                            let _ = engine.apply_command(GameCommand::CompleteEra4Trial {
+                                trial_id: tr.into(),
+                            });
+                        }
+                        let _ = engine.apply_command(GameCommand::CompleteEra4FoundingExpo);
                     }
                     if day == 45 && !prestiged {
                         if engine
@@ -568,10 +714,27 @@ fn main() {
 
                 // Era 5 simulation (Day 57 - Day 70)
                 if !engine.era4_progression_panel().founding_expo_completed {
-                    let mut snap = engine.export_snapshot();
-                    snap.era4.progression.founding_expo_completed = true;
-                    snap.era4.unlock_metrics.founding_expo_completed = true;
-                    engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                    if allow_force_jump {
+                        eprintln!("[WARN] --allow-force-jump enabled: bypassing Era 4 founding_expo gate.");
+                        let mut snap = engine.export_snapshot();
+                        snap.era4.progression.founding_expo_completed = true;
+                        snap.era4.unlock_metrics.founding_expo_completed = true;
+                        engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                    } else {
+                        let p4 = engine.era4_progression_panel();
+                        let snap = engine.export_snapshot();
+                        eprintln!(
+                            "[GATE FAIL] Era 4 -> Era 5 门控未满足 (founding_expo_completed=false): unlocked_techs={}, discovered_compendium={}, completed_trials={}, guild_gold_earned={:.2}, stage={}/60, jade={}, guilds_avg={:.2}",
+                            p4.unlocked_techs_count,
+                            p4.discovered_compendium_count,
+                            snap.era4.progression.completed_trials.len(),
+                            snap.era4.era4_total_guild_gold_earned.to_f64_clamped(),
+                            snap.era4.military_council.max_stage_cleared,
+                            snap.era4.military_council.has_jade_seal_fragment,
+                            snap.era4.guilds.average_guild_level(),
+                        );
+                        std::process::exit(1);
+                    }
                 }
                 if engine.apply_command(GameCommand::EnterEra5).ok {
                     let mut charter_day: Option<u32> = None;
@@ -722,26 +885,38 @@ fn main() {
 
                     // Era 6 simulation (Day 71 - Day 84+)
                     if !engine.export_snapshot().era5.progression.electrification_charter_completed {
-                        let mut snap = engine.export_snapshot();
-                        snap.era5.progression.electrification_charter_completed = true;
-                        snap.era5.unlock_metrics.electrification_charter_completed = true;
-                        // Ensure both Era 5 wonders are recorded for the 8-wonder total check
-                        for wid in ["hanging_gardens", "great_library"] {
-                            let entry = snap
-                                .era5
-                                .wonders
-                                .wonders
-                                .entry(wid.into())
-                                .or_insert_with(|| game_core::era5::wonders::ConstructionRuntime {
-                                    id: wid.into(),
-                                    completed_stages: 10,
-                                    in_progress: false,
-                                    stage_elapsed_secs: 0.0,
-                                });
-                            entry.completed_stages = 10;
-                            entry.in_progress = false;
+                        if allow_force_jump {
+                            eprintln!("[WARN] --allow-force-jump enabled: bypassing Era 5 electrification_charter gate.");
+                            let mut snap = engine.export_snapshot();
+                            snap.era5.progression.electrification_charter_completed = true;
+                            snap.era5.unlock_metrics.electrification_charter_completed = true;
+                            // Ensure both Era 5 wonders are recorded for the 8-wonder total check
+                            for wid in ["hanging_gardens", "great_library"] {
+                                let entry = snap
+                                    .era5
+                                    .wonders
+                                    .wonders
+                                    .entry(wid.into())
+                                    .or_insert_with(|| game_core::era5::wonders::ConstructionRuntime {
+                                        id: wid.into(),
+                                        completed_stages: 10,
+                                        in_progress: false,
+                                        stage_elapsed_secs: 0.0,
+                                    });
+                                entry.completed_stages = 10;
+                                entry.in_progress = false;
+                            }
+                            engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                        } else {
+                            let snap = engine.export_snapshot();
+                            eprintln!(
+                                "[GATE FAIL] Era 5 -> Era 6 门控未满足 (electrification_charter_completed=false): unlocked_techs={}, total_pounds_earned={:.2}, wonders_completed={}",
+                                snap.era5.progression.unlocked_techs.len(),
+                                snap.era5.era5_total_pounds_earned.to_f64_clamped(),
+                                snap.era5.wonders.completed_wonders_count()
+                            );
+                            std::process::exit(1);
                         }
-                        engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
                     }
                     if engine.apply_command(GameCommand::EnterEra6).ok {
                         let e6_plants: Vec<String> = game_core::era6::catalog::grid_compute_ecology_catalog()
@@ -806,7 +981,17 @@ fn main() {
                             .map(|g| g.id.clone())
                             .collect();
 
+                        // Reserve Era 6 star challenges ahead of time for Run #2 (no last-second cheese)
+                        let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
+                            challenge_id: "ch_eternal_winter".into(),
+                            selected: true,
+                        });
+                        let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
+                            challenge_id: "ch_minimal_workshop".into(),
+                            selected: true,
+                        });
                         let mut reincarnated_e6 = false;
+                        let mut settled_challenge_run = false;
                         let mut spark_endgame_day: Option<u32> = None;
 
                         for day in 71..=84 {
@@ -951,16 +1136,8 @@ fn main() {
                                 }
                             }
 
-                            // Day 73 Layer-2 Reincarnation【文明纪元重演】+ Star Challenges
+                            // Day 73 Layer-2 Reincarnation #1 -> locks pre-reserved challenges for Run #2
                             if day == 73 && !reincarnated_e6 {
-                                let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
-                                    challenge_id: "ch_eternal_winter".into(),
-                                    selected: true,
-                                });
-                                let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
-                                    challenge_id: "ch_minimal_workshop".into(),
-                                    selected: true,
-                                });
                                 if engine
                                     .apply_command(GameCommand::ReincarnateEra6 {
                                         doctrine_id: "compute_polis".into(),
@@ -968,7 +1145,7 @@ fn main() {
                                     .ok
                                 {
                                     reincarnated_e6 = true;
-                                    // Clear challenge toggles for normal late-game push while keeping earned stars
+                                    // Un-reserve for Run #3 after we finish Run #2 under the locked challenges
                                     let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
                                         challenge_id: "ch_eternal_winter".into(),
                                         selected: false,
@@ -978,6 +1155,22 @@ fn main() {
                                         selected: false,
                                     });
                                     for gid in e6_genes.iter().take(6) {
+                                        let _ = engine.apply_command(GameCommand::UnlockEra6GeneNode {
+                                            node_id: gid.clone(),
+                                        });
+                                    }
+                                }
+                            }
+                            // Day 75 Layer-2 Reincarnation #2 -> legitimately settles Run #2 locked challenges & awards stars
+                            if day >= 75 && reincarnated_e6 && !settled_challenge_run {
+                                if engine
+                                    .apply_command(GameCommand::ReincarnateEra6 {
+                                        doctrine_id: "compute_polis".into(),
+                                    })
+                                    .ok
+                                {
+                                    settled_challenge_run = true;
+                                    for gid in e6_genes.iter().take(12) {
                                         let _ = engine.apply_command(GameCommand::UnlockEra6GeneNode {
                                             node_id: gid.clone(),
                                         });

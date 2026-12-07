@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -120,7 +121,7 @@ impl Era3ProgressionState {
         1.0 + (self.unlocked_techs.len() as f64) * 0.06
     }
 
-    /// +2% per discovered entry in category (AdditiveMul with softcap above +200%).
+    /// Unified compendium multiplier for a category.
     pub fn compendium_category_multiplier(&self, category: &str) -> f64 {
         let cat = automation_tech_compendium_catalog();
         let cnt = cat
@@ -129,12 +130,7 @@ impl Era3ProgressionState {
             .filter(|e| e.category == category)
             .filter(|e| self.discovered_compendium.iter().any(|d| d == &e.id))
             .count();
-        let raw_bonus = (cnt as f64) * 0.02;
-        if raw_bonus > 2.0 {
-            1.0 + 2.0 + (raw_bonus - 2.0).sqrt()
-        } else {
-            1.0 + raw_bonus
-        }
+        crate::bignum::unified_compendium_multiplier(cnt)
     }
 
     pub fn discover_entry(&mut self, entry_id: &str) -> bool {
@@ -187,6 +183,7 @@ impl Era3ProgressionState {
     }
 
     pub fn average_compendium_multiplier(&self) -> f64 {
+        static CAT_INDEX: OnceLock<HashMap<String, usize>> = OnceLock::new();
         const CATS: [&str; 7] = [
             "villager_elder",
             "wilderness_fish",
@@ -196,9 +193,25 @@ impl Era3ProgressionState {
             "relic_frag",
             "militia_foe",
         ];
-        let sum: f64 = CATS
+        let index = CAT_INDEX.get_or_init(|| {
+            let cat = automation_tech_compendium_catalog();
+            let mut map = HashMap::with_capacity(cat.compendium.len());
+            for entry in &cat.compendium {
+                if let Some(pos) = CATS.iter().position(|c| *c == entry.category) {
+                    map.insert(entry.id.clone(), pos);
+                }
+            }
+            map
+        });
+        let mut counts = [0_usize; 7];
+        for id in &self.discovered_compendium {
+            if let Some(&pos) = index.get(id) {
+                counts[pos] += 1;
+            }
+        }
+        let sum: f64 = counts
             .iter()
-            .map(|c| self.compendium_category_multiplier(c))
+            .map(|&cnt| crate::bignum::unified_compendium_multiplier(cnt))
             .sum();
         sum / (CATS.len() as f64)
     }

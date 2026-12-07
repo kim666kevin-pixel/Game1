@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "revision": 12,
+  "last_tick_ms": 100000,
+  "focus_energy": 45.0,
+  "offline_flux_secs": 300.0,
+  "auto_replant": true,
+  "skin_id": "ime",
+  "unlocked_techs": ["t_farm_1"],
+  "resources": {
+    "coin": { "mantissa": 1.2, "exponent": 3 },
+    "wheat": { "mantissa": 5.0, "exponent": 1 }
+  }
+}

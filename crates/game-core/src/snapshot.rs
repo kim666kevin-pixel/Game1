@@ -92,6 +92,10 @@ pub struct SaveSnapshot {
     pub endgame: EndgameState,
     pub workforce: WorkforcePool,
     pub focus_buffer_secs: f64,
+    #[serde(default)]
+    pub focus_idle_secs: f64,
+    #[serde(default)]
+    pub focus_sensor_mode: crate::command::FocusSensorMode,
     pub workflow_energy: f64,
     pub overdrive_secs: f64,
     pub tool_enchant_secs: f64,
@@ -154,6 +158,8 @@ impl Default for SaveSnapshot {
             endgame: EndgameState::default(),
             workforce: WorkforcePool::default(),
             focus_buffer_secs: 0.0,
+            focus_idle_secs: 0.0,
+            focus_sensor_mode: crate::command::FocusSensorMode::Standard,
             workflow_energy: 0.0,
             overdrive_secs: 0.0,
             tool_enchant_secs: 0.0,

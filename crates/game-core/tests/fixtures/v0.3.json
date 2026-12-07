@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "revision": 120,
+  "last_tick_ms": 1200000,
+  "focus_energy": 70.0,
+  "offline_flux_secs": 1200.0,
+  "auto_replant": true,
+  "skin_id": "ime",
+  "unlocked_techs": ["t_farm_1", "t_soil_1"],
+  "resources": {
+    "coin": { "mantissa": 1.0, "exponent": 7 }
+  },
+  "era2": {
+    "unlocked": true,
+    "silver_coins": { "mantissa": 5.0, "exponent": 4 },
+    "reputation": 1200,
+    "kitchen": {
+      "discovered_dishes": ["dish_01"]
+    }
+  }
+}

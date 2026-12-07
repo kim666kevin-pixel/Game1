@@ -2,6 +2,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::workforce::WorkforceOverviewDto;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum FocusSensorMode {
+    #[default]
+    Standard,
+    Pomodoro,
+}
+
 /// Standardized JSON Command API shared by PC L1/L2/L3 and future mobile clients.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
@@ -431,6 +438,7 @@ pub enum GameCommand {
     UseEra6Clue { clue_id: String },
     CompleteEra6Trial { trial_id: String },
     CompleteEra6SparkEndgame,
+    SetFocusSensorMode { mode: FocusSensorMode },
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -626,6 +634,8 @@ pub struct HudSummaryDto {
     pub singularity_pulse_max: u32,
     #[serde(default)]
     pub era6_rate_display: String,
+    #[serde(default)]
+    pub focus_inertia_phase: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1760,3 +1760,77 @@ body.theme-dim .float-gain {
   white-space: nowrap;
   font-weight: 600;
 }
+
+@keyframes hairlineBreathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.68; }
+}
+
+.l1-focus-hairline.breathe {
+  animation: hairlineBreathe 2.4s ease-in-out infinite;
+}
+
+.l1-focus-hairline.fast-decay {
+  opacity: 0.72;
+  filter: saturate(0.45);
+}
+
+.l1-pomo-pill {
+  border: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--ink-secondary);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.l1-pomo-pill.active {
+  border-color: var(--amber-border);
+  background: var(--amber-50);
+  color: var(--amber-600);
+}
+
+.l2-pomo-btn {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  font-size: 10px;
+  padding: 1px 7px;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.l2-pomo-btn.active {
+  border-color: var(--amber-border);
+  background: var(--amber-50);
+  color: var(--amber-600);
+  font-weight: 600;
+}
+
+.save-error-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--rose-50);
+  border: 1px solid var(--rose-border);
+  color: var(--rose-600);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.hmi-synergy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+}

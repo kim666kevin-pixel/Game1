@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::bignum::softcap;
+use crate::bignum::unified_compendium_multiplier;
 use crate::compendium::CompendiumEntryState;
 
 use super::catalog::{tech_compendium_catalog, E6MilestoneDef, E6TechDef, E6TrialDef};
@@ -95,6 +96,7 @@ pub struct Era6CompendiumPanelDto {
     pub total_count: usize,
     pub bonus_per_entry_pct: f64,
     pub compendium_multiplier: f64,
+    pub world_expo_multiplier: f64,
     pub clues: HashMap<String, u64>,
     pub trials: Vec<Era6TrialViewDto>,
     pub completed_trials_count: usize,
@@ -107,12 +109,20 @@ impl Era6ProgressionState {
     }
 
     pub fn tech_multiplier(&self, bonus_key: &str) -> f64 {
-        let cat = tech_compendium_catalog();
+        static TECH_INDEX: OnceLock<HashMap<String, (String, f64)>> = OnceLock::new();
+        let index = TECH_INDEX.get_or_init(|| {
+            let cat = tech_compendium_catalog();
+            let mut map = HashMap::with_capacity(cat.techs.len());
+            for t in &cat.techs {
+                map.insert(t.id.clone(), (t.bonus_key.clone(), t.bonus_val));
+            }
+            map
+        });
         let mut add = 0.0;
         for tid in &self.unlocked_techs {
-            if let Some(def) = cat.techs.iter().find(|t| &t.id == tid) {
-                if def.bonus_key == bonus_key {
-                    add += def.bonus_val;
+            if let Some((key, val)) = index.get(tid) {
+                if key == bonus_key {
+                    add += *val;
                 }
             }
         }
@@ -140,20 +150,32 @@ impl Era6ProgressionState {
         (discovered, hinted, total)
     }
 
+    /// Strict unified softcap compendium multiplier (800 entries converge at ~4.96x, <= 5.0x).
     pub fn compendium_multiplier(
+        &self,
+        _expo_completed: bool,
+        _total_game_compendium: usize,
+    ) -> f64 {
+        let (discovered, _, _) = self.compendium_counts();
+        unified_compendium_multiplier(discovered)
+    }
+
+    /// Independent World Expo Pavilion multiplier: activates at >= 2,000 total compendium entries.
+    /// Base cap 2.5x; with inspiration `e6_insp_16` (《万国收藏家》) cap rises to 3.0x.
+    pub fn world_expo_multiplier(
         &self,
         expo_completed: bool,
         total_game_compendium: usize,
     ) -> f64 {
-        let (discovered, _, _) = self.compendium_counts();
-        let per_entry = if expo_completed && total_game_compendium >= 2_000 {
-            0.04
-        } else {
-            0.02
-        };
-        let raw_add = (discovered as f64) * per_entry;
-        let soft_add = softcap(raw_add, 12.0, 0.55);
-        1.0 + soft_add
+        if !expo_completed || total_game_compendium < 2_000 {
+            return 1.0;
+        }
+        let collector_inspired = self
+            .unlocked_inspirations
+            .iter()
+            .any(|i| i == "e6_insp_16");
+        let cap = if collector_inspired { 2.0 } else { 1.5 };
+        1.0 + ((total_game_compendium as f64) / 2_000.0).min(cap)
     }
 
     pub fn unlock_tech(
@@ -525,6 +547,7 @@ impl Era6ProgressionState {
             total_count: total,
             bonus_per_entry_pct: per_entry_pct,
             compendium_multiplier: self.compendium_multiplier(expo_completed, total_game_compendium),
+            world_expo_multiplier: self.world_expo_multiplier(expo_completed, total_game_compendium),
             clues: self.clues.clone(),
             trials,
             completed_trials_count: self.completed_trials.len(),

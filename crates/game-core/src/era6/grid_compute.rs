@@ -7,6 +7,124 @@ use crate::workforce::WorkforcePool;
 
 use super::catalog::grid_compute_ecology_catalog;
 
+pub const MAX_NESTING_DEPTH: usize = 3;
+pub const MAX_SCRIPT_ACTIONS_PER_TICK: u64 = 64;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub enum E6ScriptCondition {
+    Always,
+    GridRedundancyBelow(f64),
+    GridRedundancyAbove(f64),
+    NetCarbonPositive,
+    CycleIsExpansion,
+    CycleIsCrisis,
+    WonderInProgress,
+    CreditsAbove(f64),
+}
+
+impl E6ScriptCondition {
+    pub fn parse(raw: &str) -> Self {
+        let s = raw.trim().to_ascii_lowercase();
+        if let Some(val) = s.strip_prefix("grid_redundancy_below:") {
+            return Self::GridRedundancyBelow(val.parse::<f64>().ok().filter(|v| v.is_finite()).unwrap_or(120.0));
+        }
+        if let Some(val) = s.strip_prefix("grid_redundancy_above:") {
+            return Self::GridRedundancyAbove(val.parse::<f64>().ok().filter(|v| v.is_finite()).unwrap_or(140.0));
+        }
+        if let Some(val) = s.strip_prefix("credits_above:") {
+            return Self::CreditsAbove(val.parse::<f64>().ok().filter(|v| v.is_finite()).unwrap_or(100_000.0));
+        }
+        match s.as_str() {
+            "grid_redundancy_below" => Self::GridRedundancyBelow(120.0),
+            "grid_redundancy_above" => Self::GridRedundancyAbove(140.0),
+            "net_carbon_positive" | "carbon_positive" => Self::NetCarbonPositive,
+            "cycle_is_expansion" | "cycle_expansion" | "cycle_boom" => Self::CycleIsExpansion,
+            "cycle_is_crisis" | "cycle_crisis" => Self::CycleIsCrisis,
+            "wonder_in_progress" => Self::WonderInProgress,
+            "credits_above" => Self::CreditsAbove(100_000.0),
+            _ => Self::Always,
+        }
+    }
+
+    pub fn evaluate(&self, ctx: &E6ScriptEvalContext) -> bool {
+        match self {
+            Self::Always => true,
+            Self::GridRedundancyBelow(th) => ctx.grid_redundancy_pct < *th,
+            Self::GridRedundancyAbove(th) => ctx.grid_redundancy_pct > *th,
+            Self::NetCarbonPositive => ctx.net_carbon_emission > 0.0,
+            Self::CycleIsExpansion => {
+                ctx.cycle_id.contains("boom") || ctx.cycle_id.contains("expansion")
+            }
+            Self::CycleIsCrisis => {
+                ctx.cycle_id.contains("crisis") || ctx.cycle_id.contains("recession")
+            }
+            Self::WonderInProgress => ctx.wonder_in_progress,
+            Self::CreditsAbove(th) => ctx.global_credits >= *th,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub enum E6ScriptAction {
+    RebalanceGrid,
+    PrioritizeCleanPower,
+    SetRateLowForBuild,
+    SetRateHighForYield,
+    AutoTradeDerivative,
+    BoostWonderConstruction,
+    BoostSubTimelines,
+    NoOp,
+}
+
+impl E6ScriptAction {
+    pub fn parse(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "rebalance_grid" => Self::RebalanceGrid,
+            "prioritize_clean_power" | "clean_power" => Self::PrioritizeCleanPower,
+            "set_rate_low_for_build" | "set_rate_low" => Self::SetRateLowForBuild,
+            "set_rate_high_for_yield" | "set_rate_high" => Self::SetRateHighForYield,
+            "auto_trade_derivative" | "trade_derivative" => Self::AutoTradeDerivative,
+            "boost_wonder_construction" | "boost_wonder" => Self::BoostWonderConstruction,
+            "boost_sub_timelines" | "boost_timelines" => Self::BoostSubTimelines,
+            "noop" | "none" => Self::NoOp,
+            _ => Self::RebalanceGrid,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct E6ScriptEvalContext {
+    pub grid_redundancy_pct: f64,
+    pub net_carbon_emission: f64,
+    pub cycle_id: String,
+    pub wonder_in_progress: bool,
+    pub global_credits: f64,
+    pub no_commerce: bool,
+}
+
+impl E6ScriptEvalContext {
+    pub fn from_power_summary(summary: &PowerSummary) -> Self {
+        Self {
+            grid_redundancy_pct: summary.redundancy_pct,
+            net_carbon_emission: summary.net_carbon_emission,
+            cycle_id: String::new(),
+            wonder_in_progress: false,
+            global_credits: 0.0,
+            no_commerce: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct E6ScriptBatchEffects {
+    pub desired_interest_rate_pct: Option<f64>,
+    pub clean_power_streak_bonus_secs: f64,
+    pub wonder_boost_secs: f64,
+    pub timeline_boost_secs: f64,
+    pub grid_rebalance_flops: f64,
+    pub auto_trade_triggers: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct E6ScriptSlot {
@@ -14,8 +132,36 @@ pub struct E6ScriptSlot {
     pub enabled: bool,
     pub condition: String,
     pub action: String,
+    #[serde(default)]
+    pub condition_enum: Option<E6ScriptCondition>,
+    #[serde(default)]
+    pub action_enum: Option<E6ScriptAction>,
     pub subroutine_id: Option<String>,
     pub executions: u64,
+}
+
+impl E6ScriptSlot {
+    pub fn effective_condition(&self) -> E6ScriptCondition {
+        self.condition_enum
+            .clone()
+            .unwrap_or_else(|| E6ScriptCondition::parse(&self.condition))
+    }
+
+    pub fn effective_action(&self) -> E6ScriptAction {
+        self.action_enum
+            .clone()
+            .unwrap_or_else(|| E6ScriptAction::parse(&self.action))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct E6ScriptSlotDto {
+    pub slot_idx: usize,
+    pub enabled: bool,
+    pub condition: String,
+    pub action: String,
+    pub subroutine_id: Option<String>,
+    pub execution_count: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,6 +201,8 @@ impl Default for GridComputeState {
                     enabled: false,
                     condition: "always".to_string(),
                     action: "rebalance_grid".to_string(),
+                    condition_enum: Some(E6ScriptCondition::Always),
+                    action_enum: Some(E6ScriptAction::RebalanceGrid),
                     subroutine_id: None,
                     executions: 0,
                 })
@@ -88,6 +236,7 @@ pub struct GridComputeTickResult {
     pub flops_generated: f64,
     pub script_executions: u64,
     pub newly_activated_utopia: bool,
+    pub script_effects: E6ScriptBatchEffects,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -132,6 +281,7 @@ pub struct Era6GridComputePanelDto {
     pub active_script_slots: usize,
     pub script_poll_interval_secs: f64,
     pub script_total_executions: u64,
+    pub script_slots: Vec<E6ScriptSlotDto>,
     pub ai_optimizer_unlocked: bool,
     pub ai_optimizer_enabled: bool,
     pub quantum_overclock_remaining_secs: u32,
@@ -149,6 +299,8 @@ impl GridComputeState {
                     enabled: false,
                     condition: "always".to_string(),
                     action: "rebalance_grid".to_string(),
+                    condition_enum: Some(E6ScriptCondition::Always),
+                    action_enum: Some(E6ScriptAction::RebalanceGrid),
                     subroutine_id: None,
                     executions: 0,
                 });
@@ -297,6 +449,8 @@ impl GridComputeState {
                     enabled: false,
                     condition: "always".to_string(),
                     action: "rebalance_grid".to_string(),
+                    condition_enum: Some(E6ScriptCondition::Always),
+                    action_enum: Some(E6ScriptAction::RebalanceGrid),
                     subroutine_id: None,
                     executions: 0,
                 });
@@ -320,17 +474,56 @@ impl GridComputeState {
             ));
         }
         self.ensure_slot_capacity(max_slots as u32);
+        let cleaned_sub = subroutine_id.filter(|s| !s.trim().is_empty());
+        if let Some(ref sub) = cleaned_sub {
+            if let Some(target_idx) = Self::parse_subroutine_slot(sub) {
+                if target_idx == slot_idx {
+                    return Err("脚本子程序禁止自引用".to_string());
+                }
+                if target_idx >= max_slots {
+                    return Err(format!("子程序目标槽位 #{target_idx} 尚未解锁"));
+                }
+                // Check nesting depth & cycles: depth 1 = slot -> target_idx.
+                let mut cur = Some(target_idx);
+                let mut depth = 1_usize;
+                while let Some(idx) = cur {
+                    if depth > MAX_NESTING_DEPTH {
+                        return Err(format!(
+                            "脚本嵌套递归深度超过上限 {MAX_NESTING_DEPTH} 层"
+                        ));
+                    }
+                    let next = self
+                        .script_slots
+                        .get(idx)
+                        .and_then(|s| s.subroutine_id.as_deref())
+                        .and_then(Self::parse_subroutine_slot);
+                    if next == Some(slot_idx) {
+                        return Err("检测到脚本子程序循环引用".to_string());
+                    }
+                    cur = next;
+                    depth += 1;
+                }
+            }
+        }
         if let Some(slot) = self.script_slots.get_mut(slot_idx) {
             slot.enabled = enabled;
             if !condition.trim().is_empty() {
+                slot.condition_enum = Some(E6ScriptCondition::parse(&condition));
                 slot.condition = condition;
             }
             if !action.trim().is_empty() {
+                slot.action_enum = Some(E6ScriptAction::parse(&action));
                 slot.action = action;
             }
-            slot.subroutine_id = subroutine_id.filter(|s| !s.trim().is_empty());
+            slot.subroutine_id = cleaned_sub;
         }
         Ok(())
+    }
+
+    fn parse_subroutine_slot(sub: &str) -> Option<usize> {
+        let trimmed = sub.trim();
+        let num_str = trimmed.strip_prefix("slot_").unwrap_or(trimmed);
+        num_str.parse::<usize>().ok()
     }
 
     pub fn toggle_ai_optimizer(
@@ -415,7 +608,30 @@ impl GridComputeState {
         workforce: &WorkforcePool,
         era1_orchard_units: u32,
         info_ai_topics_done: usize,
+        unlocked_techs: &[String],
+    ) -> GridComputeTickResult {
+        let summary = self.power_summary(era1_orchard_units);
+        let ctx = E6ScriptEvalContext::from_power_summary(&summary);
+        self.advance_with_context(
+            dt_secs,
+            focus_energy,
+            workforce,
+            era1_orchard_units,
+            info_ai_topics_done,
+            unlocked_techs,
+            &ctx,
+        )
+    }
+
+    pub fn advance_with_context(
+        &mut self,
+        dt_secs: f64,
+        focus_energy: f64,
+        workforce: &WorkforcePool,
+        era1_orchard_units: u32,
+        info_ai_topics_done: usize,
         _unlocked_techs: &[String],
+        script_ctx: &E6ScriptEvalContext,
     ) -> GridComputeTickResult {
         if dt_secs <= 0.0 || !dt_secs.is_finite() {
             return GridComputeTickResult::default();
@@ -496,22 +712,96 @@ impl GridComputeState {
         self.flops_reserve += flops_generated;
         self.total_flops_generated += flops_generated;
 
-        // 0.5s script polling
+        // 0.5s script polling with structured condition/action evaluation, nested subroutine calls, and batch equivalent settlement
         let poll_interval = cat.script_spec.poll_interval_secs.max(0.5);
         self.script_poll_accum_secs += dt_secs;
         let ticks = (self.script_poll_accum_secs / poll_interval).floor() as u64;
         let mut script_executions = 0;
+        let mut script_effects = E6ScriptBatchEffects::default();
         if ticks > 0 {
             self.script_poll_accum_secs -= (ticks as f64) * poll_interval;
             let max_slots = self.max_unlocked_script_slots(info_ai_topics_done) as usize;
-            let mut active_count = 0_u64;
-            for slot in self.script_slots.iter_mut().take(max_slots) {
-                if slot.enabled {
-                    slot.executions += ticks;
-                    active_count += 1;
+            let mut per_slot_counts = vec![0_u64; self.script_slots.len()];
+            let mut single_tick_actions = 0_u64;
+
+            for root_idx in 0..max_slots.min(self.script_slots.len()) {
+                if single_tick_actions >= MAX_SCRIPT_ACTIONS_PER_TICK {
+                    break;
+                }
+                if !self.script_slots[root_idx].enabled {
+                    continue;
+                }
+                let mut cur_idx = Some(root_idx);
+                let mut depth = 0_usize;
+                let mut visited = [false; 64];
+                while let Some(idx) = cur_idx {
+                    if depth > MAX_NESTING_DEPTH
+                        || idx >= max_slots
+                        || idx >= self.script_slots.len()
+                        || single_tick_actions >= MAX_SCRIPT_ACTIONS_PER_TICK
+                    {
+                        break;
+                    }
+                    if idx < visited.len() {
+                        if visited[idx] {
+                            break;
+                        }
+                        visited[idx] = true;
+                    }
+                    let slot = &self.script_slots[idx];
+                    if !slot.enabled || !slot.effective_condition().evaluate(script_ctx) {
+                        break;
+                    }
+                    per_slot_counts[idx] += 1;
+                    single_tick_actions += 1;
+                    match slot.effective_action() {
+                        E6ScriptAction::RebalanceGrid => {
+                            script_effects.grid_rebalance_flops += 0.5 * (ticks as f64);
+                        }
+                        E6ScriptAction::PrioritizeCleanPower => {
+                            script_effects.clean_power_streak_bonus_secs += 0.25 * (ticks as f64);
+                        }
+                        E6ScriptAction::SetRateLowForBuild => {
+                            script_effects.desired_interest_rate_pct = Some(1.5);
+                        }
+                        E6ScriptAction::SetRateHighForYield => {
+                            script_effects.desired_interest_rate_pct = Some(10.0);
+                        }
+                        E6ScriptAction::AutoTradeDerivative => {
+                            if !script_ctx.no_commerce {
+                                script_effects.auto_trade_triggers += ticks;
+                            }
+                        }
+                        E6ScriptAction::BoostWonderConstruction => {
+                            script_effects.wonder_boost_secs += 0.25 * (ticks as f64);
+                        }
+                        E6ScriptAction::BoostSubTimelines => {
+                            script_effects.timeline_boost_secs += 0.25 * (ticks as f64);
+                        }
+                        E6ScriptAction::NoOp => {}
+                    }
+                    cur_idx = slot
+                        .subroutine_id
+                        .as_deref()
+                        .and_then(Self::parse_subroutine_slot);
+                    depth += 1;
                 }
             }
-            script_executions = active_count * ticks;
+
+            for (idx, count) in per_slot_counts.into_iter().enumerate() {
+                if count > 0 {
+                    let add = count * ticks;
+                    self.script_slots[idx].executions += add;
+                    script_executions += add;
+                }
+            }
+            if script_effects.grid_rebalance_flops > 0.0 {
+                self.flops_reserve += script_effects.grid_rebalance_flops;
+                self.total_flops_generated += script_effects.grid_rebalance_flops;
+            }
+            if script_effects.clean_power_streak_bonus_secs > 0.0 && summary.net_carbon_emission <= 0.0 {
+                self.zero_carbon_streak_secs += script_effects.clean_power_streak_bonus_secs;
+            }
             self.script_total_executions += script_executions;
         }
 
@@ -521,6 +811,7 @@ impl GridComputeState {
             flops_generated,
             script_executions,
             newly_activated_utopia,
+            script_effects,
         }
     }
 
@@ -609,11 +900,132 @@ impl GridComputeState {
             active_script_slots: active_slots,
             script_poll_interval_secs: cat.script_spec.poll_interval_secs,
             script_total_executions: self.script_total_executions,
+            script_slots: self
+                .script_slots
+                .iter()
+                .take(unlocked_slots as usize)
+                .map(|s| E6ScriptSlotDto {
+                    slot_idx: s.slot_idx,
+                    enabled: s.enabled,
+                    condition: s.condition.clone(),
+                    action: s.action.clone(),
+                    subroutine_id: s.subroutine_id.clone(),
+                    execution_count: s.executions,
+                })
+                .collect(),
             ai_optimizer_unlocked: self.ai_optimizer_unlocked(info_ai_topics_done),
             ai_optimizer_enabled: self.ai_optimizer_enabled,
             quantum_overclock_remaining_secs: self.quantum_overclock_remaining_secs.ceil() as u32,
             grid_workforce: workforce.allocated_on("prof_grid_energy"),
             compute_workforce: workforce.allocated_on("prof_compute_flops"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn e6_script_nesting_depth_and_cycle_guard() {
+        let mut gc = GridComputeState::default();
+        gc.compute_tier = 4;
+        gc.ensure_slot_capacity(36);
+
+        // Self-reference rejected
+        assert!(gc
+            .configure_script_slot(0, true, "always".into(), "rebalance_grid".into(), Some("slot_0".into()), 1)
+            .is_err());
+
+        // Valid chain up to depth 3: 3 -> 2 -> 1 -> 0
+        assert!(gc
+            .configure_script_slot(1, true, "always".into(), "rebalance_grid".into(), Some("slot_0".into()), 1)
+            .is_ok());
+        assert!(gc
+            .configure_script_slot(2, true, "always".into(), "rebalance_grid".into(), Some("slot_1".into()), 1)
+            .is_ok());
+        assert!(gc
+            .configure_script_slot(3, true, "always".into(), "rebalance_grid".into(), Some("slot_2".into()), 1)
+            .is_ok());
+
+        // Depth 4 rejected: 4 -> 3 -> 2 -> 1 -> 0
+        assert!(gc
+            .configure_script_slot(4, true, "always".into(), "rebalance_grid".into(), Some("slot_3".into()), 1)
+            .is_err());
+
+        // Cycle rejected: 0 -> 2 -> 1 -> 0
+        assert!(gc
+            .configure_script_slot(0, true, "always".into(), "rebalance_grid".into(), Some("slot_2".into()), 1)
+            .is_err());
+    }
+
+    #[test]
+    fn e6_r02_structured_eval_subroutine_chain_and_batch_equivalence() {
+        let wf = WorkforcePool::default();
+        let mut gc_batch = GridComputeState::default();
+        gc_batch.compute_tier = 4;
+        gc_batch.ensure_slot_capacity(36);
+
+        // Slot 0 (subroutine) -> Slot 1 (root): wonder_in_progress -> boost_wonder_construction -> calls slot_0 (set_rate_low_for_build)
+        assert!(gc_batch
+            .configure_script_slot(
+                0,
+                true,
+                "credits_above:1000".into(),
+                "set_rate_low_for_build".into(),
+                None,
+                1,
+            )
+            .is_ok());
+        assert!(gc_batch
+            .configure_script_slot(
+                1,
+                true,
+                "wonder_in_progress".into(),
+                "boost_wonder_construction".into(),
+                Some("slot_0".into()),
+                1,
+            )
+            .is_ok());
+        // Slot 2: false condition -> must not execute
+        assert!(gc_batch
+            .configure_script_slot(
+                2,
+                true,
+                "cycle_is_crisis".into(),
+                "set_rate_high_for_yield".into(),
+                None,
+                1,
+            )
+            .is_ok());
+
+        let mut gc_stepped = gc_batch.clone();
+        let ctx = E6ScriptEvalContext {
+            grid_redundancy_pct: 150.0,
+            net_carbon_emission: 0.0,
+            cycle_id: "cycle_boom".to_string(),
+            wonder_in_progress: true,
+            global_credits: 50_000.0,
+            no_commerce: false,
+        };
+
+        // 1x 60s batch step
+        let res_batch = gc_batch.advance_with_context(60.0, 0.0, &wf, 0, 1, &[], &ctx);
+        // 120x 0.5s steps
+        let mut stepped_wonder_boost = 0.0;
+        let mut stepped_execs = 0;
+        for _ in 0..120 {
+            let r = gc_stepped.advance_with_context(0.5, 0.0, &wf, 0, 1, &[], &ctx);
+            stepped_wonder_boost += r.script_effects.wonder_boost_secs;
+            stepped_execs += r.script_executions;
+        }
+
+        // Exact equivalence between 60s batch and 120 * 0.5s steps
+        assert_eq!(res_batch.script_executions, stepped_execs);
+        assert!((res_batch.script_effects.wonder_boost_secs - stepped_wonder_boost).abs() < 1e-6);
+        assert_eq!(res_batch.script_effects.desired_interest_rate_pct, Some(1.5));
+        assert_eq!(gc_batch.script_slots[0].executions, 240); // called once as root (120) + once as sub of slot_1 (120)
+        assert_eq!(gc_batch.script_slots[1].executions, 120);
+        assert_eq!(gc_batch.script_slots[2].executions, 0);
     }
 }

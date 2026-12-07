@@ -75,7 +75,7 @@ use game_core::inventory::InventoryPanelDto;
 use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
 use game_core::{CompendiumEndgamePanelDto, CraftPanelDto, GameEngine, WonderPanelDto};
 use local_server::LocalServerHandle;
-use persistence::{AsyncSaveHandle, SaveStore};
+use persistence::{AsyncSaveHandle, SaveStatus, SaveStore};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WindowEvent};
@@ -825,6 +825,11 @@ fn dispatch_command(
 }
 
 #[tauri::command]
+fn get_save_status(state: tauri::State<'_, EngineState>) -> SaveStatus {
+    state.saver.status()
+}
+
+#[tauri::command]
 fn get_sensor_mode(state: tauri::State<'_, EngineState>) -> Result<FocusSensorMode, String> {
     state.sensor_mode.lock().map(|m| *m).map_err(|e| e.to_string())
 }
@@ -1015,6 +1020,7 @@ pub fn run() {
             get_era6_tech_panel,
             get_era6_compendium_panel,
             dispatch_command,
+            get_save_status,
             get_sensor_mode,
             set_sensor_mode,
             set_capture_excluded,
@@ -1046,7 +1052,7 @@ pub fn run() {
 
             let bg_engine = Arc::clone(&engine);
             let bg_sensor = Arc::clone(&sensor_mode);
-            let bg_saver = saver;
+            let bg_saver = saver.clone();
             std::thread::spawn(move || {
                 let mut tick_count: u64 = 0;
                 loop {
@@ -1086,6 +1092,7 @@ pub fn run() {
                 app.handle().clone(),
                 Arc::clone(&engine),
                 Arc::clone(&sensor_mode),
+                saver.clone(),
                 static_dir,
             )
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
@@ -1097,6 +1104,17 @@ pub fn run() {
                 let _ = win32_stealth::apply_no_activate_and_toolwindow(&l1);
                 let _ = win32_stealth::set_capture_excluded(&l1, true);
                 let _ = win32_stealth::position_default_bottom_right(&l1);
+                let l1_app = app.handle().clone();
+                l1.on_window_event(move |event| {
+                    if matches!(event, WindowEvent::CloseRequested { .. }) {
+                        let state = l1_app.state::<EngineState>();
+                        let snap = state.engine.lock().ok().map(|g| g.export_snapshot());
+                        if let Some(snap) = snap {
+                            let _ = state.saver.flush_sync(&snap);
+                        }
+                        state.saver.shutdown_and_join();
+                    }
+                });
             }
 
             if let Some(l2) = app.get_webview_window("l2-drawer") {
@@ -1139,9 +1157,11 @@ pub fn run() {
                     }
                     "quit_app" => {
                         let state = app.state::<EngineState>();
-                        if let Ok(g) = state.engine.lock() {
-                            state.saver.enqueue(g.export_snapshot());
+                        let snap = state.engine.lock().ok().map(|g| g.export_snapshot());
+                        if let Some(snap) = snap {
+                            let _ = state.saver.flush_sync(&snap);
                         }
+                        state.saver.shutdown_and_join();
                         app.exit(0);
                     }
                     _ => {}

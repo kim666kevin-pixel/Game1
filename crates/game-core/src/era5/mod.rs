@@ -104,6 +104,7 @@ pub struct Era5State {
     pub unlock_metrics: Era5UnlockMetrics,
     pub goods: HashMap<String, u64>,
     pub clues: HashMap<String, u64>,
+    pub clue_futures_cooldown_secs: f64,
     pub last_pounds_rate_per_sec: f64,
 }
 
@@ -135,6 +136,7 @@ impl Default for Era5State {
             unlock_metrics: Era5UnlockMetrics::default(),
             goods: HashMap::new(),
             clues: HashMap::new(),
+            clue_futures_cooldown_secs: 0.0,
             last_pounds_rate_per_sec: 0.0,
         }
     }
@@ -934,6 +936,13 @@ impl Era5State {
     }
 
     pub fn close_futures_position(&mut self, pos_id: u64) -> Result<(f64, f64, bool), String> {
+        let margin_pounds = self
+            .futures_warehouse
+            .positions
+            .iter()
+            .find(|p| p.id == pos_id)
+            .map(|p| p.margin_pounds)
+            .unwrap_or(0.0);
         let (principal_return, net_profit, is_profitable) =
             self.futures_warehouse.close_position(pos_id)?;
         // Margin principal return MUST NOT count toward era5_total_pounds_earned.
@@ -942,7 +951,13 @@ impl Era5State {
         }
         if net_profit > 0.0 {
             self.add_pounds(net_profit);
-            *self.clues.entry("clue_futures".to_string()).or_insert(0) += 1;
+            if net_profit >= margin_pounds * 0.10
+                && net_profit >= 500.0
+                && self.clue_futures_cooldown_secs <= 0.0
+            {
+                *self.clues.entry("clue_futures".to_string()).or_insert(0) += 1;
+                self.clue_futures_cooldown_secs = 600.0;
+            }
         }
         self.sync_province_metrics();
         Ok((principal_return, net_profit, is_profitable))
@@ -1211,7 +1226,16 @@ impl Era5State {
     }
 
     pub fn complete_trial(&mut self, trial_id: &str) -> Result<(String, String), String> {
-        self.progression.complete_trial(trial_id)
+        let total_batches: u64 = self.industry_railway.lines.values().map(|l| l.total_batches).sum();
+        self.progression.complete_trial(
+            trial_id,
+            self.futures_warehouse.profitable_closes,
+            self.era5_total_pounds_earned.to_f64_clamped(),
+            self.voyage_frontier.max_stage_cleared,
+            self.industry_railway.built_railways.len(),
+            total_batches,
+            self.workforce.total_capacity,
+        )
     }
 
     pub fn complete_electrification_charter(&mut self) -> Result<(), String> {
@@ -1311,6 +1335,9 @@ impl Era5State {
                 cab_tick.completed_missions.len() as u64;
         }
 
+        if self.clue_futures_cooldown_secs > 0.0 {
+            self.clue_futures_cooldown_secs = (self.clue_futures_cooldown_secs - dt_secs).max(0.0);
+        }
         let (tier, max_lev) = self.unlocked_futures_tier_and_leverage();
         let settlement = self.futures_warehouse.advance(
             dt_secs,
@@ -1466,5 +1493,85 @@ impl Era5State {
             self.wonders.completed_megaprojects_count(),
             self.wonders.completed_wonders_count(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::era5::catalog::futures_industry_catalog;
+    use crate::era5::futures_warehouse::MAX_OPEN_FUTURES_POSITIONS;
+
+    #[test]
+    fn e5_futures_position_cap_clue_guard_and_tpsl_validation() {
+        let mut e5 = Era5State::default();
+        e5.unlocked = true;
+        e5.add_starting_pounds(1_000_000.0);
+        e5.futures_warehouse.ensure_initialized();
+        let cid = futures_industry_catalog().futures_contracts[0].id.clone();
+
+        // 1. Invalid TP / SL rejected
+        assert!(e5
+            .open_futures_position(&cid, true, 1, 100.0, Some(0.0), None)
+            .is_err());
+        assert!(e5
+            .open_futures_position(&cid, true, 1, 100.0, Some(f64::NAN), None)
+            .is_err());
+        assert!(e5
+            .open_futures_position(&cid, true, 1, 100.0, None, Some(0.5))
+            .is_err());
+        assert!(e5
+            .open_futures_position(&cid, true, 1, 100.0, None, Some(95.0))
+            .is_err());
+        assert!(e5
+            .open_futures_position(&cid, true, 1, 100.0, None, Some(f64::INFINITY))
+            .is_err());
+
+        // 2. Concurrent position cap = 12
+        let mut opened_ids = Vec::new();
+        for _ in 0..MAX_OPEN_FUTURES_POSITIONS {
+            let (pid, _) = e5
+                .open_futures_position(&cid, true, 1, 100.0, Some(50.0), Some(20.0))
+                .unwrap();
+            opened_ids.push(pid);
+        }
+        assert!(e5
+            .open_futures_position(&cid, true, 1, 100.0, Some(50.0), Some(20.0))
+            .is_err());
+
+        // 3. Micro-position profit (< 500 pounds) cannot farm clue_futures
+        e5.futures_warehouse.insider_lock_secs = 600.0;
+        let base_price = e5.futures_warehouse.current_price(&cid);
+        e5.futures_warehouse.prices.insert(cid.clone(), base_price * 1.2);
+        let (_, profit_small, _) = e5.close_futures_position(opened_ids[0]).unwrap();
+        assert!(profit_small > 0.0 && profit_small < 500.0);
+        assert_eq!(e5.clues.get("clue_futures").copied().unwrap_or(0), 0);
+
+        // 4. Large qualifying profit (>= margin * 10% and >= 500) grants 1 clue, then 600s cooldown blocks second
+        e5.close_futures_position(opened_ids[1]).unwrap();
+        let (big1, _) = e5
+            .open_futures_position(&cid, true, 1, 5_000.0, None, None)
+            .unwrap();
+        let (big2, _) = e5
+            .open_futures_position(&cid, true, 1, 5_000.0, None, None)
+            .unwrap();
+        let cur = e5.futures_warehouse.current_price(&cid);
+        e5.futures_warehouse.prices.insert(cid.clone(), cur * 1.2);
+        let (_, p1, _) = e5.close_futures_position(big1).unwrap();
+        assert!(p1 >= 500.0);
+        assert_eq!(e5.clues.get("clue_futures").copied().unwrap_or(0), 1);
+        let (_, p2, _) = e5.close_futures_position(big2).unwrap();
+        assert!(p2 >= 500.0);
+        assert_eq!(e5.clues.get("clue_futures").copied().unwrap_or(0), 1);
+
+        // After 600s cooldown, next qualifying profit grants another clue
+        e5.clue_futures_cooldown_secs = 0.0;
+        let (big3, _) = e5
+            .open_futures_position(&cid, true, 1, 5_000.0, None, None)
+            .unwrap();
+        let cur2 = e5.futures_warehouse.current_price(&cid);
+        e5.futures_warehouse.prices.insert(cid.clone(), cur2 * 1.2);
+        e5.close_futures_position(big3).unwrap();
+        assert_eq!(e5.clues.get("clue_futures").copied().unwrap_or(0), 2);
     }
 }

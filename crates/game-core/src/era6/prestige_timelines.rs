@@ -24,7 +24,10 @@ pub struct PrestigeTimelinesState {
     pub gene_levels: HashMap<String, u32>,
     pub active_doctrine_id: Option<String>,
     pub completed_doctrines: Vec<String>,
-    pub active_challenges: Vec<String>,
+    #[serde(default)]
+    pub pending_next_run_challenges: Vec<String>,
+    #[serde(default, alias = "active_challenges")]
+    pub locked_run_challenges: Vec<String>,
     pub challenge_stars: HashMap<String, u8>,
     pub timelines: Vec<SubTimelineSlot>,
     pub speedrun_elapsed_secs: f64,
@@ -39,7 +42,8 @@ impl Default for PrestigeTimelinesState {
             gene_levels: HashMap::new(),
             active_doctrine_id: None,
             completed_doctrines: Vec::new(),
-            active_challenges: Vec::new(),
+            pending_next_run_challenges: Vec::new(),
+            locked_run_challenges: Vec::new(),
             challenge_stars: HashMap::new(),
             timelines: (1..=4)
                 .map(|slot| SubTimelineSlot {
@@ -54,6 +58,39 @@ impl Default for PrestigeTimelinesState {
                 .collect(),
             speedrun_elapsed_secs: 0.0,
             speedrun_failed: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ActiveChallengeModifiers {
+    pub eternal_winter: bool,
+    pub no_commerce: bool,
+    pub storage_minus_85: bool,
+    pub morale_cap_80: bool,
+    pub no_focus_boost: bool,
+    pub speedrun_24h: bool,
+    pub winter_boost_pct: f64,
+    pub self_industry_mult: f64,
+    pub storage_reward_stars: u8,
+}
+
+impl ActiveChallengeModifiers {
+    pub fn effective_focus(&self, raw_focus: f64) -> f64 {
+        if self.no_focus_boost {
+            0.0
+        } else {
+            raw_focus
+        }
+    }
+
+    pub fn storage_cap_mult(&self) -> f64 {
+        if self.storage_minus_85 {
+            0.15
+        } else if self.storage_reward_stars >= 3 {
+            100.0
+        } else {
+            1.0
         }
     }
 }
@@ -89,6 +126,7 @@ pub struct Era6ChallengeViewDto {
     pub current_stars: u8,
     pub max_stars: u8,
     pub active: bool,
+    pub pending_selected: bool,
     pub reward_desc: String,
 }
 
@@ -113,6 +151,8 @@ pub struct Era6PrestigeTimelinesPanelDto {
     pub active_doctrine_id: Option<String>,
     pub completed_doctrines_count: usize,
     pub active_challenges: Vec<String>,
+    pub locked_run_challenges: Vec<String>,
+    pub pending_next_run_challenges: Vec<String>,
     pub total_challenge_stars: u32,
     pub completed_challenges_count: usize,
     pub gene_tree: Vec<Era6GeneNodeViewDto>,
@@ -154,7 +194,7 @@ impl PrestigeTimelinesState {
         }
         let base = (era6_earned_credits / 25_000.0).sqrt();
         let prog = 1.0 + (expedition_stage as f64) * 0.02 + (completed_wonders as f64) * 0.25;
-        let challenge_bonus = 1.0 + (self.active_challenges.len() as f64) * 0.35;
+        let challenge_bonus = 1.0 + (self.locked_run_challenges.len() as f64) * 0.35;
         (base * prog * challenge_bonus).floor().max(12.0) as u64
     }
 
@@ -184,12 +224,30 @@ impl PrestigeTimelinesState {
 
     pub fn has_active_rule(&self, rule_key: &str) -> bool {
         let cat = prestige_challenges_timelines_catalog();
-        self.active_challenges.iter().any(|cid| {
+        self.locked_run_challenges.iter().any(|cid| {
             cat.challenges
                 .iter()
                 .find(|c| &c.id == cid)
                 .is_some_and(|c| c.rule_key == rule_key)
         })
+    }
+
+    pub fn active_modifiers(&self) -> ActiveChallengeModifiers {
+        ActiveChallengeModifiers {
+            eternal_winter: self.has_active_rule("eternal_winter"),
+            no_commerce: self.has_active_rule("no_commerce"),
+            storage_minus_85: self.has_active_rule("storage_minus_85"),
+            morale_cap_80: self.has_active_rule("morale_cap_80"),
+            no_focus_boost: self.has_active_rule("no_focus_boost"),
+            speedrun_24h: self.has_active_rule("speedrun_24h"),
+            winter_boost_pct: (self.challenge_reward_multiplier("winter_boost_pct") - 1.0).max(0.0),
+            self_industry_mult: self.challenge_reward_multiplier("self_industry_mult"),
+            storage_reward_stars: self
+                .challenge_stars
+                .get("ch_minimal_workshop")
+                .copied()
+                .unwrap_or(0),
+        }
     }
 
     pub fn completed_challenges_count(&self) -> usize {
@@ -255,20 +313,26 @@ impl PrestigeTimelinesState {
             return Err(format!("未知星级挑战：{challenge_id}"));
         }
         if selected {
-            if !self.active_challenges.iter().any(|c| c == challenge_id) {
-                self.active_challenges.push(challenge_id.to_string());
+            if !self
+                .pending_next_run_challenges
+                .iter()
+                .any(|c| c == challenge_id)
+            {
+                self.pending_next_run_challenges
+                    .push(challenge_id.to_string());
             }
         } else {
-            self.active_challenges.retain(|c| c != challenge_id);
+            self.pending_next_run_challenges
+                .retain(|c| c != challenge_id);
         }
         Ok(())
     }
 
-    /// Settles active challenges when a reincarnation/epoch milestone is cleared.
+    /// Settles current run's locked challenges on reincarnation, then locks pending selections for the next run.
     pub fn settle_active_challenges(&mut self) -> Vec<(String, u8)> {
         let cat = prestige_challenges_timelines_catalog();
         let mut upgraded = Vec::new();
-        for cid in &self.active_challenges {
+        for cid in &self.locked_run_challenges {
             if cid == "ch_unification_24h" && self.speedrun_failed {
                 continue;
             }
@@ -280,6 +344,9 @@ impl PrestigeTimelinesState {
                 }
             }
         }
+        self.locked_run_challenges = self.pending_next_run_challenges.clone();
+        self.speedrun_elapsed_secs = 0.0;
+        self.speedrun_failed = false;
         upgraded
     }
 
@@ -465,7 +532,11 @@ impl PrestigeTimelinesState {
                 rule_desc: c.rule_desc.clone(),
                 current_stars: self.challenge_stars.get(&c.id).copied().unwrap_or(0),
                 max_stars: c.max_stars,
-                active: self.active_challenges.iter().any(|id| id == &c.id),
+                active: self.locked_run_challenges.iter().any(|id| id == &c.id),
+                pending_selected: self
+                    .pending_next_run_challenges
+                    .iter()
+                    .any(|id| id == &c.id),
                 reward_desc: c.reward_desc.clone(),
             })
             .collect();
@@ -506,7 +577,9 @@ impl PrestigeTimelinesState {
             ),
             active_doctrine_id: self.active_doctrine_id.clone(),
             completed_doctrines_count: self.completed_doctrines.len(),
-            active_challenges: self.active_challenges.clone(),
+            active_challenges: self.locked_run_challenges.clone(),
+            locked_run_challenges: self.locked_run_challenges.clone(),
+            pending_next_run_challenges: self.pending_next_run_challenges.clone(),
             total_challenge_stars: self.total_challenge_stars(),
             completed_challenges_count: self.completed_challenges_count(),
             gene_tree,

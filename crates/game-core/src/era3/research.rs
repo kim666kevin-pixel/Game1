@@ -226,12 +226,13 @@ impl ResearchState {
                 } else {
                     dt_secs * 0.5
                 };
+                let dur = (def.repair_secs as f64).max(1.0);
                 if *relic_accel_charges > 0 {
-                    rep_dt += 7_200.0 * (*relic_accel_charges as f64);
+                    let min_boost = dur * 0.25;
+                    rep_dt += 7_200.0_f64.max(min_boost) * (*relic_accel_charges as f64);
                     *relic_accel_charges = 0;
                 }
                 self.repair_progress_secs += rep_dt;
-                let dur = (def.repair_secs as f64).max(1.0);
                 if self.repair_progress_secs >= dur {
                     self.repair_progress_secs = 0.0;
                     self.repairing_relic_id = None;

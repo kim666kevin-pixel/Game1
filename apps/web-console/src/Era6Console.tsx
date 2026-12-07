@@ -79,20 +79,20 @@ const GENE_AFFIXES = [
 ];
 
 const SCRIPT_CONDITIONS = [
-  { id: "always", label: "始终执行" },
-  { id: "redundancy_low", label: "电力冗余 < 120%" },
-  { id: "carbon_positive", label: "净碳排 > 0" },
-  { id: "warehouse_overflow", label: "大仓存在溢出品" },
-  { id: "cycle_boom", label: "经济处于繁荣期" },
-  { id: "pulse_full", label: "奇点脉冲 >= 80" },
+  { id: "always", label: "始终执行 (always)" },
+  { id: "grid_redundancy_below:120", label: "电力冗余 < 120% (grid_redundancy_below:120)" },
+  { id: "net_carbon_positive", label: "净碳排 > 0 (net_carbon_positive)" },
+  { id: "cycle_is_expansion", label: "经济处于扩张期 (cycle_is_expansion)" },
+  { id: "wonder_in_progress", label: "奇观/火种塔施工中 (wonder_in_progress)" },
 ];
 
 const SCRIPT_ACTIONS = [
-  { id: "rebalance_grid", label: "自动调配电网负载" },
-  { id: "sell_overflow", label: "自动卖出大仓溢出品" },
-  { id: "adjust_rate_boom", label: "顺周期微调央行利率" },
-  { id: "push_wonder_feed", label: "奇观/火种塔自动供料" },
-  { id: "switch_timeline_opt", label: "时间线收益最优切换" },
+  { id: "rebalance_grid", label: "自动调配电网负载 (rebalance_grid)" },
+  { id: "set_rate_low_for_build", label: "降息促建 (set_rate_low_for_build)" },
+  { id: "set_rate_high_for_yield", label: "加息增收 (set_rate_high_for_yield)" },
+  { id: "auto_trade_derivative", label: "自动交易衍生品 (auto_trade_derivative)" },
+  { id: "boost_wonder_construction", label: "加速奇观/火种塔施工 (boost_wonder_construction)" },
+  { id: "boost_sub_timelines", label: "增幅并行子时间线 (boost_sub_timelines)" },
 ];
 
 const TAB_NOTABLES: Record<Era6TabId, string[]> = {
@@ -413,29 +413,36 @@ export function Era6Console({
 
           <div className="grid-2" style={{ marginTop: 12 }}>
             {Array.from({ length: gridCompute.unlocked_script_slots }, (_, idx) => {
+              const serverSlot = gridCompute.script_slots?.find((s) => s.slot_idx === idx);
               const cfg = slotConfigs[idx] ?? {
-                enabled: idx === 0,
-                condition: "always",
-                action: "rebalance_grid",
-                subroutine: "",
+                enabled: serverSlot ? serverSlot.enabled : idx === 0,
+                condition: serverSlot?.condition || "always",
+                action: serverSlot?.action || "rebalance_grid",
+                subroutine: serverSlot?.subroutine_id ?? "",
               };
+              const execCount = serverSlot?.execution_count ?? 0;
               return (
                 <div key={idx} className="sub-card">
                   <div className="panel-header-row">
                     <strong>脚本槽位 #{idx + 1}</strong>
-                    <label style={{ fontSize: 12 }}>
-                      <input
-                        type="checkbox"
-                        checked={cfg.enabled}
-                        onChange={(e) =>
-                          setSlotConfigs((prev) => ({
-                            ...prev,
-                            [idx]: { ...cfg, enabled: e.target.checked },
-                          }))
-                        }
-                      />{" "}
-                      启用
-                    </label>
+                    <div className="row-actions" style={{ gap: 6 }}>
+                      <span className="pill tabular" style={{ fontSize: 11 }}>
+                        执行 {execCount} 次
+                      </span>
+                      <label style={{ fontSize: 12 }}>
+                        <input
+                          type="checkbox"
+                          checked={cfg.enabled}
+                          onChange={(e) =>
+                            setSlotConfigs((prev) => ({
+                              ...prev,
+                              [idx]: { ...cfg, enabled: e.target.checked },
+                            }))
+                          }
+                        />{" "}
+                        启用
+                      </label>
+                    </div>
                   </div>
                   <div className="row-actions" style={{ flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                     <select
@@ -1256,15 +1263,21 @@ export function Era6Console({
                     : "待动工"}
               </span>
             </div>
-            {wondersSpark.spark_tower_next_cost !== null && !wondersSpark.spark_tower_in_progress && (
-              <button
-                className="btn-primary"
-                onClick={(e) => onCommand({ cmd: "start_era6_spark_tower_stage" }, "动工火种塔", e)}
-              >
-                动工第 {wondersSpark.spark_tower_stage + 1} 阶段（
-                {wondersSpark.spark_tower_next_cost.toFixed(0)} 信用点）
-              </button>
-            )}
+            {(wondersSpark.next_stage_cost_credits ?? wondersSpark.spark_tower_next_cost) !== null &&
+              !wondersSpark.spark_tower_in_progress && (
+                <button
+                  className="btn-primary"
+                  onClick={(e) => onCommand({ cmd: "start_era6_spark_tower_stage" }, "动工火种塔", e)}
+                >
+                  动工第 {wondersSpark.spark_tower_stage + 1} 阶段（路线 A 阶梯造价{" "}
+                  {(
+                    wondersSpark.next_stage_cost_credits ??
+                    wondersSpark.spark_tower_next_cost ??
+                    0
+                  ).toExponential(2)}{" "}
+                  信用点）
+                </button>
+              )}
             {wondersSpark.spark_tower_stage >= wondersSpark.spark_tower_total_stages && (
               <button
                 className="btn-primary"
@@ -1401,35 +1414,54 @@ export function Era6Console({
           </div>
 
           <h4 style={{ marginTop: 14 }}>6 大可叠加星级限制挑战</h4>
+          <div className="row-actions" style={{ marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
+            <span className="pill">
+              本轮锁定中（周目内不可改）：
+              {(prestigeTimelines.locked_run_challenges ?? prestigeTimelines.active_challenges).length} 项
+            </span>
+            <span className="pill">
+              下轮重演预约：{(prestigeTimelines.pending_next_run_challenges ?? []).length} 项
+            </span>
+          </div>
           <div className="grid-2">
-            {prestigeTimelines.challenges.map((ch) => (
-              <div key={ch.id} className="sub-card">
-                <div className="panel-header-row">
-                  <strong>
-                    {ch.name} ({ch.current_stars}/{ch.max_stars}★)
-                  </strong>
-                  <button
-                    className={ch.active ? "btn-primary" : "btn-secondary"}
-                    onClick={(e) =>
-                      onCommand(
-                        {
-                          cmd: "toggle_era6_challenge",
-                          challenge_id: ch.id,
-                          selected: !ch.active,
-                        },
-                        undefined,
-                        e,
-                      )
-                    }
-                  >
-                    {ch.active ? "挑战中" : "加入本轮重演"}
-                  </button>
+            {prestigeTimelines.challenges.map((ch) => {
+              const pendingSelected = Boolean(ch.pending_selected);
+              return (
+                <div key={ch.id} className="sub-card">
+                  <div className="panel-header-row">
+                    <strong>
+                      {ch.name} ({ch.current_stars}/{ch.max_stars}★)
+                    </strong>
+                    <div className="row-actions" style={{ gap: 6 }}>
+                      {ch.active && (
+                        <span className="pill" style={{ fontSize: 11 }}>
+                          本轮锁定中
+                        </span>
+                      )}
+                      <button
+                        className={pendingSelected ? "btn-primary" : "btn-secondary"}
+                        onClick={(e) =>
+                          onCommand(
+                            {
+                              cmd: "toggle_era6_challenge",
+                              challenge_id: ch.id,
+                              selected: !pendingSelected,
+                            },
+                            undefined,
+                            e,
+                          )
+                        }
+                      >
+                        {pendingSelected ? "✓ 已预约下轮" : "预约下轮重演"}
+                      </button>
+                    </div>
+                  </div>
+                  <p className="muted" style={{ fontSize: 12 }}>
+                    限制：{ch.rule_desc} · 奖励：{ch.reward_desc}
+                  </p>
                 </div>
-                <p className="muted" style={{ fontSize: 12 }}>
-                  限制：{ch.rule_desc} · 奖励：{ch.reward_desc}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <h4 style={{ marginTop: 14 }}>60 节点文明基因树</h4>
@@ -1647,6 +1679,9 @@ export function Era6Console({
                 <span className="pill">
                   图鉴乘区 ×{compendium.compendium_multiplier.toFixed(2)} (每格 +
                   {compendium.bonus_per_entry_pct.toFixed(1)}%)
+                </span>
+                <span className="pill">
+                  万国博览馆独立乘区 ×{(compendium.world_expo_multiplier ?? 1.0).toFixed(2)}
                 </span>
               </div>
 

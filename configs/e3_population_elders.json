@@ -174,7 +174,7 @@
       "name": "巡逻民兵",
       "group": "民生科研与防卫",
       "tab_id": "militia",
-      "default_cap": 60
+      "default_cap": 120
     }
   ],
   "presets": [

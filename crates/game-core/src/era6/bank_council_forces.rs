@@ -8,6 +8,7 @@ pub const SLUGGISH_THRESHOLD_PCT: u32 = 60;
 pub const AUTO_LOCK_RESERVE_QTY: u64 = 5;
 pub const DERIVATIVE_QUOTE_INTERVAL_SECS: f64 = 60.0;
 pub const DERIVATIVE_FEE_RATE: f64 = 0.004;
+pub const MAX_OPEN_DERIVATIVES: usize = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -236,14 +237,20 @@ impl CentralBankWarehouseState {
         (1.0 + low_rate_bonus) * cycle_mult
     }
 
-    pub fn compound_per_sec(&self, current_credits: f64, challenge_no_commerce: bool) -> f64 {
+    pub fn compound_per_sec(
+        &self,
+        current_credits: f64,
+        last_credits_rate_per_sec: f64,
+        challenge_no_commerce: bool,
+    ) -> f64 {
         if challenge_no_commerce || current_credits <= 0.0 || self.base_interest_rate_pct <= 2.0 {
             return 0.0;
         }
         let spec = &central_bank_council_forces_catalog().central_bank_spec;
         let effective_pct = self.base_interest_rate_pct - 2.0;
-        // Capped base so treasury compound scales cleanly without runaway overflow
-        let base_cap = current_credits.min(1e12);
+        // Anchor compound principal to max(4 hours of real entity production, 10_000) so idle interest never outscales real economy
+        let entity_anchor_cap = (last_credits_rate_per_sec.max(0.0) * 3600.0 * 4.0).max(10_000.0);
+        let base_cap = current_credits.min(entity_anchor_cap).min(1e12);
         (base_cap * effective_pct * spec.high_rate_treasury_compound_per_pct) / 60.0
     }
 
@@ -353,6 +360,21 @@ impl CentralBankWarehouseState {
             return Err("【无商孤岛】挑战生效中：已禁用外汇/股指衍生品交易".to_string());
         }
         self.ensure_initialized();
+        if self.positions.len() >= MAX_OPEN_DERIVATIVES {
+            return Err(format!(
+                "外汇/股指衍生品并发持仓已达上限（最多 {MAX_OPEN_DERIVATIVES} 笔）"
+            ));
+        }
+        if let Some(tp) = take_profit_pct {
+            if !tp.is_finite() || !(1.0..=1000.0).contains(&tp) {
+                return Err("止盈百分比须在 1.0%–1000.0% 之间".to_string());
+            }
+        }
+        if let Some(sl) = stop_loss_pct {
+            if !sl.is_finite() || !(1.0..=90.0).contains(&sl) {
+                return Err("止损百分比须在 1.0%–90.0% 之间".to_string());
+            }
+        }
         let cat = central_bank_council_forces_catalog();
         let def = cat
             .derivatives
@@ -453,6 +475,17 @@ impl CentralBankWarehouseState {
         flops_reserve: f64,
         challenge_no_commerce: bool,
     ) -> BankTickSettlement {
+        self.advance_with_rate(dt_secs, current_credits, 0.0, flops_reserve, challenge_no_commerce)
+    }
+
+    pub fn advance_with_rate(
+        &mut self,
+        dt_secs: f64,
+        current_credits: f64,
+        last_credits_rate_per_sec: f64,
+        flops_reserve: f64,
+        challenge_no_commerce: bool,
+    ) -> BankTickSettlement {
         if dt_secs <= 0.0 || !dt_secs.is_finite() {
             return BankTickSettlement::default();
         }
@@ -460,9 +493,12 @@ impl CentralBankWarehouseState {
         let cat = central_bank_council_forces_catalog();
         let mut out = BankTickSettlement::default();
 
-        // Compound interest
-        out.compound_credits_earned =
-            self.compound_per_sec(current_credits, challenge_no_commerce) * dt_secs;
+        // Compound interest anchored to entity production rate
+        out.compound_credits_earned = self.compound_per_sec(
+            current_credits,
+            last_credits_rate_per_sec,
+            challenge_no_commerce,
+        ) * dt_secs;
 
         // Economic cycle rotation
         let cycle_dur = self.current_cycle().duration_secs.max(60) as f64;
@@ -477,12 +513,13 @@ impl CentralBankWarehouseState {
             }
         }
 
-        // Derivative quote ticks
+        // Derivative quote ticks + per-epoch TP/SL/liquidation & quant execution
         self.quote_timer_secs += dt_secs;
         let quote_ticks = (self.quote_timer_secs / DERIVATIVE_QUOTE_INTERVAL_SECS).floor() as u64;
         if quote_ticks > 0 {
             self.quote_timer_secs -= (quote_ticks as f64) * DERIVATIVE_QUOTE_INTERVAL_SECS;
             let cycle = self.current_cycle().clone();
+            let mut available_credits = (current_credits + out.compound_credits_earned).max(0.0);
             for _ in 0..quote_ticks {
                 self.quote_epoch += 1;
                 for (d_idx, def) in cat.derivatives.iter().enumerate() {
@@ -503,65 +540,70 @@ impl CentralBankWarehouseState {
                         hist.remove(0);
                     }
                 }
-            }
-        }
 
-        // Auto take-profit / stop-loss & high-frequency quant (requires FLOPS >= 500 & !no_commerce)
-        let mut to_close = Vec::new();
-        for pos in &self.positions {
-            let pnl = self.compute_position_pnl(pos);
-            let roi_pct = if pos.margin_credits > 0.0 {
-                (pnl / pos.margin_credits) * 100.0
-            } else {
-                0.0
-            };
-            let hit_tp = pos.take_profit_pct.is_some_and(|tp| roi_pct >= tp);
-            let hit_sl = pos.stop_loss_pct.is_some_and(|sl| roi_pct <= -sl.abs());
-            if hit_tp || hit_sl {
-                to_close.push(pos.id);
-            }
-        }
-        for id in to_close {
-            if let Ok((principal, net, _)) = self.close_derivative(id) {
-                out.principal_return_total += principal;
-                out.net_profit_total += net;
-                out.auto_closed_count += 1;
-            }
-        }
-
-        if self.quant_rule.enabled && !challenge_no_commerce && flops_reserve >= 500.0 {
-            let rule = self.quant_rule.clone();
-            if let Some(def) = cat.derivatives.iter().find(|d| d.id == rule.derivative_id) {
-                let cur = self.prices.get(&def.id).copied().unwrap_or(def.base_price);
-                let ratio_pct = (cur / def.base_price) * 100.0;
-                if ratio_pct <= rule.buy_below_pct
-                    && self.positions.len() < 4
-                    && current_credits >= rule.margin_per_trade
-                {
-                    if let Ok((_, debit)) = self.open_derivative(
-                        &rule.derivative_id,
-                        true,
-                        rule.leverage,
-                        rule.margin_per_trade,
-                        Some(12.0),
-                        Some(10.0),
-                        current_credits,
-                        challenge_no_commerce,
-                    ) {
-                        out.quant_opened_debit += debit;
+                // Per-epoch auto take-profit / stop-loss / liquidation
+                let mut to_close = Vec::new();
+                for pos in &self.positions {
+                    let pnl = self.compute_position_pnl(pos);
+                    let roi_pct = if pos.margin_credits > 0.0 {
+                        (pnl / pos.margin_credits) * 100.0
+                    } else {
+                        0.0
+                    };
+                    let hit_tp = pos.take_profit_pct.is_some_and(|tp| roi_pct >= tp);
+                    let hit_sl = pos.stop_loss_pct.is_some_and(|sl| roi_pct <= -sl.abs());
+                    let liquidated = roi_pct <= -100.0 + 1e-6;
+                    if hit_tp || hit_sl || liquidated {
+                        to_close.push(pos.id);
                     }
-                } else if ratio_pct >= rule.sell_above_pct {
-                    let close_ids: Vec<u64> = self
-                        .positions
-                        .iter()
-                        .filter(|p| p.derivative_id == rule.derivative_id && p.is_long)
-                        .map(|p| p.id)
-                        .collect();
-                    for id in close_ids {
-                        if let Ok((principal, net, _)) = self.close_derivative(id) {
-                            out.principal_return_total += principal;
-                            out.net_profit_total += net;
-                            out.auto_closed_count += 1;
+                }
+                for id in to_close {
+                    if let Ok((principal, net, _)) = self.close_derivative(id) {
+                        out.principal_return_total += principal;
+                        out.net_profit_total += net;
+                        out.auto_closed_count += 1;
+                        available_credits += principal + net;
+                    }
+                }
+
+                // Per-epoch high-frequency quant (requires FLOPS >= 500 & !no_commerce)
+                if self.quant_rule.enabled && !challenge_no_commerce && flops_reserve >= 500.0 {
+                    let rule = self.quant_rule.clone();
+                    if let Some(def) = cat.derivatives.iter().find(|d| d.id == rule.derivative_id) {
+                        let cur = self.prices.get(&def.id).copied().unwrap_or(def.base_price);
+                        let ratio_pct = (cur / def.base_price) * 100.0;
+                        if ratio_pct <= rule.buy_below_pct
+                            && self.positions.len() < 4
+                            && available_credits >= rule.margin_per_trade
+                        {
+                            if let Ok((_, debit)) = self.open_derivative(
+                                &rule.derivative_id,
+                                true,
+                                rule.leverage,
+                                rule.margin_per_trade,
+                                Some(12.0),
+                                Some(10.0),
+                                available_credits,
+                                challenge_no_commerce,
+                            ) {
+                                out.quant_opened_debit += debit;
+                                available_credits = (available_credits - debit).max(0.0);
+                            }
+                        } else if ratio_pct >= rule.sell_above_pct {
+                            let close_ids: Vec<u64> = self
+                                .positions
+                                .iter()
+                                .filter(|p| p.derivative_id == rule.derivative_id && p.is_long)
+                                .map(|p| p.id)
+                                .collect();
+                            for id in close_ids {
+                                if let Ok((principal, net, _)) = self.close_derivative(id) {
+                                    out.principal_return_total += principal;
+                                    out.net_profit_total += net;
+                                    out.auto_closed_count += 1;
+                                    available_credits += principal + net;
+                                }
+                            }
                         }
                     }
                 }
@@ -575,6 +617,16 @@ impl CentralBankWarehouseState {
         &self,
         category_filter: Option<&str>,
         current_credits: f64,
+        challenge_no_commerce: bool,
+    ) -> Era6CentralBankWarehousePanelDto {
+        self.panel_dto_with_rate(category_filter, current_credits, 0.0, challenge_no_commerce)
+    }
+
+    pub fn panel_dto_with_rate(
+        &self,
+        category_filter: Option<&str>,
+        current_credits: f64,
+        last_credits_rate_per_sec: f64,
         challenge_no_commerce: bool,
     ) -> Era6CentralBankWarehousePanelDto {
         let cat = central_bank_council_forces_catalog();
@@ -633,7 +685,11 @@ impl CentralBankWarehouseState {
             })
             .collect();
 
-        let compound_per_sec = self.compound_per_sec(current_credits, challenge_no_commerce);
+        let compound_per_sec = self.compound_per_sec(
+            current_credits,
+            last_credits_rate_per_sec,
+            challenge_no_commerce,
+        );
         let compound_pct_per_min = if current_credits > 0.0 {
             (compound_per_sec * 60.0 / current_credits) * 100.0
         } else {

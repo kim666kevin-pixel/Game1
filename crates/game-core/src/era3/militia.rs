@@ -119,7 +119,7 @@ impl MilitiaState {
         if militia_count == 0 {
             return 0.0;
         }
-        let base = (militia_count as f64) * 45.0;
+        let base = (militia_count as f64) * 90.0;
         let gear_mult = 1.0 + (equip_tier as f64) * 1.4 + (gold_gear_count.min(20) as f64) * 0.25;
         let inspire_mult = if inspire_active { 1.40 } else { 1.0 };
         let set_mult = if war_spirit_set { 1.80 } else { 1.0 };
