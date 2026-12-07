@@ -10,6 +10,7 @@ pub mod era2;
 pub mod era3;
 pub mod era4;
 pub mod era5;
+pub mod era6;
 pub mod events;
 pub mod farming;
 pub mod fishing;
@@ -149,6 +150,17 @@ use crate::era5::voyage_frontier::{Era5FrontierPanelDto, Era5OceanVoyagePanelDto
 use crate::era5::wonders::Era5WondersPanelDto;
 use crate::era5::{
     Era5OverviewPanelDto, Era5State, ERA5_STARTING_POUNDS_CAP, MAX_EXECUTIVE_ENERGY,
+};
+use crate::era6::bank_council_forces::{
+    DerivativeQuantRule, Era6CentralBankWarehousePanelDto, Era6CouncilExpeditionPanelDto,
+};
+use crate::era6::farm_university::Era6FarmUniversityPanelDto;
+use crate::era6::grid_compute::Era6GridComputePanelDto;
+use crate::era6::prestige_timelines::Era6PrestigeTimelinesPanelDto;
+use crate::era6::progression::{Era6CompendiumPanelDto, Era6TechPanelDto};
+use crate::era6::wonders_spark::Era6WondersSparkPanelDto;
+use crate::era6::{
+    Era6OverviewPanelDto, Era6State, ERA6_STARTING_CREDITS_CAP, MAX_SINGULARITY_PULSE,
 };
 use crate::events::{
     advance_events, default_travelers, settle_weather_guess, weather_from_str, EventsPanelDto,
@@ -309,6 +321,7 @@ pub struct GameEngine {
     era3: Era3State,
     era4: Era4State,
     era5: Era5State,
+    era6: Era6State,
     lifetime_coins_earned: f64,
     heirlooms: Vec<HeirloomSlot>,
     chronicles: Vec<ChronicleEntry>,
@@ -474,6 +487,7 @@ impl GameEngine {
             era3: snap.era3,
             era4: snap.era4,
             era5: snap.era5,
+            era6: snap.era6,
             lifetime_coins_earned,
             heirlooms: snap.heirlooms,
             chronicles,
@@ -532,6 +546,7 @@ impl GameEngine {
             era3: self.era3.clone(),
             era4: self.era4.clone(),
             era5: self.era5.clone(),
+            era6: self.era6.clone(),
             lifetime_coins_earned: self.lifetime_coins_earned,
             heirlooms: self.heirlooms.clone(),
             chronicles: self.chronicles.clone(),
@@ -896,6 +911,21 @@ impl GameEngine {
         };
         let labor_mult = 1.0 + 0.08 * (self.workforce.allocated_on("farming") as f64);
         let morale_mult = self.workforce.morale_multiplier(self.has_morale_supply());
+        let e6_winter_mult = if self.era6.prestige_timelines.has_active_rule("eternal_winter") {
+            0.3
+        } else {
+            let term = current_solar_term(self.world_time_secs, &self.solar_terms);
+            if term.season == "冬" {
+                let bonus_pct = self
+                    .era6
+                    .prestige_timelines
+                    .challenge_reward_multiplier("winter_boost_pct")
+                    - 1.0;
+                1.0 + bonus_pct / 100.0
+            } else {
+                1.0
+            }
+        };
         base_rate
             * focus_mult
             * self.perennial_multiplier()
@@ -913,6 +943,7 @@ impl GameEngine {
             * festival_mult
             * labor_mult
             * morale_mult
+            * e6_winter_mult
     }
 
     fn market_saturation_active(&self) -> bool {
@@ -1827,6 +1858,31 @@ impl GameEngine {
             }
         }
 
+        if self.era6.unlocked {
+            let orchard_units = self.era1_orchard_carbon_units();
+            let era5_wonders = self.era5.wonders.completed_wonders_count();
+            let total_compendium = self.total_game_compendium_count();
+            let peak_rate = self
+                .era5
+                .last_pounds_rate_per_sec
+                .max(self.era6.last_credits_rate_per_sec)
+                .max(1.0);
+            self.era6.advance_era6_with_cross_era(
+                dt_secs,
+                self.focus_energy,
+                orchard_units,
+                era5_wonders,
+                total_compendium,
+                peak_rate,
+            );
+        }
+        self.era6
+            .prestige_timelines
+            .advance_speedrun_clock(dt_secs, self.era4.unlocked);
+        if self.era6.prestige_timelines.has_active_rule("morale_cap_80") {
+            self.era3.civic.morale_pct = self.era3.civic.morale_pct.min(80.0);
+        }
+
         if self.era5.unlocked {
             let counts = self.era5_museum_counts();
             self.era5
@@ -2069,7 +2125,8 @@ impl GameEngine {
                 } else {
                     1.0
                 };
-                self.era2.add_silver(cellar_earned * style_02_mult);
+                let e6_crop_mult = self.era6.farm_university.era2_culinary_cellar_multiplier();
+                self.era2.add_silver(cellar_earned * style_02_mult * e6_crop_mult);
             }
             for ev in cl_events {
                 self.push_event(ev, Some("fx_era2"));
@@ -2077,12 +2134,13 @@ impl GameEngine {
 
             let kitchen_workers = self.era2.workforce.allocated_on("kitchen");
             let mut kt_silver = self.era2.silver_coins.to_f64_clamped();
+            let e6_kitchen_mult = self.era6.farm_university.era2_culinary_cellar_multiplier();
             let kt_events = advance_kitchen(
                 &mut self.era2.kitchen,
                 &mut self.era2.trusteeship.raw_craft_supply_pool,
                 &mut kt_silver,
                 kitchen_workers,
-                era2_focus_mult,
+                era2_focus_mult * e6_kitchen_mult,
                 dt_secs,
             );
             self.era2.silver_coins = BigNumber::from_f64(kt_silver.max(0.0));
@@ -8080,7 +8138,7 @@ impl GameEngine {
                 }
             }
             GameCommand::EnterEra5 => {
-                if self.era5.unlocked {
+        if self.era5.unlocked {
                     ok = false;
                     "已进入时代 5：铁血邦国".to_string()
                 } else if !self.era4.progression.founding_expo_completed {
@@ -8860,6 +8918,930 @@ impl GameEngine {
                     }
                 }
             }
+            // Era 6 (M1)
+            GameCommand::EnterEra6 => {
+                if self.era6.unlocked {
+                    ok = false;
+                    "已进入时代 6：人类文明".to_string()
+                } else if !self.era5.progression.electrification_charter_completed {
+                    ok = false;
+                    "需先完成时代 5【万国工业博览会与电气化宪章】才可迈入时代 6".to_string()
+                } else {
+                    let pounds = self.era5.treasury_pounds.to_f64_clamped();
+                    let converted = (pounds / 1000.0)
+                        .min(ERA6_STARTING_CREDITS_CAP)
+                        .max(200.0);
+                    self.era6.unlocked = true;
+                    // 启动全球信用点绝不计入 era6_total_credits_earned 解锁门槛
+                    self.era6.add_starting_credits(converted);
+                    let orchard_units = self.era1_orchard_carbon_units();
+                    self.era6.sync_metrics(orchard_units);
+                    let msg = format!(
+                        "正式迈入时代 6【人类文明】！按 1000:1 兑换启动全球信用点 {:.0}，100 全球专家与算力线程就位！",
+                        converted
+                    );
+                    self.push_event(msg.clone(), Some("fx_unlock"));
+                    push_chronicle(
+                        &mut self.chronicles,
+                        ChronicleEntry {
+                            ts_ms: self.last_tick_ms,
+                            era: 6,
+                            tag: "era_start".to_string(),
+                            text: "时代 6·人类文明：全球电网与核聚变时代启幕，100 专家与算力线程集结，开启碳中和与算力跃迁。".to_string(),
+                        },
+                    );
+                    advance_lineages_for_era(
+                        &mut self.companion_lineages,
+                        6,
+                        self.last_tick_ms,
+                        &mut self.chronicles,
+                    );
+                    msg
+                }
+            }
+            GameCommand::AllocateEra6Workforce { node_id, delta } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.allocate_workforce(&node_id, delta) {
+                        Ok(cnt) => format!("时代 6 线程「{node_id}」当前分配 {cnt} 单位"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::FillEra6Workforce { node_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.fill_workforce(&node_id) {
+                        Ok(cnt) => format!("时代 6 线程「{node_id}」已满编 {cnt} 单位"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ReclaimEra6IdleWorkforce => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let count = self.era6.reclaim_idle_workforce();
+                    format!("已回收时代 6 线程分配 {count} 单位")
+                }
+            }
+            GameCommand::ApplyEra6WorkforcePreset { preset_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.apply_workforce_preset(&preset_id) {
+                        Ok(name) => format!("已应用时代 6 线程预设「{name}」"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra6PowerPlant { plant_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.build_power_plant(&plant_id) {
+                        Ok(name) => {
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            let msg = format!("建成「{name}」，全球电网装机扩容并新增 15 专家/线程上限");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::BuildEra6CarbonCaptureTower => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.build_carbon_capture_tower() {
+                        Ok(cnt) => {
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            format!("建成第 {cnt} 座【碳捕捉塔】，全球净碳排进一步压降")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ElectrifyEra6LegacyFactory => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.electrify_legacy_factory() {
+                        Ok(cnt) => {
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            format!("第 {cnt} 座旧时代重厂完成全面电气化，升级为超级工厂")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UpgradeEra6ComputeCenter => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let orchard_units = self.era1_orchard_carbon_units();
+                    match self.era6.upgrade_compute_center(orchard_units) {
+                        Ok((tier, name)) => {
+                            let msg = format!("全球计算中心升级至 {tier} 阶【{name}】！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ConfigureEra6ScriptSlot {
+                slot_idx,
+                enabled,
+                condition,
+                action,
+                subroutine_id,
+            } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let topics = self.era6.unlock_metrics.info_ai_topics_completed;
+                    match self.era6.grid_compute.configure_script_slot(
+                        slot_idx,
+                        enabled,
+                        condition,
+                        action,
+                        subroutine_id,
+                        topics,
+                    ) {
+                        Ok(()) => format!("嵌套脚本槽位 #{slot_idx} 已更新"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra6AiOptimizer { enabled } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let topics = self.era6.unlock_metrics.info_ai_topics_completed;
+                    match self.era6.grid_compute.toggle_ai_optimizer(enabled, topics) {
+                        Ok(state) => {
+                            if state {
+                                "AI 自动优化器已启动：全局算力与脚本调度进入峰值态".to_string()
+                            } else {
+                                "AI 自动优化器已暂停".to_string()
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era6FocusSynchronousWarp => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.activate_synchronous_warp() {
+                        Ok(msg) => {
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era6FocusQuantumOverclock => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.activate_quantum_overclock() {
+                        Ok(msg) => {
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era6FocusGeneLosslessFusion => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.activate_gene_lossless_fusion() {
+                        Ok(msg) => msg,
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era6FocusOrbitalStrike => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.activate_orbital_strike() {
+                        Ok(msg) => msg,
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::Era6FocusDecodeSignal => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.decode_alien_signal_instant() {
+                        Ok(cnt) => format!("奇点脉冲秒译异界神秘信号！累计已破译 {cnt} 条"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            // Era 6 (M2)
+            GameCommand::SetEra6WarehouseAutoLock { enabled } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    self.era6.bank_warehouse.auto_lock_materials = enabled;
+                    format!(
+                        "全球大仓自动锁留奇观/实验原料已{}",
+                        if enabled { "开启" } else { "关闭" }
+                    )
+                }
+            }
+            GameCommand::SellAllEra6Overflow => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let no_comm = self.era6.prestige_timelines.has_active_rule("no_commerce");
+                    match self.era6.bank_warehouse.sell_all_overflow(no_comm) {
+                        Ok((credits, qty)) => {
+                            self.era6.add_credits(credits);
+                            format!("全球大仓一键售出 {qty} 份非滞销溢出品，入账 {credits:.0} 全球信用点")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra6InterestRate { rate_pct } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.bank_warehouse.set_base_interest_rate(rate_pct) {
+                        Ok(r) => format!("全球央行基准利率调整为 {r:.1}%"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::OpenEra6Derivative {
+                derivative_id,
+                is_long,
+                leverage,
+                margin_credits,
+                take_profit_pct,
+                stop_loss_pct,
+            } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let no_comm = self.era6.prestige_timelines.has_active_rule("no_commerce");
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    match self.era6.bank_warehouse.open_derivative(
+                        &derivative_id,
+                        is_long,
+                        leverage,
+                        margin_credits,
+                        take_profit_pct,
+                        stop_loss_pct,
+                        cur,
+                        no_comm,
+                    ) {
+                        Ok((id, debit)) => {
+                            self.era6.spend_credits(debit);
+                            format!("已开立衍生品仓位 #{id}（保证金 {debit:.0} 信用点，{leverage}x）")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CloseEra6Derivative { position_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.bank_warehouse.close_derivative(position_id) {
+                        Ok((principal, net_profit, profitable)) => {
+                            // 本金返还不计入 era6_total_credits_earned 解锁门槛
+                            self.era6.add_starting_credits(principal);
+                            if net_profit > 0.0 {
+                                self.era6.add_credits(net_profit);
+                            }
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            if profitable {
+                                format!("衍生品仓位 #{position_id} 盈利平仓：净赚 {net_profit:.0} 信用点")
+                            } else {
+                                format!("衍生品仓位 #{position_id} 平仓结算，返还本金 {principal:.0}")
+                            }
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::SetEra6QuantRule {
+                enabled,
+                derivative_id,
+                buy_below_pct,
+                sell_above_pct,
+                margin_per_trade,
+                leverage,
+            } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.set_bank_quant_rule(DerivativeQuantRule {
+                        enabled,
+                        derivative_id,
+                        buy_below_pct,
+                        sell_above_pct,
+                        margin_per_trade,
+                        leverage,
+                    }) {
+                        Ok(()) => format!(
+                            "高频衍生品量化策略已{}",
+                            if enabled { "启用" } else { "暂停" }
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ExpandEra6VerticalFarm => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    match self.era6.farm_university.expand_vertical_farm(cur) {
+                        Ok((layers, cost)) => {
+                            self.era6.spend_credits(cost);
+                            self.era6.expand_workforce_capacity(20);
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            format!("摩天垂直生态农场扩建至第 {layers}/100 层")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra6GeneFusion { crop_id, affix_ids } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let mut lossless = self.era6.gene_lossless_fusion_ready;
+                    match self
+                        .era6
+                        .farm_university
+                        .start_gene_fusion(&crop_id, affix_ids, &mut lossless)
+                    {
+                        Ok((name, secs)) => {
+                            self.era6.gene_lossless_fusion_ready = lossless;
+                            format!("启动未来基因超级作物「{name}」融合培育（预计 {secs}s）")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ClaimEra6GeneFusion => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.farm_university.claim_gene_fusion() {
+                        Ok((cid, cname, cnt)) => {
+                            self.era6.bank_warehouse.add_good(
+                                &cid,
+                                &cname,
+                                "super_crop",
+                                8_000.0,
+                                5,
+                            );
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            format!("成功培育未来基因超级作物「{cname}」（累计 {cnt} 批），时代 2 料理/酒窖同步 ×5！")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra6FrontierTopic { topic_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    let mut rp = self.era6.research_points;
+                    match self
+                        .era6
+                        .farm_university
+                        .start_frontier_topic(&topic_id, cur, &mut rp)
+                    {
+                        Ok((name, cost)) => {
+                            self.era6.research_points = rp;
+                            self.era6.spend_credits(cost);
+                            format!("跨学科大学城启动前沿课题「{name}」")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            // Era 6 (M3)
+            GameCommand::ToggleEra6Challenge {
+                challenge_id,
+                selected,
+            } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self
+                        .era6
+                        .prestige_timelines
+                        .toggle_challenge_selection(&challenge_id, selected)
+                    {
+                        Ok(()) => format!(
+                            "星级挑战「{challenge_id}」已{}",
+                            if selected { "勾选加入本轮" } else { "取消勾选" }
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra6GeneNode { node_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let mut genes = self.era6.civilization_genes;
+                    match self
+                        .era6
+                        .prestige_timelines
+                        .unlock_gene_node(&node_id, &mut genes)
+                    {
+                        Ok((name, lv)) => {
+                            self.era6.civilization_genes = genes;
+                            format!("文明基因树节点「{name}」升级至 Lv.{lv}")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ReincarnateEra6 { doctrine_id } => {
+                match self.execute_era6_reincarnation(&doctrine_id) {
+                    Ok(msg) => msg,
+                    Err(err) => {
+                        ok = false;
+                        err
+                    }
+                }
+            }
+            GameCommand::StartEra6SubTimeline { slot, doctrine_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let tl_unlocked = self
+                        .era6
+                        .unlocked_tabs()
+                        .iter()
+                        .any(|t| t == "timelines_multiverse");
+                    let gates = self.era6.secondary_gates();
+                    let mut genes = self.era6.civilization_genes;
+                    match self.era6.prestige_timelines.start_sub_timeline(
+                        slot,
+                        &doctrine_id,
+                        &mut genes,
+                        tl_unlocked,
+                        gates.timeline_slot_3_ready,
+                        gates.timeline_slot_4_ready,
+                    ) {
+                        Ok(msg) => {
+                            self.era6.civilization_genes = genes;
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StopEra6SubTimeline { slot } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.prestige_timelines.stop_sub_timeline(slot) {
+                        Ok(()) => format!("子时间线 #{slot} 已暂停挂机"),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            // Era 6 (M4)
+            GameCommand::PassEra6Covenant { covenant_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let mut sp = self.era6.soft_power;
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    match self.era6.council_forces.pass_covenant(&covenant_id, &mut sp, cur) {
+                        Ok((name, cost)) => {
+                            self.era6.soft_power = sp;
+                            self.era6.spend_credits(cost);
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            format!("联合国全球理事会全票通过公约「{name}」")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::EquipEra6Covenant { covenant_id, equip } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.council_forces.equip_covenant(&covenant_id, equip) {
+                        Ok(()) => format!(
+                            "全球公约「{covenant_id}」已{}",
+                            if equip { "激活生效" } else { "卸下" }
+                        ),
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::RecruitEra6DefenseUnit { unit_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    let cost_mult = self.era6.farm_university.wonder_army_cost_multiplier();
+                    match self.era6.council_forces.recruit_unit(&unit_id, cur, cost_mult) {
+                        Ok((name, cost)) => {
+                            self.era6.spend_credits(cost);
+                            format!("已编组现代立体兵种「{name}」")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ToggleEra6ExpeditionPush { enabled } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    self.era6.council_forces.expedition_push_enabled = enabled;
+                    format!(
+                        "150 关禁区立体远征自动推进已{}",
+                        if enabled { "启动" } else { "暂停" }
+                    )
+                }
+            }
+            GameCommand::CollectEra6ExpeditionRewards => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let credits = self.era6.council_forces.collect_expedition_rewards();
+                    if credits <= 0.0 {
+                        ok = false;
+                        "当前暂无待领取的禁区远征战利品".to_string()
+                    } else {
+                        self.era6.add_credits(credits);
+                        format!("领取禁区远征战利品：{credits:.0} 全球信用点")
+                    }
+                }
+            }
+            // Era 6 (M5)
+            GameCommand::StartEra6WonderStage { wonder_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    let cost_mult = self.era6.farm_university.wonder_army_cost_multiplier();
+                    let final_ready = self.era6.secondary_gates().final_wonders_ready;
+                    match self.era6.wonders_spark.start_wonder_stage(
+                        &wonder_id,
+                        cur,
+                        cost_mult,
+                        final_ready,
+                    ) {
+                        Ok((name, stage, cost)) => {
+                            self.era6.spend_credits(cost);
+                            let msg = format!("动工世界奇观「{name}」第 {stage}/10 阶段");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::StartEra6SparkTowerStage => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    let cost_mult = self.era6.farm_university.wonder_army_cost_multiplier();
+                    match self.era6.wonders_spark.start_spark_tower_stage(cur, cost_mult) {
+                        Ok((stage, cost)) => {
+                            self.era6.spend_credits(cost);
+                            let msg = format!("动工终极奇观【文明火种塔】第 {stage}/12 阶段");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::DecodeEra6MultiverseCoord { coord_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let mut pulse = self.era6.singularity_pulse;
+                    let sigs = self.era6.signals_decoded;
+                    match self
+                        .era6
+                        .wonders_spark
+                        .decode_multiverse_coord(&coord_id, &mut pulse, sigs)
+                    {
+                        Ok(name) => {
+                            self.era6.singularity_pulse = pulse;
+                            let msg = format!("深空射电阵列破译异界坐标「{name}」！");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UnlockEra6Tech { tech_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let mut rp = self.era6.research_points;
+                    let mut cp = self.era6.culture_points;
+                    let mut fl = self.era6.grid_compute.flops_reserve;
+                    let cur = self.era6.global_credits.to_f64_clamped();
+                    match self
+                        .era6
+                        .progression
+                        .unlock_tech(&tech_id, &mut rp, &mut cp, &mut fl, cur)
+                    {
+                        Ok((name, cost)) => {
+                            self.era6.research_points = rp;
+                            self.era6.culture_points = cp;
+                            self.era6.grid_compute.flops_reserve = fl;
+                            self.era6.spend_credits(cost);
+                            let orchard_units = self.era1_orchard_carbon_units();
+                            self.era6.sync_metrics(orchard_units);
+                            format!("研发时代 6 前沿科技「{name}」")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::ClaimEra6Milestone { milestone_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let orchard_units = self.era1_orchard_carbon_units();
+                    let metrics = self.era6.milestone_metrics(orchard_units);
+                    match self.era6.progression.claim_milestone(&milestone_id, &metrics) {
+                        Ok((name, reward)) => {
+                            self.era6.add_credits(reward);
+                            format!("领取时代 6 里程碑「{name}」，奖励 {reward:.0} 全球信用点")
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::UseEra6Clue { clue_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    match self.era6.progression.use_clue(&clue_id) {
+                        Ok((msg, overflow_c, overflow_f)) => {
+                            if overflow_c > 0.0 {
+                                self.era6.add_credits(overflow_c);
+                            }
+                            if overflow_f > 0.0 {
+                                self.era6.grid_compute.flops_reserve += overflow_f;
+                            }
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra6Trial { trial_id } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let total_wonders = self.era5.wonders.completed_wonders_count()
+                        + self.era6.wonders_spark.completed_new_wonders_count();
+                    match self.era6.progression.complete_trial(
+                        &trial_id,
+                        self.era6.grid_compute.zero_carbon_utopia_active,
+                        self.era6.grid_compute.compute_tier,
+                        self.era6.grid_compute.ai_optimizer_enabled,
+                        self.era6.workforce.total_capacity,
+                        self.era6.council_forces.max_stage_cleared,
+                        total_wonders,
+                    ) {
+                        Ok((name, title)) => {
+                            let msg = format!("通关时代 6 终极试炼「{name}」！获颁永久称号【{title}】");
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
+            GameCommand::CompleteEra6SparkEndgame => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    let orchard_units = self.era1_orchard_carbon_units();
+                    let era5_wonders = self.era5.wonders.completed_wonders_count();
+                    self.era6
+                        .sync_metrics_with_era5_wonders(orchard_units, era5_wonders);
+                    let total_wonders =
+                        era5_wonders + self.era6.wonders_spark.completed_new_wonders_count();
+                    match self.era6.progression.complete_spark_endgame(
+                        self.era6.workforce.total_capacity,
+                        self.era6.council_forces.max_stage_cleared,
+                        self.era6.council_forces.has_multiverse_full_coords,
+                        total_wonders,
+                        self.era6.prestige_timelines.completed_challenges_count(),
+                        self.era6.wonders_spark.spark_tower.completed_stages,
+                    ) {
+                        Ok(()) => {
+                            self.era6.wonders_spark.multiverse_gateway_active = true;
+                            self.era6.sync_metrics_with_era5_wonders(orchard_units, era5_wonders);
+                            let msg = "【文明火种塔】12 阶段封顶落成！第二阶段【多元宇宙跃迁接口】正式点亮！".to_string();
+                            self.push_event(msg.clone(), Some("fx_unlock"));
+                            push_chronicle(
+                                &mut self.chronicles,
+                                ChronicleEntry {
+                                    ts_ms: self.last_tick_ms,
+                                    era: 6,
+                                    tag: "endgame".to_string(),
+                                    text: "时代 6·人类文明收官：【文明火种塔】封顶，点亮修仙/魔法/机甲/科幻多元宇宙跃迁接口！".to_string(),
+                                },
+                            );
+                            msg
+                        }
+                        Err(err) => {
+                            ok = false;
+                            err
+                        }
+                    }
+                }
+            }
         };
 
         self.check_inspirations();
@@ -8957,7 +9939,15 @@ impl GameEngine {
             coin_display: coin.format_short(),
             solar_remaining_secs,
             warehouse_used: self.inventory.used_count(),
-            warehouse_capacity: self.inventory.capacity,
+            warehouse_capacity: if self
+                .era6
+                .prestige_timelines
+                .has_active_rule("storage_minus_85")
+            {
+                ((self.inventory.capacity as f64) * 0.15).round().max(10.0) as u64
+            } else {
+                self.inventory.capacity
+            },
             warehouse_value_display: BigNumber::from_f64(wh_val).format_short(),
             fishing_spot_name,
             fishing_progress_pct,
@@ -9064,6 +10054,19 @@ impl GameEngine {
             era5_rate_display: format!(
                 "{}/s",
                 BigNumber::from_f64(self.era5.last_pounds_rate_per_sec).format_short()
+            ),
+            era6_unlocked: self.era6.unlocked,
+            global_credits_display: self.era6.global_credits.format_short(),
+            era6_flops_display: BigNumber::from_f64(self.era6.grid_compute.flops_reserve)
+                .format_short(),
+            era6_workforce_allocated: self.era6.workforce.allocated_total(),
+            era6_workforce_capacity: self.era6.workforce.total_capacity,
+            era6_workforce_idle: self.era6.workforce.idle_count(),
+            singularity_pulse: self.era6.singularity_pulse.floor() as u32,
+            singularity_pulse_max: MAX_SINGULARITY_PULSE as u32,
+            era6_rate_display: format!(
+                "{}/s",
+                BigNumber::from_f64(self.era6.last_credits_rate_per_sec).format_short()
             ),
         }
     }
@@ -9207,7 +10210,81 @@ impl GameEngine {
         let e3_next_hint = self.era3.next_unlock_hint();
 
         let e5_tabs = self.era5.unlocked_tabs();
-        if self.era5.unlocked {
+        if self.era6.unlocked {
+            let bw_panel = self.era6_bank_warehouse_panel(None);
+            let e6_tabs = self.era6.unlocked_tabs();
+            quick_actions = vec![QuickActionItemDto {
+                id: "e6_sell_overflow".to_string(),
+                label: "卖溢出品".to_string(),
+                badge: (bw_panel.total_overflow_value_credits > 0.0).then(|| {
+                    BigNumber::from_f64(bw_panel.total_overflow_value_credits).format_short()
+                }),
+                enabled: bw_panel.total_overflow_value_credits > 0.0
+                    && !bw_panel.commerce_blocked_by_challenge,
+                priority: Some(
+                    if bw_panel.total_overflow_value_credits > 0.0 {
+                        "primary"
+                    } else {
+                        "normal"
+                    }
+                    .to_string(),
+                ),
+                sub_label: Some("跳过滞销/锁留".to_string()),
+            }];
+            if e6_tabs.iter().any(|t| t == "compute_scripts") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e6_quantum_overclock".to_string(),
+                    label: "量子超频".to_string(),
+                    badge: Some("×3".to_string()),
+                    enabled: self.era6.singularity_pulse >= 45.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-45 奇点脉冲".to_string()),
+                });
+            }
+            if e6_tabs.iter().any(|t| t == "vertical_farm_genetics") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e6_gene_lossless_fusion".to_string(),
+                    label: "基因无损融合".to_string(),
+                    badge: Some("100%".to_string()),
+                    enabled: self.era6.singularity_pulse >= 40.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-40 奇点脉冲".to_string()),
+                });
+            }
+            if e6_tabs.iter().any(|t| t == "council_expedition") {
+                let pending_exp = self.era6.council_forces.pending_reward_credits;
+                quick_actions.push(QuickActionItemDto {
+                    id: "e6_claim_expedition".to_string(),
+                    label: "领禁区战利".to_string(),
+                    badge: (pending_exp > 0.0)
+                        .then(|| BigNumber::from_f64(pending_exp).format_short()),
+                    enabled: pending_exp > 0.0,
+                    priority: Some(if pending_exp > 0.0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("已通 {}/150 关", self.era6.council_forces.max_stage_cleared)),
+                });
+                quick_actions.push(QuickActionItemDto {
+                    id: "e6_orbital_strike".to_string(),
+                    label: "轨道打击".to_string(),
+                    badge: Some("+75%".to_string()),
+                    enabled: self.era6.singularity_pulse >= 40.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-40 奇点脉冲".to_string()),
+                });
+            }
+            if e6_tabs
+                .iter()
+                .any(|t| t == "wonders_spark" || t == "timelines_multiverse")
+            {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e6_synchronous_warp".to_string(),
+                    label: "奇点跃迁".to_string(),
+                    badge: Some("+3h".to_string()),
+                    enabled: self.era6.singularity_pulse >= 50.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-50 奇点脉冲".to_string()),
+                });
+            }
+        } else if self.era5.unlocked {
             let fw_panel = self.era5_futures_warehouse_panel();
             let pending_goods: u64 = self
                 .era5
@@ -9498,6 +10575,9 @@ impl GameEngine {
             era5_unlocked_tabs: self.era5.unlocked_tabs(),
             era5_next_unlock_hint: self.era5.next_unlock_hint(),
             era5_unlock_roadmap: self.era5.unlock_roadmap(),
+            era6_unlocked_tabs: self.era6.unlocked_tabs(),
+            era6_next_unlock_hint: self.era6.next_unlock_hint(),
+            era6_unlock_roadmap: self.era6.unlock_roadmap(),
         }
     }
 
@@ -10385,6 +11465,211 @@ impl GameEngine {
 
     pub fn era5_overview_panel(&self) -> Era5OverviewPanelDto {
         self.era5.overview_panel()
+    }
+
+    pub fn era1_orchard_carbon_units(&self) -> u32 {
+        let perennial_plots = self
+            .plots
+            .iter()
+            .filter(|p| {
+                find_crop(&self.crops, &p.crop_id)
+                    .map(|c| c.category == CropCategory::Perennial)
+                    .unwrap_or(false)
+            })
+            .count() as u32;
+        perennial_plots * 5 + self.bonsai.stage * 2
+    }
+
+    pub fn era6_overview_panel(&self) -> Era6OverviewPanelDto {
+        self.era6.overview_panel()
+    }
+
+    pub fn era6_grid_compute_panel(&self) -> Era6GridComputePanelDto {
+        self.era6
+            .grid_compute_panel(self.era1_orchard_carbon_units())
+    }
+
+    pub fn era6_bank_warehouse_panel(
+        &self,
+        category_filter: Option<&str>,
+    ) -> Era6CentralBankWarehousePanelDto {
+        self.era6.bank_warehouse_panel(category_filter)
+    }
+
+    pub fn era6_farm_university_panel(&self) -> Era6FarmUniversityPanelDto {
+        self.era6.farm_university_panel()
+    }
+
+    pub fn era6_prestige_timelines_panel(&self) -> Era6PrestigeTimelinesPanelDto {
+        self.era6.prestige_timelines_panel()
+    }
+
+    pub fn era6_council_expedition_panel(&self) -> Era6CouncilExpeditionPanelDto {
+        self.era6.council_expedition_panel()
+    }
+
+    pub fn era6_wonders_spark_panel(&self) -> Era6WondersSparkPanelDto {
+        self.era6.wonders_spark_panel()
+    }
+
+    pub fn era6_tech_panel(&self) -> Era6TechPanelDto {
+        self.era6.tech_panel(self.era1_orchard_carbon_units())
+    }
+
+    pub fn era6_compendium_panel(&self) -> Era6CompendiumPanelDto {
+        self.era6
+            .compendium_panel(self.total_game_compendium_count())
+    }
+
+    pub fn total_game_compendium_count(&self) -> usize {
+        self.discovered_crops.len()
+            + self.fishing.discovered_fish.len()
+            + self.ecology.discovered_insects.len()
+            + self.era2_compendium_counts().0
+            + self.era3.progression.discovered_compendium.len()
+            + self.era4.progression.discovered_compendium.len()
+            + self
+                .era5
+                .progression
+                .compendium_states
+                .values()
+                .filter(|s| **s == CompendiumEntryState::Discovered)
+                .count()
+            + self.era6.progression.compendium_counts().0
+    }
+
+    /// Tier-2 Prestige【文明纪元重演】with strict whitelist preservation:
+    /// Resets Era 1-5 conventional progress + Era 4 Tier-1 prestige;
+    /// Permanently preserves 8 wonders, challenge medals, compendiums, genetics/livestock traits,
+    /// historical notables, 60-node civilization gene tree, and 24 heirlooms.
+    pub fn execute_era6_reincarnation(&mut self, doctrine_id: &str) -> Result<String, String> {
+        if !self.era6.unlocked {
+            return Err("尚未解锁时代 6，无法执行【文明纪元重演】".to_string());
+        }
+        let cat = crate::era6::catalog::prestige_challenges_timelines_catalog();
+        let doctrine = cat
+            .civilization_doctrines
+            .iter()
+            .find(|d| d.id == doctrine_id)
+            .ok_or_else(|| format!("未知文明流派：{doctrine_id}"))?;
+        let preview_genes = self.era6.prestige_timelines.preview_genes(
+            self.era6.era6_total_credits_earned.to_f64_clamped(),
+            self.era6.unlock_metrics.expedition_stage_cleared,
+            self.era6.unlock_metrics.completed_total_wonders_count,
+        );
+        if preview_genes == 0 {
+            return Err("当前时代 6 累计信用点尚未达到【文明纪元重演】结算门槛".to_string());
+        }
+
+        // 1. Settle genes, challenges, doctrine, and reincarnation count
+        self.era6.civilization_genes += preview_genes;
+        self.era6.prestige_timelines.total_genes_earned += preview_genes;
+        self.era6.prestige_timelines.reincarnation_count += 1;
+        let settled_challenges = self.era6.prestige_timelines.settle_active_challenges();
+        self.era6.prestige_timelines.speedrun_elapsed_secs = 0.0;
+        self.era6.prestige_timelines.speedrun_failed = false;
+        self.era6.prestige_timelines.active_doctrine_id = Some(doctrine.id.clone());
+        if !self
+            .era6
+            .prestige_timelines
+            .completed_doctrines
+            .contains(&doctrine.id)
+        {
+            self.era6
+                .prestige_timelines
+                .completed_doctrines
+                .push(doctrine.id.clone());
+        }
+
+        // 2. Whitelist snapshots from Era 1-5
+        let e2_traits = self.era2.livestock.discovered_traits.clone();
+        let e2_shinies = self.era2.livestock.discovered_shinies.clone();
+        let e2_comp_hint = self.era2.progression.hinted_entries.clone();
+        let e3_comp_disc = self.era3.progression.discovered_compendium.clone();
+        let e3_comp_hint = self.era3.progression.hinted_compendium.clone();
+        let e4_terrain_badges = self.era4.prestige.completed_terrain_badges.clone();
+        let e4_notables = self.era4.notables.notables.clone();
+        let e4_comp_disc = self.era4.progression.discovered_compendium.clone();
+        let e4_comp_hint = self.era4.progression.hinted_compendium.clone();
+        let e5_wonders = self.era5.wonders.wonders.clone();
+        let e5_notables = self.era5.cabinet_diplomacy.hired_notables.clone();
+        let e5_comp_states = self.era5.progression.compendium_states.clone();
+
+        // Whitelist snapshots from Era 6
+        let preserved_prestige_timelines = self.era6.prestige_timelines.clone();
+        let preserved_genes = self.era6.civilization_genes;
+        let preserved_total_wonders = self.era6.unlock_metrics.completed_total_wonders_count;
+        let preserved_mid_final_wonders = self.era6.unlock_metrics.completed_mid_final_wonders_count;
+        let preserved_mid_wonders = self.era6.unlock_metrics.completed_mid_wonders_count;
+
+        // 3. Reset Era 1-5 conventional progress + Era 4 Tier-1 prestige (genetics, compendium_state, heirlooms, chronicles, lineages remain on GameEngine)
+        self.plots = starter_plots();
+        self.resources.clear();
+        self.resources.insert("coin".to_string(), BigNumber::zero());
+        self.resources.insert("wheat".to_string(), BigNumber::zero());
+        self.inventory = InventoryState::default();
+        self.workforce = WorkforcePool::default();
+        self.total_harvests = 0;
+        self.completed_tasks = 0;
+        self.lifetime_coins_earned = 0.0;
+        self.unlocked_techs.clear();
+        self.endgame = EndgameState::default();
+
+        self.era2 = Era2State::default();
+        self.era2.livestock.discovered_traits = e2_traits;
+        self.era2.livestock.discovered_shinies = e2_shinies;
+        self.era2.progression.hinted_entries = e2_comp_hint;
+
+        self.era3 = Era3State::default();
+        self.era3.progression.discovered_compendium = e3_comp_disc;
+        self.era3.progression.hinted_compendium = e3_comp_hint;
+
+        self.era4 = Era4State::default();
+        self.era4.prestige.completed_terrain_badges = e4_terrain_badges;
+        self.era4.notables.notables = e4_notables;
+        self.era4.progression.discovered_compendium = e4_comp_disc;
+        self.era4.progression.hinted_compendium = e4_comp_hint;
+
+        self.era5 = Era5State::default();
+        self.era5.wonders.wonders = e5_wonders;
+        self.era5.cabinet_diplomacy.hired_notables = e5_notables;
+        self.era5.progression.compendium_states = e5_comp_states;
+
+        // 4. Reset Era 6 run state & restore Tier-2 whitelist
+        self.era6 = Era6State::default();
+        self.era6.unlocked = true;
+        self.era6.prestige_timelines = preserved_prestige_timelines;
+        self.era6.civilization_genes = preserved_genes;
+        self.era6.unlock_metrics.completed_total_wonders_count = preserved_total_wonders;
+        self.era6.unlock_metrics.completed_mid_final_wonders_count = preserved_mid_final_wonders;
+        self.era6.unlock_metrics.completed_mid_wonders_count = preserved_mid_wonders;
+        self.era6.add_starting_credits(ERA6_STARTING_CREDITS_CAP);
+        let orchard_units = self.era1_orchard_carbon_units();
+        self.era6.sync_metrics(orchard_units);
+
+        let challenge_note = if settled_challenges.is_empty() {
+            String::new()
+        } else {
+            format!("，并结算 {} 项挑战星级", settled_challenges.len())
+        };
+        let msg = format!(
+            "完成第 {} 次二层大转生【文明纪元重演】！选择流派「{}」，结算 +{preview_genes} 文明基因{challenge_note}！",
+            self.era6.prestige_timelines.reincarnation_count, doctrine.name
+        );
+        self.push_event(msg.clone(), Some("fx_unlock"));
+        push_chronicle(
+            &mut self.chronicles,
+            ChronicleEntry {
+                ts_ms: self.last_tick_ms,
+                era: 6,
+                tag: "reincarnation".to_string(),
+                text: format!(
+                    "文明纪元重演第 {} 轮：流派「{}」，结算 +{preview_genes} 文明基因。",
+                    self.era6.prestige_timelines.reincarnation_count, doctrine.name
+                ),
+            },
+        );
+        Ok(msg)
     }
 
     pub fn era5_provinces_panel(&self) -> Era5ProvincesPanelDto {
@@ -11885,7 +13170,9 @@ impl GameEngine {
     }
 
     fn active_era_label(&self) -> &'static str {
-        if self.era5.unlocked {
+        if self.era6.unlocked {
+            "时代 6·人类文明"
+        } else if self.era5.unlocked {
             "时代 5·铁血邦国"
         } else if self.era4.unlocked {
             "时代 4·商业城镇"
@@ -11899,7 +13186,9 @@ impl GameEngine {
     }
 
     fn active_currency_label(&self) -> &'static str {
-        if self.era5.unlocked {
+        if self.era6.unlocked {
+            "全球信用点"
+        } else if self.era5.unlocked {
             "国库金镑"
         } else if self.era4.unlocked {
             "商埠金币"
@@ -11950,6 +13239,18 @@ impl GameEngine {
             }
             "e5_empire_badge" => {
                 self.era5.unlocked && self.era5.voyage_frontier.has_unification_emblem
+            }
+            "e6_future_crop" => {
+                self.era6.unlocked && !self.era6.farm_university.fused_super_crops.is_empty()
+            }
+            "e6_zero_carbon" => {
+                self.era6.unlocked && self.era6.grid_compute.zero_carbon_utopia_active
+            }
+            "e6_spark_tower" => {
+                self.era6.unlocked && self.era6.wonders_spark.spark_tower_completed()
+            }
+            "e6_multiverse_dial" => {
+                self.era6.unlocked && self.era6.council_forces.has_multiverse_full_coords
             }
             _ => false,
         }
@@ -12067,6 +13368,24 @@ impl GameEngine {
                 "铁血边疆首通 {}/100 关 · 帝国编制 {}",
                 self.era5.voyage_frontier.max_stage_cleared,
                 self.era5.workforce.total_capacity
+            ),
+            "e6_future_crop" => format!(
+                "超级基因作物 {}/30 种 · 垂直农场 {} 层",
+                self.era6.farm_university.fused_super_crops.len(),
+                self.era6.farm_university.vertical_farm_layers
+            ),
+            "e6_zero_carbon" => format!(
+                "零碳乌托邦达成 · 碳捕捉塔 {} 座",
+                self.era6.grid_compute.carbon_capture_towers
+            ),
+            "e6_spark_tower" => format!(
+                "文明火种塔 {}/12 阶封顶 · 奇点冲榜 {:.0}",
+                self.era6.wonders_spark.spark_tower.completed_stages,
+                self.era6.wonders_spark.singularity_rank_score
+            ),
+            "e6_multiverse_dial" => format!(
+                "150 关禁区全通 · 已破译异界坐标 {}/4",
+                self.era6.wonders_spark.decoded_coordinates.len()
             ),
             _ => format!("节气 {}·{}", term.name, weather),
         }
@@ -15634,5 +16953,660 @@ mod tests {
         assert!(dq.quick_actions.iter().any(|a| a.id == "e5_harvest_provinces"));
         assert!(dq.quick_actions.iter().any(|a| a.id == "e5_sell_overflow"));
         assert!(dq.quick_actions.iter().any(|a| a.id == "e5_futures_lock"));
+    }
+
+    #[test]
+    fn e6_enter_gate_starting_credits_isolation_and_save_compat() {
+        let mut engine = GameEngine::new(15_000);
+
+        // Cannot enter Era 6 before Era 5 electrification charter is completed
+        let blocked = engine.apply_command(GameCommand::EnterEra6);
+        assert!(!blocked.ok);
+
+        engine.era5.unlocked = true;
+        engine.era5.add_starting_pounds(5_000_000.0);
+        engine.era5.progression.electrification_charter_completed = true;
+
+        let res = engine.apply_command(GameCommand::EnterEra6);
+        assert!(res.ok);
+        assert!(engine.era6.unlocked);
+        // 5,000,000 / 1000 = 5,000 starting credits (capped at 10,000)
+        assert_eq!(engine.era6.global_credits.to_f64_clamped(), 5_000.0);
+        // Starting credits MUST NOT count toward era6_total_credits_earned
+        assert_eq!(
+            engine.era6.era6_total_credits_earned.to_f64_clamped(),
+            0.0
+        );
+        assert_eq!(engine.era6.workforce.total_capacity, 100);
+        assert!(engine.chronicles.iter().any(|c| c.era == 6));
+
+        // Backward compatibility: a v0.6.0-like JSON snapshot without `era6` field deserializes cleanly
+        let snap = engine.export_snapshot();
+        let mut val = serde_json::to_value(&snap).unwrap();
+        val.as_object_mut().unwrap().remove("era6");
+        let legacy_snap: SaveSnapshot = serde_json::from_value(val).unwrap();
+        assert!(!legacy_snap.era6.unlocked);
+        assert_eq!(legacy_snap.era6.workforce.total_capacity, 100);
+    }
+
+    #[test]
+    fn e6_acyclic_11_tab_dag_and_roadmap() {
+        let mut engine = GameEngine::new(16_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+
+        // Day 71 initial 3 tabs open
+        assert_eq!(
+            engine.era6.unlocked_tabs(),
+            vec!["grid_fusion", "central_bank", "e6_compendium"]
+        );
+        let dq = engine.drawer_quick();
+        assert_eq!(dq.era6_unlock_roadmap.len(), 8);
+        assert!(dq.era6_next_unlock_hint.is_some());
+
+        // Step-by-step AND-gated DAG progression
+        engine.era6.unlock_metrics.power_redundancy_pct = 115.0;
+        engine.era6.workforce.total_capacity = 180;
+        engine.era6.add_credits(80_000.0);
+        assert!(engine
+            .era6
+            .unlocked_tabs()
+            .contains(&"compute_scripts".to_string()));
+
+        engine.era6.unlock_metrics.compute_tier = 2;
+        engine.era6.unlock_metrics.derivatives_profitable_closes = 3;
+        assert!(engine.era6.unlocked_tabs().contains(&"e6_tech".to_string()));
+
+        engine.era6.unlock_metrics.unlocked_techs_count = 12;
+        engine.era6.workforce.total_capacity = 400;
+        engine.era6.add_credits(600_000.0);
+        assert!(engine
+            .era6
+            .unlocked_tabs()
+            .contains(&"reincarnation_challenges".to_string()));
+
+        engine.era6.unlock_metrics.clean_energy_pct = 75.0;
+        engine.era6.unlock_metrics.unlocked_techs_count = 24;
+        assert!(engine
+            .era6
+            .unlocked_tabs()
+            .contains(&"vertical_farm_genetics".to_string()));
+
+        engine.era6.unlock_metrics.vertical_farm_layers = 20;
+        engine.era6.unlock_metrics.super_crops_fused_count = 3;
+        engine.era6.workforce.total_capacity = 800;
+        assert!(engine
+            .era6
+            .unlocked_tabs()
+            .contains(&"university_frontier".to_string()));
+
+        engine.era6.unlock_metrics.frontier_topics_completed = 4;
+        engine.era6.unlock_metrics.zero_carbon_utopia_active = true;
+        engine.era6.add_credits(2_500_000.0);
+        assert!(engine
+            .era6
+            .unlocked_tabs()
+            .contains(&"council_expedition".to_string()));
+
+        engine.era6.unlock_metrics.covenants_passed_count = 5;
+        engine.era6.unlock_metrics.expedition_stage_cleared = 30;
+        engine.era6.unlock_metrics.unlocked_techs_count = 55;
+        assert!(engine
+            .era6
+            .unlocked_tabs()
+            .contains(&"wonders_spark".to_string()));
+
+        engine.era6.unlock_metrics.compute_tier = 4;
+        engine.era6.unlock_metrics.completed_mid_final_wonders_count = 4;
+        engine.era6.unlock_metrics.challenges_completed_count = 1;
+        assert_eq!(engine.era6.unlocked_tabs().len(), 11);
+    }
+
+    #[test]
+    fn e6_grid_superconduct_utopia_compute_scripts_and_pulse() {
+        let mut engine = GameEngine::new(17_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+        engine.era6.add_starting_credits(50_000_000.0);
+
+        // Apply preset -> 0 idle
+        assert!(
+            engine
+                .apply_command(GameCommand::ApplyEra6WorkforcePreset {
+                    preset_id: "energy_compute".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era6.workforce.idle_count(), 0);
+
+        // Plant perennial apple tree in Era 1 plot -> boosts Era 6 carbon sink
+        engine.plots[0].crop_id = "apple_tree".to_string();
+        assert!(engine.era1_orchard_carbon_units() >= 5);
+
+        assert!(
+            engine
+                .apply_command(GameCommand::BuildEra6PowerPlant {
+                    plant_id: "desert_solar".to_string(),
+                })
+                .ok
+        );
+        let gc = engine.era6_grid_compute_panel();
+        assert!(gc.superconduct_active);
+        assert!(gc.era1_orchard_carbon_sink > 0.0);
+
+        // Advance 10 minutes with focus >= 80% -> Zero Carbon Utopia x2 & 60 Singularity Pulse
+        engine.focus_energy = 85.0;
+        engine.step(600.0);
+        assert!(engine.era6.grid_compute.zero_carbon_utopia_active);
+        assert!(engine.era6.singularity_pulse >= 59.0);
+
+        // Use Singularity Pulse operations
+        assert!(engine.apply_command(GameCommand::Era6FocusSynchronousWarp).ok);
+        assert!(engine.era6.warp_total_secs >= 10_800.0);
+    }
+
+    #[test]
+    fn e6_m2_central_bank_warehouse_derivatives_and_cycles() {
+        let mut engine = GameEngine::new(18_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+        engine.era6.add_starting_credits(500_000.0);
+
+        // Add goods to global warehouse, verify auto-lock reserves 5 and SellAllEra6Overflow sells excess
+        engine
+            .era6
+            .bank_warehouse
+            .add_good("sc_01", "永生黄金麦", "super_crop", 5_000.0, 20);
+        let earned_before = engine.era6.era6_total_credits_earned.to_f64_clamped();
+        assert!(engine.apply_command(GameCommand::SellAllEra6Overflow).ok);
+        assert_eq!(engine.era6.bank_warehouse.goods.get("sc_01").copied(), Some(5));
+        assert!(engine.era6.era6_total_credits_earned.to_f64_clamped() > earned_before);
+
+        // Set interest rate 8.5% -> treasury compound works; open & close derivative -> principal isolated
+        assert!(
+            engine
+                .apply_command(GameCommand::SetEra6InterestRate { rate_pct: 8.5 })
+                .ok
+        );
+        assert_eq!(engine.era6.bank_warehouse.base_interest_rate_pct, 8.5);
+
+        let earned_before_deriv = engine.era6.era6_total_credits_earned.to_f64_clamped();
+        assert!(
+            engine
+                .apply_command(GameCommand::OpenEra6Derivative {
+                    derivative_id: "deriv_nasdaq_tech".to_string(),
+                    is_long: true,
+                    leverage: 5,
+                    margin_credits: 10_000.0,
+                    take_profit_pct: None,
+                    stop_loss_pct: None,
+                })
+                .ok
+        );
+        // Simulate price jump -> close derivative -> principal NOT counted in era6_total_credits_earned
+        engine
+            .era6
+            .bank_warehouse
+            .prices
+            .insert("deriv_nasdaq_tech".to_string(), 2_200.0);
+        assert!(
+            engine
+                .apply_command(GameCommand::CloseEra6Derivative { position_id: 1 })
+                .ok
+        );
+        assert_eq!(engine.era6.bank_warehouse.profitable_closes, 1);
+        let earned_after_deriv = engine.era6.era6_total_credits_earned.to_f64_clamped();
+        assert!(earned_after_deriv > earned_before_deriv);
+        assert!(earned_after_deriv - earned_before_deriv < 10_000.0);
+
+        // Economic cycle rotates after 600s
+        let cycle_before = engine.era6.bank_warehouse.current_cycle_idx;
+        engine.step(600.0);
+        assert_ne!(engine.era6.bank_warehouse.current_cycle_idx, cycle_before);
+
+        // L2 quick actions expose Era 6 sell initially, and warp once wonders_spark unlocks
+        let dq = engine.drawer_quick();
+        assert!(dq.quick_actions.iter().any(|a| a.id == "e6_sell_overflow"));
+        assert!(!dq.quick_actions.iter().any(|a| a.id == "e6_synchronous_warp"));
+        engine.era6.unlock_metrics.covenants_passed_count = 5;
+        engine.era6.unlock_metrics.expedition_stage_cleared = 30;
+        engine.era6.unlock_metrics.unlocked_techs_count = 55;
+        let dq_wonders = engine.drawer_quick();
+        assert!(dq_wonders
+            .quick_actions
+            .iter()
+            .any(|a| a.id == "e6_synchronous_warp"));
+    }
+
+    #[test]
+    fn e6_m2_vertical_farm_gene_fusion_era2_feedback_and_university_matrices() {
+        let mut engine = GameEngine::new(19_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+        engine.era6.add_starting_credits(50_000_000.0);
+
+        // Expand vertical farm to 10+ layers
+        for _ in 0..10 {
+            assert!(engine.apply_command(GameCommand::ExpandEra6VerticalFarm).ok);
+        }
+        assert_eq!(engine.era6.farm_university.vertical_farm_layers, 10);
+
+        // Fuse a super crop with 4 affixes -> claim -> Era 2 culinary/cellar multiplier becomes x5
+        assert_eq!(engine.era6.farm_university.era2_culinary_cellar_multiplier(), 1.0);
+        assert!(
+            engine
+                .apply_command(GameCommand::StartEra6GeneFusion {
+                    crop_id: "sc_01".to_string(),
+                    affix_ids: vec![
+                        "affix_golden_yield".to_string(),
+                        "affix_zero_carbon".to_string(),
+                        "affix_quantum_growth".to_string(),
+                        "affix_era2_synergy".to_string(),
+                    ],
+                })
+                .ok
+        );
+        engine.step(700.0);
+        assert!(engine.apply_command(GameCommand::ClaimEra6GeneFusion).ok);
+        assert_eq!(engine.era6.farm_university.era2_culinary_cellar_multiplier(), 5.0);
+
+        // Start & complete bio_genetics frontier topic -> notable level cap breaks Lv.100
+        engine.era6.research_points = 50_000.0;
+        assert!(
+            engine
+                .apply_command(GameCommand::StartEra6FrontierTopic {
+                    topic_id: "ft_bio_genetics_01".to_string(),
+                })
+                .ok
+        );
+        engine.step(8_000.0);
+        let fu = engine.era6_farm_university_panel();
+        assert!(fu.completed_topics_count >= 1);
+        assert!(fu.notable_level_cap > 100);
+    }
+
+    #[test]
+    fn e6_m3_tier2_reincarnation_challenges_and_parallel_timelines() {
+        let mut engine = GameEngine::new(20_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+
+        // Populate whitelist items across Eras 1-5
+        engine.genetics.unlocked_genes.push("gene_test".to_string());
+        engine.era2.livestock.discovered_traits.push("trait_test".to_string());
+        engine.era4.prestige.unlocked_blueprint_ids.push("bp_test".to_string());
+        engine.era4.prestige.completed_terrain_badges.push("ter_test".to_string());
+        engine.era4.notables.notables.insert(
+            "notable_e4".to_string(),
+            crate::era4::notables::NotableRuntime {
+                hired: true,
+                stationed: false,
+                level: 10,
+                exp: 0.0,
+                equip_slots: Vec::new(),
+            },
+        );
+        engine.era5.wonders.ensure_initialized();
+        engine.era5.wonders.wonders.get_mut("hanging_gardens").unwrap().completed_stages = 10;
+        engine.era5.cabinet_diplomacy.hired_notables.push("notable_e5".to_string());
+
+        // Select a challenge and earn enough credits for Tier-2 reincarnation
+        assert!(
+            engine
+                .apply_command(GameCommand::ToggleEra6Challenge {
+                    challenge_id: "ch_isolated_island".to_string(),
+                    selected: true,
+                })
+                .ok
+        );
+        // Active ch_isolated_island blocks derivative trading
+        engine.era6.add_credits(250_000.0);
+        let blocked_deriv = engine.apply_command(GameCommand::OpenEra6Derivative {
+            derivative_id: "deriv_nasdaq_tech".to_string(),
+            is_long: true,
+            leverage: 2,
+            margin_credits: 1_000.0,
+            take_profit_pct: None,
+            stop_loss_pct: None,
+        });
+        assert!(!blocked_deriv.ok);
+
+        // Execute Tier-2 Reincarnation with doctrine
+        let reinc = engine.apply_command(GameCommand::ReincarnateEra6 {
+            doctrine_id: "compute_polis".to_string(),
+        });
+        assert!(reinc.ok);
+        assert_eq!(engine.era6.prestige_timelines.reincarnation_count, 1);
+        assert!(engine.era6.civilization_genes >= 12);
+        assert_eq!(
+            engine.era6.prestige_timelines.active_doctrine_id.as_deref(),
+            Some("compute_polis")
+        );
+        // Challenge star awarded
+        assert_eq!(
+            engine
+                .era6
+                .prestige_timelines
+                .challenge_stars
+                .get("ch_isolated_island")
+                .copied(),
+            Some(1)
+        );
+        // Era 1-5 conventional & Tier-1 prestige reset, whitelist preserved
+        assert!(!engine.era4.unlocked);
+        assert!(engine.era4.prestige.unlocked_blueprint_ids.is_empty());
+        assert!(engine
+            .genetics
+            .unlocked_genes
+            .contains(&"gene_test".to_string()));
+        assert!(engine
+            .era2
+            .livestock
+            .discovered_traits
+            .contains(&"trait_test".to_string()));
+        assert!(engine
+            .era4
+            .prestige
+            .completed_terrain_badges
+            .contains(&"ter_test".to_string()));
+        assert!(engine
+            .era4
+            .notables
+            .notables
+            .contains_key("notable_e4"));
+        assert_eq!(
+            engine.era5.wonders.wonders.get("hanging_gardens").unwrap().completed_stages,
+            10
+        );
+        assert!(engine
+            .era5
+            .cabinet_diplomacy
+            .hired_notables
+            .contains(&"notable_e5".to_string()));
+
+        // Unlock 60-node gene tree node
+        assert!(
+            engine
+                .apply_command(GameCommand::UnlockEra6GeneNode {
+                    node_id: "gene_compute_01".to_string(),
+                })
+                .ok
+        );
+
+        // Unlock timelines tab & run parallel sub-timeline + 3h Singularity Pulse warp
+        engine.era6.unlock_metrics.compute_tier = 4;
+        engine.era6.unlock_metrics.completed_mid_final_wonders_count = 4;
+        engine.era6.grid_compute.flops_reserve = 10_000_000.0;
+        engine.era6.civilization_genes += 50;
+        assert!(
+            engine
+                .apply_command(GameCommand::StartEra6SubTimeline {
+                    slot: 1,
+                    doctrine_id: "agri_utopia".to_string(),
+                })
+                .ok
+        );
+        engine.step(10.0);
+        assert!(engine.era6.prestige_timelines.timelines[0].elapsed_secs >= 10.0);
+        engine.era6.add_singularity_pulse(60.0);
+        assert!(engine.apply_command(GameCommand::Era6FocusSynchronousWarp).ok);
+        assert!(engine.era6.prestige_timelines.timelines[0].elapsed_secs >= 10_810.0);
+    }
+
+    #[test]
+    fn e6_m4_council_covenants_and_150_stage_expedition() {
+        let mut engine = GameEngine::new(21_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+        engine.era6.add_starting_credits(1e10);
+        engine.era6.soft_power = 50_000.0;
+
+        // Pass 10 global covenants
+        for i in 1..=10 {
+            let cid = format!("cov_compute_share_{i:02}");
+            assert!(
+                engine
+                    .apply_command(GameCommand::PassEra6Covenant { covenant_id: cid })
+                    .ok
+            );
+        }
+        assert_eq!(engine.era6.council_forces.active_covenant_ids.len(), 10);
+
+        // Recruit defense units, push expedition, and verify zero-loss retreat on insufficient power
+        assert!(
+            engine
+                .apply_command(GameCommand::RecruitEra6DefenseUnit {
+                    unit_id: "u_main_battle_tank".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::ToggleEra6ExpeditionPush { enabled: true })
+                .ok
+        );
+        engine.step(25.0);
+        assert_eq!(engine.era6.council_forces.max_stage_cleared, 0);
+        assert!(engine.era6.council_forces.last_battle_retreated);
+        // Unit count is preserved (zero-loss retreat)
+        assert_eq!(
+            engine
+                .era6
+                .council_forces
+                .unit_counts
+                .get("u_main_battle_tank")
+                .copied(),
+            Some(1)
+        );
+
+        // Recruit overwhelming orbital forces + orbital strike -> clear 150 stages & drop multiverse coords
+        for _ in 0..400 {
+            assert!(
+                engine
+                    .apply_command(GameCommand::RecruitEra6DefenseUnit {
+                        unit_id: "u_orbital_cannon".to_string(),
+                    })
+                    .ok
+            );
+        }
+        engine.era6.add_singularity_pulse(50.0);
+        assert!(engine.apply_command(GameCommand::Era6FocusOrbitalStrike).ok);
+        assert!(
+            engine
+                .apply_command(GameCommand::ToggleEra6ExpeditionPush { enabled: true })
+                .ok
+        );
+        engine.step(3_100.0);
+        assert_eq!(engine.era6.council_forces.max_stage_cleared, 150);
+        assert!(engine.era6.council_forces.has_multiverse_full_coords);
+        assert!(engine.apply_command(GameCommand::CollectEra6ExpeditionRewards).ok);
+    }
+
+    #[test]
+    fn e6_m5_wonders_spark_tech_compendium_trials_and_endgame() {
+        let mut engine = GameEngine::new(22_000);
+        engine.era5.unlocked = true;
+        engine.era5.progression.electrification_charter_completed = true;
+        assert!(engine.apply_command(GameCommand::EnterEra6).ok);
+        engine.era6.add_starting_credits(1e15);
+        engine.era6.research_points = 1e9;
+        engine.era6.culture_points = 1e9;
+        engine.era6.grid_compute.flops_reserve = 1e9;
+
+        // Tech ladder prerequisite check
+        let blocked_t2 = engine.apply_command(GameCommand::UnlockEra6Tech {
+            tech_id: "e6t_grid_fusion_02".to_string(),
+        });
+        assert!(!blocked_t2.ok);
+        assert!(
+            engine
+                .apply_command(GameCommand::UnlockEra6Tech {
+                    tech_id: "e6t_grid_fusion_01".to_string(),
+                })
+                .ok
+        );
+        assert!(
+            engine
+                .apply_command(GameCommand::UnlockEra6Tech {
+                    tech_id: "e6t_grid_fusion_02".to_string(),
+                })
+                .ok
+        );
+
+        // Final wonders blocked before mid wonders + 90 expedition + 2000 workforce
+        let blocked_final = engine.apply_command(GameCommand::StartEra6WonderStage {
+            wonder_id: "large_hadron_collider".to_string(),
+        });
+        assert!(!blocked_final.ok);
+
+        // Complete mid 3 wonders
+        for wid in [
+            "world_expo_pavilion",
+            "global_free_trade_port",
+            "doomsday_seed_gene_vault",
+        ] {
+            for _ in 0..10 {
+                assert!(
+                    engine
+                        .apply_command(GameCommand::StartEra6WonderStage {
+                            wonder_id: wid.to_string(),
+                        })
+                        .ok
+                );
+                engine.step(10_000.0);
+            }
+        }
+        assert_eq!(engine.era6.wonders_spark.completed_mid_wonders_count(), 3);
+
+        // Satisfy secondary gate & complete final 3 wonders + Era 5 2 wonders
+        engine.era6.workforce.total_capacity = 3_200;
+        engine.era6.council_forces.max_stage_cleared = 150;
+        engine.era6.council_forces.has_multiverse_full_coords = true;
+        engine.era5.wonders.ensure_initialized();
+        for w in engine.era5.wonders.wonders.values_mut() {
+            w.completed_stages = 10;
+        }
+        engine.era6.sync_metrics_with_era5_wonders(0, 2);
+
+        for wid in [
+            "large_hadron_collider",
+            "deep_space_radio_array",
+            "human_civilization_museum",
+        ] {
+            for _ in 0..10 {
+                assert!(
+                    engine
+                        .apply_command(GameCommand::StartEra6WonderStage {
+                            wonder_id: wid.to_string(),
+                        })
+                        .ok
+                );
+                engine.step(15_000.0);
+            }
+        }
+
+        // Complete 12-stage Spark Tower
+        for _ in 0..12 {
+            assert!(engine.apply_command(GameCommand::StartEra6SparkTowerStage).ok);
+            engine.step(20_000.0);
+        }
+        assert!(engine.era6.wonders_spark.spark_tower_completed());
+
+        // Unlock >= 130 techs & >= 2 challenges -> complete Spark Endgame & decode multiverse coords
+        for t in &crate::era6::catalog::tech_compendium_catalog().techs {
+            if engine.era6.progression.unlocked_techs.len() >= 135 {
+                break;
+            }
+            if !engine.era6.progression.unlocked_techs.contains(&t.id) {
+                engine.era6.progression.unlocked_techs.push(t.id.clone());
+            }
+        }
+        engine
+            .era6
+            .prestige_timelines
+            .challenge_stars
+            .insert("ch_eternal_winter".to_string(), 1);
+        engine
+            .era6
+            .prestige_timelines
+            .challenge_stars
+            .insert("ch_isolated_island".to_string(), 1);
+        assert!(engine.apply_command(GameCommand::CompleteEra6SparkEndgame).ok);
+        assert!(engine.era6.progression.multiverse_endgame_completed);
+        assert!(engine.era6.wonders_spark.multiverse_gateway_active);
+
+        // Clue usage & overflow + Trial
+        engine
+            .era6
+            .progression
+            .clues
+            .insert("clue_quantum_chip".to_string(), 1);
+        assert!(
+            engine
+                .apply_command(GameCommand::UseEra6Clue {
+                    clue_id: "clue_quantum_chip".to_string(),
+                })
+                .ok
+        );
+        assert_eq!(engine.era6_compendium_panel().hinted_count, 1);
+
+        engine.era6.grid_compute.zero_carbon_utopia_active = true;
+        assert!(
+            engine
+                .apply_command(GameCommand::CompleteEra6Trial {
+                    trial_id: "trial_carbon_countdown".to_string(),
+                })
+                .ok
+        );
+
+        // Decode multiverse coordinate via Singularity Pulse
+        engine.era6.add_singularity_pulse(50.0);
+        assert!(
+            engine
+                .apply_command(GameCommand::DecodeEra6MultiverseCoord {
+                    coord_id: "coord_cultivation".to_string(),
+                })
+                .ok
+        );
+    }
+
+    #[test]
+    fn e6_heirlooms_and_cross_era_resonances() {
+        let mut engine = GameEngine::new(23_000);
+        engine.genetics.total_breeds = 1;
+        engine.era5.unlocked = true;
+        engine.era5.wonders.ensure_initialized();
+        engine.era5.wonders.wonders.get_mut("hanging_gardens").unwrap().completed_stages = 10;
+
+        engine.era6.unlocked = true;
+        engine
+            .era6
+            .farm_university
+            .fused_super_crops
+            .insert("sc_01".to_string(), 1);
+        engine.era6.grid_compute.zero_carbon_utopia_active = true;
+        engine.era6.wonders_spark.spark_tower.completed_stages = 12;
+        engine.era6.council_forces.has_multiverse_full_coords = true;
+
+        // Seal e1_dual_gold_crop + e6_future_crop -> radish_to_tower resonance
+        // Seal e5_wonder_stone + e6_spark_tower -> human_stars resonance
+        for slot in [
+            "e1_dual_gold_crop",
+            "e5_wonder_stone",
+            "e6_future_crop",
+            "e6_zero_carbon",
+            "e6_spark_tower",
+            "e6_multiverse_dial",
+        ] {
+            let res = engine.seal_heirloom(slot, "");
+            assert!(res.is_ok(), "failed sealing {slot}: {:?}", res);
+        }
+        assert!(active_resonance_count(&engine.heirlooms) >= 2);
     }
 }

@@ -3,7 +3,7 @@ import type { OfflineReportDto } from "../../tauriBridge";
 interface OfflineDigestCardProps {
   report: OfflineReportDto;
   compact?: boolean;
-  onNavigate: (era: "era1" | "era2" | "era3" | "era4" | "era5", tab: string) => void;
+  onNavigate: (era: "era1" | "era2" | "era3" | "era4" | "era5" | "era6", tab: string) => void;
   onDismiss: () => void;
 }
 
@@ -50,13 +50,17 @@ export function OfflineDigestCard({
         <div className="offline-digest-list">
           {highlights.map((hl, idx) => {
             const targetEra =
-              hl.target_era === "era4"
-                ? "era4"
-                : hl.target_era === "era3"
-                  ? "era3"
-                  : hl.target_era === "era2"
-                    ? "era2"
-                    : "era1";
+              hl.target_era === "era6"
+                ? "era6"
+                : hl.target_era === "era5"
+                  ? "era5"
+                  : hl.target_era === "era4"
+                    ? "era4"
+                    : hl.target_era === "era3"
+                      ? "era3"
+                      : hl.target_era === "era2"
+                        ? "era2"
+                        : "era1";
             return (
               <button
                 key={`${hl.target_tab}-${idx}`}

@@ -1,0 +1,325 @@
+{
+  "power_plants": [
+    {
+      "id": "supercritical_thermal",
+      "name": "超临界火电厂",
+      "stage": "fossil_transition",
+      "base_cost_credits": 1200,
+      "cost_growth": 1.28,
+      "mw_per_unit": 80,
+      "carbon_per_unit": 45,
+      "workforce_req": 4,
+      "requires_tech": null,
+      "desc": "过渡期高出力火电，推高全球碳排，可快速支撑早期电气化"
+    },
+    {
+      "id": "mega_hydro_dam",
+      "name": "巨型水电大坝",
+      "stage": "fossil_transition",
+      "base_cost_credits": 2400,
+      "cost_growth": 1.3,
+      "mw_per_unit": 120,
+      "carbon_per_unit": 0,
+      "workforce_req": 5,
+      "requires_tech": null,
+      "desc": "零碳基荷水电枢纽，兼顾防洪与稳定调峰"
+    },
+    {
+      "id": "deep_geothermal",
+      "name": "深层地热矩阵",
+      "stage": "fossil_transition",
+      "base_cost_credits": 3800,
+      "cost_growth": 1.32,
+      "mw_per_unit": 160,
+      "carbon_per_unit": 0,
+      "workforce_req": 5,
+      "requires_tech": null,
+      "desc": "全天候零碳地热开采，不受昼夜与气象波动影响"
+    },
+    {
+      "id": "onshore_wind",
+      "name": "陆上风电集群",
+      "stage": "clean_renewable",
+      "base_cost_credits": 5500,
+      "cost_growth": 1.3,
+      "mw_per_unit": 210,
+      "carbon_per_unit": 0,
+      "workforce_req": 4,
+      "requires_tech": null,
+      "desc": "高性价比清洁风能网络，加速清洁能源占比提升"
+    },
+    {
+      "id": "offshore_wind",
+      "name": "海上风电阵列",
+      "stage": "clean_renewable",
+      "base_cost_credits": 9500,
+      "cost_growth": 1.32,
+      "mw_per_unit": 320,
+      "carbon_per_unit": 0,
+      "workforce_req": 6,
+      "requires_tech": null,
+      "desc": "深远海高风速清洁电源，单机容量大幅跃升"
+    },
+    {
+      "id": "desert_solar",
+      "name": "沙漠光伏阵",
+      "stage": "clean_renewable",
+      "base_cost_credits": 14000,
+      "cost_growth": 1.32,
+      "mw_per_unit": 460,
+      "carbon_per_unit": 0,
+      "workforce_req": 6,
+      "requires_tech": null,
+      "desc": "荒漠聚光光伏基地，日间高出力零碳供电"
+    },
+    {
+      "id": "tidal_station",
+      "name": "潮汐电站",
+      "stage": "clean_renewable",
+      "base_cost_credits": 22000,
+      "cost_growth": 1.34,
+      "mw_per_unit": 650,
+      "carbon_per_unit": 0,
+      "workforce_req": 7,
+      "requires_tech": null,
+      "desc": "利用月球引力潮汐周期提供可预测零碳基荷"
+    },
+    {
+      "id": "pumped_hydro",
+      "name": "抽水蓄能电站",
+      "stage": "clean_renewable",
+      "base_cost_credits": 34000,
+      "cost_growth": 1.35,
+      "mw_per_unit": 900,
+      "carbon_per_unit": 0,
+      "workforce_req": 8,
+      "requires_tech": null,
+      "desc": "全球峰谷储能调节中枢，显著放大电网冗余度"
+    },
+    {
+      "id": "fission_nuclear",
+      "name": "裂变核电站",
+      "stage": "nuclear_fusion",
+      "base_cost_credits": 65000,
+      "cost_growth": 1.38,
+      "mw_per_unit": 1800,
+      "carbon_per_unit": 0,
+      "workforce_req": 12,
+      "requires_tech": "e6t_grid_fusion_10",
+      "desc": "高密度零碳基荷核电站，支撑算力中心大规模扩容"
+    },
+    {
+      "id": "fast_breeder",
+      "name": "快中子增殖堆",
+      "stage": "nuclear_fusion",
+      "base_cost_credits": 140000,
+      "cost_growth": 1.4,
+      "mw_per_unit": 3600,
+      "carbon_per_unit": 0,
+      "workforce_req": 15,
+      "requires_tech": "e6t_grid_fusion_13",
+      "desc": "核燃料闭式循环增殖反应堆，能源利用率成倍跃升"
+    },
+    {
+      "id": "tokamak_fusion",
+      "name": "可控核聚变托卡马克",
+      "stage": "nuclear_fusion",
+      "base_cost_credits": 380000,
+      "cost_growth": 1.42,
+      "mw_per_unit": 9500,
+      "carbon_per_unit": 0,
+      "workforce_req": 20,
+      "requires_tech": "e6_tokamak_confinement",
+      "desc": "人造太阳磁约束聚变堆，彻底迈入 TW 级绝对零碳无限动力"
+    },
+    {
+      "id": "space_solar",
+      "name": "空间太阳能接收站",
+      "stage": "nuclear_fusion",
+      "base_cost_credits": 950000,
+      "cost_growth": 1.45,
+      "mw_per_unit": 24000,
+      "carbon_per_unit": 0,
+      "workforce_req": 25,
+      "requires_tech": "e6_space_solar_tech",
+      "desc": "近地轨道微波输电阵列，昼夜无衰减零碳供电"
+    }
+  ],
+  "ecology_params": {
+    "base_demand_mw": 120,
+    "demand_per_compute_tier_mw": 180,
+    "demand_per_factory_upgrade_mw": 40,
+    "superconduct_redundancy_threshold_pct": 120,
+    "superconduct_speed_bonus_pct": 50,
+    "carbon_capture_base_cost_credits": 18000,
+    "carbon_capture_cost_growth": 1.38,
+    "carbon_capture_absorption_per_tower": 60,
+    "era1_orchard_carbon_sink_per_unit": 2.5,
+    "zero_carbon_utopia_duration_secs": 600,
+    "zero_carbon_utopia_mult": 2,
+    "tokamak_tech_id": "e6_tokamak_confinement",
+    "min_carbon_capture_towers_for_utopia": 3
+  },
+  "compute_centers": [
+    {
+      "tier": 1,
+      "id": "vacuum_tube_host",
+      "name": "真空管主机房",
+      "upgrade_cost_credits": 4000,
+      "base_flops_per_sec": 120,
+      "max_threads": 40,
+      "script_slots": 12,
+      "requires_redundancy_pct": 110,
+      "requires_tech": null
+    },
+    {
+      "tier": 2,
+      "id": "transistor_supercomputer",
+      "name": "晶体管超算中心",
+      "upgrade_cost_credits": 32000,
+      "base_flops_per_sec": 1600,
+      "max_threads": 120,
+      "script_slots": 18,
+      "requires_redundancy_pct": 110,
+      "requires_tech": null
+    },
+    {
+      "tier": 3,
+      "id": "global_fiber_cluster",
+      "name": "全球光纤分布式集群",
+      "upgrade_cost_credits": 280000,
+      "base_flops_per_sec": 28000,
+      "max_threads": 360,
+      "script_slots": 24,
+      "requires_redundancy_pct": 115,
+      "requires_tech": "e6t_compute_ai_16"
+    },
+    {
+      "tier": 4,
+      "id": "quantum_compute_center",
+      "name": "早期量子算力中心",
+      "upgrade_cost_credits": 2400000,
+      "base_flops_per_sec": 650000,
+      "max_threads": 1200,
+      "script_slots": 36,
+      "requires_redundancy_pct": 120,
+      "requires_tech": "e6_quantum_computing_tech"
+    }
+  ],
+  "script_spec": {
+    "base_slots": 12,
+    "tier2_slots": 18,
+    "tier3_slots": 24,
+    "max_slots": 36,
+    "poll_interval_secs": 0.5,
+    "supports_nested_subroutines": true,
+    "ai_optimizer_unlock_compute_tier": 4,
+    "ai_optimizer_flops_threshold": 500000,
+    "ai_optimizer_bonus_pct": 35
+  },
+  "professions": [
+    {
+      "id": "prof_grid_energy",
+      "name": "能源电网专家",
+      "group": "能源算力",
+      "tab_id": "grid_fusion",
+      "default_cap": 2000
+    },
+    {
+      "id": "prof_compute_flops",
+      "name": "算力线程架构师",
+      "group": "能源算力",
+      "tab_id": "compute_scripts",
+      "default_cap": 2500
+    },
+    {
+      "id": "prof_vertical_farm",
+      "name": "垂直农艺科学家",
+      "group": "基因农业",
+      "tab_id": "vertical_farm_genetics",
+      "default_cap": 2000
+    },
+    {
+      "id": "prof_frontier_sci",
+      "name": "前沿矩阵研究员",
+      "group": "大学城科研",
+      "tab_id": "university_frontier",
+      "default_cap": 2000
+    },
+    {
+      "id": "prof_defense_corps",
+      "name": "立体防卫编制",
+      "group": "全球治理",
+      "tab_id": "council_expedition",
+      "default_cap": 2000
+    },
+    {
+      "id": "prof_wonders_eng",
+      "name": "奇观火种工程师",
+      "group": "奇观工程",
+      "tab_id": "wonders_spark",
+      "default_cap": 2000
+    },
+    {
+      "id": "prof_timeline_ops",
+      "name": "时间线并行算力师",
+      "group": "多元时间线",
+      "tab_id": "timelines_multiverse",
+      "default_cap": 2000
+    }
+  ],
+  "workforce_presets": [
+    {
+      "id": "balanced",
+      "name": "均衡发展",
+      "weights": {
+        "prof_grid_energy": 20,
+        "prof_compute_flops": 20,
+        "prof_vertical_farm": 15,
+        "prof_frontier_sci": 15,
+        "prof_defense_corps": 10,
+        "prof_wonders_eng": 10,
+        "prof_timeline_ops": 10
+      }
+    },
+    {
+      "id": "energy_compute",
+      "name": "能源算力极速",
+      "weights": {
+        "prof_grid_energy": 35,
+        "prof_compute_flops": 40,
+        "prof_vertical_farm": 5,
+        "prof_frontier_sci": 10,
+        "prof_defense_corps": 5,
+        "prof_wonders_eng": 5,
+        "prof_timeline_ops": 0
+      }
+    },
+    {
+      "id": "agri_research",
+      "name": "垂直农场与前沿科研",
+      "weights": {
+        "prof_grid_energy": 15,
+        "prof_compute_flops": 15,
+        "prof_vertical_farm": 35,
+        "prof_frontier_sci": 30,
+        "prof_defense_corps": 5,
+        "prof_wonders_eng": 0,
+        "prof_timeline_ops": 0
+      }
+    },
+    {
+      "id": "wonder_expedition",
+      "name": "远征奇观与时间线",
+      "weights": {
+        "prof_grid_energy": 10,
+        "prof_compute_flops": 15,
+        "prof_vertical_farm": 5,
+        "prof_frontier_sci": 10,
+        "prof_defense_corps": 25,
+        "prof_wonders_eng": 20,
+        "prof_timeline_ops": 15
+      }
+    }
+  ]
+}

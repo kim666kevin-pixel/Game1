@@ -1,0 +1,100 @@
+{
+  "wonders": [
+    {
+      "id": "world_expo_pavilion",
+      "name": "《万国博览馆》",
+      "tier_group": "mid",
+      "stages": 10,
+      "stage_cost_credits": 1200000,
+      "stage_duration_secs": 5400,
+      "effect_desc": "全游图鉴破 2,000 格后每格图鉴加成升至 +4%，成就倍率乘方化"
+    },
+    {
+      "id": "global_free_trade_port",
+      "name": "《全球自由贸易港》",
+      "tier_group": "mid",
+      "stages": 10,
+      "stage_cost_credits": 1800000,
+      "stage_duration_secs": 6000,
+      "effect_desc": "全球商路、海运与大仓溢价收益 ×5"
+    },
+    {
+      "id": "doomsday_seed_gene_vault",
+      "name": "《末日全球种子与基因库》",
+      "tier_group": "mid",
+      "stages": 10,
+      "stage_cost_credits": 2400000,
+      "stage_duration_secs": 6600,
+      "effect_desc": "激活 Era 1–2《百草基因库》《百兽血统谱》全部词条全局直叠生效"
+    },
+    {
+      "id": "large_hadron_collider",
+      "name": "《大强子对撞机》",
+      "tier_group": "final",
+      "stages": 10,
+      "stage_cost_credits": 8500000,
+      "stage_duration_secs": 9000,
+      "effect_desc": "合成稳定反物质能源雏形，能源与重工产率 ×10"
+    },
+    {
+      "id": "deep_space_radio_array",
+      "name": "《深空射电阵列》",
+      "tier_group": "final",
+      "stages": 10,
+      "stage_cost_credits": 12000000,
+      "stage_duration_secs": 9600,
+      "effect_desc": "监听宇宙深空，截获并破译修仙/魔法/机甲/科幻异界神秘信号"
+    },
+    {
+      "id": "human_civilization_museum",
+      "name": "《人类文明博物馆》",
+      "tier_group": "final",
+      "stages": 10,
+      "stage_cost_credits": 18000000,
+      "stage_duration_secs": 10800,
+      "effect_desc": "汇总 6 大时代历史峰值产率转化为永久指数乘区"
+    }
+  ],
+  "spark_tower": {
+    "id": "civilization_spark_tower",
+    "name": "【文明火种塔 / 奇点观测站】",
+    "stages": 12,
+    "stage_cost_credits": 45000000,
+    "stage_duration_secs": 14400,
+    "effect_desc": "汇集 6 大时代全人类文明精华分 12 阶段竣工封顶，开启无限奇点冲榜与多元宇宙跃迁"
+  },
+  "multiverse_gateway": [
+    {
+      "id": "coord_cultivation",
+      "name": "修仙界坐标 · 灵气潮汐域",
+      "signal_count_req": 3,
+      "decode_pulse_cost": 40,
+      "expansion_tag": "phase2_cultivation",
+      "preview_desc": "截获高维灵脉共振波段，开启第二阶段修仙扩展包跃迁坐标"
+    },
+    {
+      "id": "coord_magic",
+      "name": "魔法位面坐标 · 以太星环",
+      "signal_count_req": 6,
+      "decode_pulse_cost": 40,
+      "expansion_tag": "phase2_magic",
+      "preview_desc": "破译高能奥术元素矩阵信号，点亮魔法位面跃迁锚点"
+    },
+    {
+      "id": "coord_mecha",
+      "name": "机甲星域坐标 · 戴森铁幕",
+      "signal_count_req": 9,
+      "decode_pulse_cost": 40,
+      "expansion_tag": "phase2_mecha",
+      "preview_desc": "锁定重装星际机甲编队轨道信号，激活星域机甲跃迁通道"
+    },
+    {
+      "id": "coord_scifi",
+      "name": "科幻银河坐标 · 曲率灯塔",
+      "signal_count_req": 12,
+      "decode_pulse_cost": 40,
+      "expansion_tag": "phase2_scifi",
+      "preview_desc": "解析超光速曲率航道信标，打通科幻银河大远航跃迁接口"
+    }
+  ]
+}

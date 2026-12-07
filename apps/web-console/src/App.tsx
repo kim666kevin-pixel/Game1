@@ -46,6 +46,15 @@ import {
   Era5RailwaysGovernorsPanelDto,
   Era5TechPanelDto,
   Era5WondersPanelDto,
+  Era6CentralBankWarehousePanelDto,
+  Era6CompendiumPanelDto,
+  Era6CouncilExpeditionPanelDto,
+  Era6FarmUniversityPanelDto,
+  Era6GridComputePanelDto,
+  Era6OverviewPanelDto,
+  Era6PrestigeTimelinesPanelDto,
+  Era6TechPanelDto,
+  Era6WondersSparkPanelDto,
   CityGridPanelDto,
   FarmingPanelDto,
   fetchCompanionsPanel,
@@ -101,6 +110,15 @@ import {
   fetchEra5RailwaysGovernorsPanel,
   fetchEra5TechPanel,
   fetchEra5WondersPanel,
+  fetchEra6BankWarehousePanel,
+  fetchEra6CompendiumPanel,
+  fetchEra6CouncilExpeditionPanel,
+  fetchEra6FarmUniversityPanel,
+  fetchEra6GridComputePanel,
+  fetchEra6OverviewPanel,
+  fetchEra6PrestigeTimelinesPanel,
+  fetchEra6TechPanel,
+  fetchEra6WondersSparkPanel,
   fetchFarmingPanel,
   fetchFishingPanel,
   fetchForagingPanel,
@@ -141,6 +159,7 @@ import { Era2Console, Era2Tab } from "./Era2Console";
 import { Era3Console, Era3Tab } from "./Era3Console";
 import { Era4Console, Era4TabId } from "./Era4Console";
 import { Era5Console, Era5TabId } from "./Era5Console";
+import { Era6Console, Era6TabId } from "./Era6Console";
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import {
@@ -237,6 +256,18 @@ function getRoute(): "l1" | "l2" | "l3" {
 function formatL1Ticker(hud: HudSummary, frame: number): string {
   if (hud.offline_digest_pending_label && frame % 4 === 3) {
     return hud.offline_digest_pending_label;
+  }
+  if (hud.era6_unlocked) {
+    switch (frame % 4) {
+      case 0:
+        return `信用点 ${hud.global_credits_display ?? "0"} · 算力 ${hud.era6_flops_display ?? "0"}`;
+      case 1:
+        return `线程 ${hud.era6_workforce_allocated ?? 0}/${hud.era6_workforce_capacity ?? 100} · 闲 ${hud.era6_workforce_idle ?? 0}`;
+      case 2:
+        return `奇点脉冲 ${hud.singularity_pulse ?? 0}/${hud.singularity_pulse_max ?? 400} · 专注 ${hud.focus_pct}%`;
+      default:
+        return `产速 +${hud.era6_rate_display ?? "0/s"} · ${hud.focus_tier_label}`;
+    }
   }
   if (hud.era5_unlocked) {
     switch (frame % 4) {
@@ -394,17 +425,28 @@ export function App() {
   const [era5Wonders, setEra5Wonders] = useState<Era5WondersPanelDto | null>(null);
   const [era5Tech, setEra5Tech] = useState<Era5TechPanelDto | null>(null);
   const [era5Compendium, setEra5Compendium] = useState<Era5CompendiumPanelDto | null>(null);
+  const [era6Overview, setEra6Overview] = useState<Era6OverviewPanelDto | null>(null);
+  const [era6GridCompute, setEra6GridCompute] = useState<Era6GridComputePanelDto | null>(null);
+  const [era6BankWarehouse, setEra6BankWarehouse] = useState<Era6CentralBankWarehousePanelDto | null>(null);
+  const [era6FarmUniversity, setEra6FarmUniversity] = useState<Era6FarmUniversityPanelDto | null>(null);
+  const [era6PrestigeTimelines, setEra6PrestigeTimelines] = useState<Era6PrestigeTimelinesPanelDto | null>(null);
+  const [era6CouncilExpedition, setEra6CouncilExpedition] = useState<Era6CouncilExpeditionPanelDto | null>(null);
+  const [era6WondersSpark, setEra6WondersSpark] = useState<Era6WondersSparkPanelDto | null>(null);
+  const [era6Tech, setEra6Tech] = useState<Era6TechPanelDto | null>(null);
+  const [era6Compendium, setEra6Compendium] = useState<Era6CompendiumPanelDto | null>(null);
   const [heirloomPanel, setHeirloomPanel] = useState<HeirloomChroniclePanelDto | null>(null);
   const [e1CompSubView, setE1CompSubView] = useState<"compendium" | "heirloom">("compendium");
-  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3" | "era4" | "era5">("era1");
+  const [eraMode, setEraMode] = useState<"era1" | "era2" | "era3" | "era4" | "era5" | "era6">("era1");
   const [era2Tab, setEra2Tab] = useState<Era2Tab>("trusteeship");
   const [era3Tab, setEra3Tab] = useState<Era3Tab>("wilderness");
   const [era4Tab, setEra4Tab] = useState<Era4TabId>("city_grid");
   const [era5Tab, setEra5Tab] = useState<Era5TabId>("provinces");
+  const [era6Tab, setEra6Tab] = useState<Era6TabId>("grid_fusion");
   const era2AutoSwitchedRef = useRef<boolean>(false);
   const era3AutoSwitchedRef = useRef<boolean>(false);
   const era4AutoSwitchedRef = useRef<boolean>(false);
   const era5AutoSwitchedRef = useRef<boolean>(false);
+  const era6AutoSwitchedRef = useRef<boolean>(false);
   const [themeDim, setThemeDim] = useState<boolean>(() => {
     try {
       return localStorage.getItem("game1_theme_dim") === "1";
@@ -452,7 +494,11 @@ export function App() {
     if (next) {
       setDrawer(next);
       setHud(next.hud);
-      if (next.hud.era5_unlocked && !era5AutoSwitchedRef.current) {
+      if (next.hud.era6_unlocked && !era6AutoSwitchedRef.current) {
+        era6AutoSwitchedRef.current = true;
+        effectiveEraMode = "era6";
+        setEraMode("era6");
+      } else if (next.hud.era5_unlocked && !era5AutoSwitchedRef.current) {
         era5AutoSwitchedRef.current = true;
         effectiveEraMode = "era5";
         setEraMode("era5");
@@ -471,6 +517,54 @@ export function App() {
       }
     }
     if (route !== "l3") return;
+
+    if (next?.hud.era6_unlocked && effectiveEraMode === "era6") {
+      const ov6Promise = fetchEra6OverviewPanel();
+      if (era6Tab === "grid_fusion" || era6Tab === "compute_scripts") {
+        const [ov, gc] = await Promise.all([ov6Promise, fetchEra6GridComputePanel()]);
+        if (ov) setEra6Overview(ov);
+        if (gc) setEra6GridCompute(gc);
+      } else if (era6Tab === "central_bank") {
+        const [ov, bw] = await Promise.all([ov6Promise, fetchEra6BankWarehousePanel()]);
+        if (ov) setEra6Overview(ov);
+        if (bw) setEra6BankWarehouse(bw);
+      } else if (era6Tab === "vertical_farm_genetics" || era6Tab === "university_frontier") {
+        const [ov, fu] = await Promise.all([ov6Promise, fetchEra6FarmUniversityPanel()]);
+        if (ov) setEra6Overview(ov);
+        if (fu) setEra6FarmUniversity(fu);
+      } else if (era6Tab === "reincarnation_challenges" || era6Tab === "timelines_multiverse") {
+        const [ov, pt, ws] = await Promise.all([
+          ov6Promise,
+          fetchEra6PrestigeTimelinesPanel(),
+          fetchEra6WondersSparkPanel(),
+        ]);
+        if (ov) setEra6Overview(ov);
+        if (pt) setEra6PrestigeTimelines(pt);
+        if (ws) setEra6WondersSpark(ws);
+      } else if (era6Tab === "council_expedition") {
+        const [ov, ce] = await Promise.all([ov6Promise, fetchEra6CouncilExpeditionPanel()]);
+        if (ov) setEra6Overview(ov);
+        if (ce) setEra6CouncilExpedition(ce);
+      } else if (era6Tab === "wonders_spark") {
+        const [ov, ws] = await Promise.all([ov6Promise, fetchEra6WondersSparkPanel()]);
+        if (ov) setEra6Overview(ov);
+        if (ws) setEra6WondersSpark(ws);
+      } else if (era6Tab === "e6_tech") {
+        const [ov, tp] = await Promise.all([ov6Promise, fetchEra6TechPanel()]);
+        if (ov) setEra6Overview(ov);
+        if (tp) setEra6Tech(tp);
+      } else if (era6Tab === "e6_compendium") {
+        const [ov, cp, hc] = await Promise.all([
+          ov6Promise,
+          fetchEra6CompendiumPanel(),
+          fetchHeirloomChroniclePanel(),
+        ]);
+        if (ov) setEra6Overview(ov);
+        if (cp) setEra6Compendium(cp);
+        if (hc) setHeirloomPanel(hc);
+      }
+      return;
+    }
 
     if (next?.hud.era5_unlocked && effectiveEraMode === "era5") {
       const ov5Promise = fetchEra5OverviewPanel();
@@ -850,6 +944,12 @@ export function App() {
       e5_spy_lightning: { cmd: "era5_focus_spy_lightning" },
       e5_collect_frontier: { cmd: "collect_era5_frontier_rewards" },
       e5_wonder_rush: { cmd: "era5_focus_wonder_rush" },
+      e6_sell_overflow: { cmd: "sell_all_era6_overflow" },
+      e6_synchronous_warp: { cmd: "era6_focus_synchronous_warp" },
+      e6_quantum_overclock: { cmd: "era6_focus_quantum_overclock" },
+      e6_gene_lossless_fusion: { cmd: "era6_focus_gene_lossless_fusion" },
+      e6_claim_expedition: { cmd: "collect_era6_expedition_rewards" },
+      e6_orbital_strike: { cmd: "era6_focus_orbital_strike" },
     };
     const cmd = cmdMap[actionId];
     if (!cmd) return;
@@ -959,13 +1059,17 @@ export function App() {
             {hud.era2_unlocked ? <HomeIcon size={12} /> : <SproutIcon size={12} />}
           </span>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-            {hud.era4_unlocked
-              ? `商埠 · ${hud.guild_gold_display ?? "0"}`
-              : hud.era3_unlocked
-                ? `村落 · ${hud.town_coins_display ?? "0"}`
-                : hud.era2_unlocked
-                  ? `庄园 · ${hud.silver_display ?? "0"}`
-                  : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
+            {hud.era6_unlocked
+              ? `文明 · ${hud.global_credits_display ?? "0"}`
+              : hud.era5_unlocked
+                ? `邦国 · ${hud.treasury_pounds_display ?? "0"}`
+                : hud.era4_unlocked
+                  ? `商埠 · ${hud.guild_gold_display ?? "0"}`
+                  : hud.era3_unlocked
+                    ? `村落 · ${hud.town_coins_display ?? "0"}`
+                    : hud.era2_unlocked
+                      ? `庄园 · ${hud.silver_display ?? "0"}`
+                      : `${hud.season_label}${hud.weather_label !== "晴朗" ? `·${hud.weather_label}` : ""} · ${hud.coin_display}`}
           </span>
         </span>
         <span className={`l1-right tabular ${hasAlert ? "alert" : ""}`}>
@@ -989,44 +1093,66 @@ export function App() {
   }
 
   if (route === "l2") {
-    const isEra4 = Boolean(drawer.hud.era4_unlocked);
-    const isEra3 = !isEra4 && Boolean(drawer.hud.era3_unlocked);
-    const isEra2 = !isEra4 && !isEra3 && Boolean(drawer.hud.era2_unlocked);
-    const wfAlloc = isEra4
-      ? drawer.hud.era4_workforce_allocated ?? 0
-      : isEra3
-        ? drawer.hud.era3_workforce_allocated ?? 0
-        : isEra2
-          ? drawer.hud.era2_workforce_allocated ?? 0
-          : drawer.hud.workforce_allocated;
-    const wfCap = isEra4
-      ? drawer.hud.era4_workforce_capacity ?? 500
-      : isEra3
-        ? drawer.hud.era3_workforce_capacity ?? 30
-        : isEra2
-          ? drawer.hud.era2_workforce_capacity ?? 12
-          : drawer.hud.workforce_capacity;
-    const wfIdle = isEra4
-      ? drawer.hud.era4_workforce_idle ?? 0
-      : isEra3
-        ? drawer.hud.era3_workforce_idle ?? 0
-        : isEra2
-          ? drawer.hud.era2_workforce_idle ?? 0
-          : drawer.hud.workforce_idle;
-    const eCur = isEra4
-      ? drawer.hud.overclock_energy ?? 0
-      : isEra3
-        ? drawer.hud.collective_flow_energy ?? 0
-        : isEra2
-          ? drawer.hud.craftsmanship_energy ?? 0
-          : drawer.hud.workflow_energy;
-    const eMax = isEra4
-      ? drawer.hud.overclock_energy_max ?? 250
-      : isEra3
-        ? drawer.hud.collective_flow_energy_max ?? 200
-        : isEra2
-          ? drawer.hud.craftsmanship_energy_max ?? 150
-          : drawer.hud.workflow_energy_max;
+    const isEra6 = Boolean(drawer.hud.era6_unlocked);
+    const isEra5 = !isEra6 && Boolean(drawer.hud.era5_unlocked);
+    const isEra4 = !isEra6 && !isEra5 && Boolean(drawer.hud.era4_unlocked);
+    const isEra3 = !isEra6 && !isEra5 && !isEra4 && Boolean(drawer.hud.era3_unlocked);
+    const isEra2 = !isEra6 && !isEra5 && !isEra4 && !isEra3 && Boolean(drawer.hud.era2_unlocked);
+    const wfAlloc = isEra6
+      ? drawer.hud.era6_workforce_allocated ?? 0
+      : isEra5
+        ? drawer.hud.era5_workforce_allocated ?? 0
+        : isEra4
+          ? drawer.hud.era4_workforce_allocated ?? 0
+          : isEra3
+            ? drawer.hud.era3_workforce_allocated ?? 0
+            : isEra2
+              ? drawer.hud.era2_workforce_allocated ?? 0
+              : drawer.hud.workforce_allocated;
+    const wfCap = isEra6
+      ? drawer.hud.era6_workforce_capacity ?? 100
+      : isEra5
+        ? drawer.hud.era5_workforce_capacity ?? 50
+        : isEra4
+          ? drawer.hud.era4_workforce_capacity ?? 500
+          : isEra3
+            ? drawer.hud.era3_workforce_capacity ?? 30
+            : isEra2
+              ? drawer.hud.era2_workforce_capacity ?? 12
+              : drawer.hud.workforce_capacity;
+    const wfIdle = isEra6
+      ? drawer.hud.era6_workforce_idle ?? 0
+      : isEra5
+        ? drawer.hud.era5_workforce_idle ?? 0
+        : isEra4
+          ? drawer.hud.era4_workforce_idle ?? 0
+          : isEra3
+            ? drawer.hud.era3_workforce_idle ?? 0
+            : isEra2
+              ? drawer.hud.era2_workforce_idle ?? 0
+              : drawer.hud.workforce_idle;
+    const eCur = isEra6
+      ? drawer.hud.singularity_pulse ?? 0
+      : isEra5
+        ? drawer.hud.executive_energy ?? 0
+        : isEra4
+          ? drawer.hud.overclock_energy ?? 0
+          : isEra3
+            ? drawer.hud.collective_flow_energy ?? 0
+            : isEra2
+              ? drawer.hud.craftsmanship_energy ?? 0
+              : drawer.hud.workflow_energy;
+    const eMax = isEra6
+      ? drawer.hud.singularity_pulse_max ?? 400
+      : isEra5
+        ? drawer.hud.executive_energy_max ?? 300
+        : isEra4
+          ? drawer.hud.overclock_energy_max ?? 250
+          : isEra3
+            ? drawer.hud.collective_flow_energy_max ?? 200
+            : isEra2
+              ? drawer.hud.craftsmanship_energy_max ?? 150
+              : drawer.hud.workflow_energy_max;
 
     return (
       <div className="l2-drawer">
@@ -1037,23 +1163,31 @@ export function App() {
               {isEra4 || isEra2 ? <HomeIcon size={13} /> : <SproutIcon size={13} />}
             </span>
             <span>
-              {isEra4
-                ? `商业城镇 · 士气 ${drawer.hud.era4_morale_pct ?? 120}%`
-                : isEra3
-                  ? `繁荣村庄 · 士气 ${drawer.hud.era3_morale_pct ?? 100}%`
-                  : isEra2
-                    ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
-                    : `一亩农田 · ${drawer.hud.season_label}`}
+              {isEra6
+                ? `人类文明 · 算力 ${drawer.hud.era6_flops_display ?? "0"}`
+                : isEra5
+                  ? `铁血邦国 · 软实力 ${drawer.hud.era5_soft_power_display ?? "0"}`
+                  : isEra4
+                    ? `商业城镇 · 士气 ${drawer.hud.era4_morale_pct ?? 120}%`
+                    : isEra3
+                      ? `繁荣村庄 · 士气 ${drawer.hud.era3_morale_pct ?? 100}%`
+                      : isEra2
+                        ? `自给家园 · ${drawer.hud.era2_nobility_title ?? "庄园"}`
+                        : `一亩农田 · ${drawer.hud.season_label}`}
             </span>
           </span>
           <span className="l2-header-rate tabular">
-            {isEra4
-              ? `${drawer.hud.guild_gold_display ?? "0"} 金币`
-              : isEra3
-                ? `${drawer.hud.town_coins_display ?? "0"} 通宝`
-                : isEra2
-                  ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
-                  : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
+            {isEra6
+              ? `${drawer.hud.global_credits_display ?? "0"} 信用点`
+              : isEra5
+                ? `${drawer.hud.treasury_pounds_display ?? "0"} 金镑`
+                : isEra4
+                  ? `${drawer.hud.guild_gold_display ?? "0"} 金币`
+                  : isEra3
+                    ? `${drawer.hud.town_coins_display ?? "0"} 通宝`
+                    : isEra2
+                      ? `${drawer.hud.era2_rate_display ?? "0/s"} · ${drawer.hud.silver_display ?? "0"} 银`
+                      : `${drawer.hud.rate_display} · ${drawer.hud.coin_display} 铜`}
           </span>
         </div>
 
@@ -1122,7 +1256,22 @@ export function App() {
                 type="button"
                 className="l2-ev-link"
                 title="点击直达 L3 对应业务页签"
-                onClick={() => void openL3Console(isEra2 ? "era2" : "era1", ev.target_tab ?? undefined)}
+                onClick={() =>
+                  void openL3Console(
+                    isEra6
+                      ? "era6"
+                      : isEra5
+                        ? "era5"
+                        : isEra4
+                          ? "era4"
+                          : isEra3
+                            ? "era3"
+                            : isEra2
+                              ? "era2"
+                              : "era1",
+                    ev.target_tab ?? undefined,
+                  )
+                }
               >
                 <span className={`l2-ev-dot ${lvl}`} />
                 <span className="l2-ev-text">{ev.text}</span>
@@ -1178,6 +1327,53 @@ export function App() {
   const readyHeirloomBadge = (drawer.hud.ready_heirloom_count ?? 0) > 0
     ? `封存${drawer.hud.ready_heirloom_count}`
     : null;
+
+  const isEra6Active = Boolean(drawer.hud.era6_unlocked && eraMode === "era6");
+  const era6UnlockedTabs = era6Overview?.unlocked_tabs ?? drawer.era6_unlocked_tabs ?? ["grid_fusion", "central_bank", "e6_compendium"];
+  const era6NavGroups: NavGroupDef[] = [
+    {
+      title: "能源算力与前沿",
+      items: [
+        {
+          id: "grid_fusion",
+          label: "全球电网与核聚变",
+          badge: era6GridCompute ? `${era6GridCompute.redundancy_pct.toFixed(0)}%` : "",
+        },
+        {
+          id: "compute_scripts",
+          label: "算力中心与嵌套脚本",
+          badge: era6GridCompute ? `${era6GridCompute.unlocked_script_slots}/36` : "",
+        },
+        {
+          id: "vertical_farm_genetics",
+          label: "基因编辑与垂直农场",
+          badge: era6FarmUniversity ? `${era6FarmUniversity.vertical_farm_layers}层` : "",
+        },
+        { id: "university_frontier", label: "大学城与前沿矩阵" },
+      ].filter((it) => era6UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "央行奇观与全球治理",
+      items: [
+        { id: "central_bank", label: "全球大仓与央行衍生品" },
+        { id: "wonders_spark", label: "世界奇观与火种塔" },
+        {
+          id: "council_expedition",
+          label: "全球理事会与禁区远征",
+          badge: era6CouncilExpedition ? `${era6CouncilExpedition.max_stage_cleared}/150` : "",
+        },
+      ].filter((it) => era6UnlockedTabs.includes(it.id)),
+    },
+    {
+      title: "重演时间线与图鉴",
+      items: [
+        { id: "reincarnation_challenges", label: "文明重演与星级挑战" },
+        { id: "e6_tech", label: "文明科技" },
+        { id: "e6_compendium", label: "线索图鉴", badge: readyHeirloomBadge ?? "" },
+        { id: "timelines_multiverse", label: "多时间线与多元宇宙" },
+      ].filter((it) => era6UnlockedTabs.includes(it.id)),
+    },
+  ];
 
   const isEra5Active = Boolean(drawer.hud.era5_unlocked && eraMode === "era5");
   const era5UnlockedTabs = era5Overview?.unlocked_tabs ?? drawer.era5_unlocked_tabs ?? ["provinces", "imperial_warehouse", "e5_compendium"];
@@ -1403,10 +1599,12 @@ export function App() {
         era3Overview={era3Overview}
         era4Overview={era4Overview}
         era5Overview={era5Overview}
+        era6Overview={era6Overview}
         festivalCompleted={Boolean(compendiumPanel?.endgame.festival_completed)}
         expoCompleted={Boolean(era2Compendium?.expo_completed)}
         townCharterCompleted={Boolean(era3Progression?.town_charter_completed)}
         foundingExpoCompleted={Boolean(era4Progression?.founding_expo_completed)}
+        electrificationCharterCompleted={Boolean(era5Compendium?.electrification_charter_completed)}
         themeDim={themeDim}
         onToggleTheme={() => setThemeDim((v) => !v)}
         onCommand={async (cmd, ft, evt) => {
@@ -1414,7 +1612,9 @@ export function App() {
         }}
         onJumpTab={(era, tab) => {
           setEraMode(era);
-          if (era === "era5") {
+          if (era === "era6") {
+            setEra6Tab(tab as Era6TabId);
+          } else if (era === "era5") {
             setEra5Tab(tab as Era5TabId);
           } else if (era === "era4") {
             setEra4Tab(tab as Era4TabId);
@@ -1430,10 +1630,12 @@ export function App() {
 
       <div className="hmi-body">
         <SidebarNav
-          groups={isEra5Active ? era5NavGroups : isEra4Active ? era4NavGroups : isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
-          activeTab={isEra5Active ? era5Tab : isEra4Active ? era4Tab : isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
+          groups={isEra6Active ? era6NavGroups : isEra5Active ? era5NavGroups : isEra4Active ? era4NavGroups : isEra3Active ? era3NavGroups : isEra2Active ? era2NavGroups : era1NavGroups}
+          activeTab={isEra6Active ? era6Tab : isEra5Active ? era5Tab : isEra4Active ? era4Tab : isEra3Active ? era3Tab : isEra2Active ? era2Tab : activeTab}
           onSelectTab={(tabId) => {
-            if (isEra5Active) {
+            if (isEra6Active) {
+              setEra6Tab(tabId as Era6TabId);
+            } else if (isEra5Active) {
               setEra5Tab(tabId as Era5TabId);
             } else if (isEra4Active) {
               setEra4Tab(tabId as Era4TabId);
@@ -1446,26 +1648,30 @@ export function App() {
             }
           }}
           nextUnlockHint={
-            isEra5Active
-              ? drawer.era5_next_unlock_hint ?? era5Overview?.next_unlock_hint
-              : isEra4Active
-                ? drawer.era4_next_unlock_hint ?? era4Overview?.next_unlock_hint
-                : isEra3Active
-                  ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
-                  : isEra2Active
-                    ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
-                    : drawer.next_unlock_hint
+            isEra6Active
+              ? drawer.era6_next_unlock_hint ?? era6Overview?.next_unlock_hint
+              : isEra5Active
+                ? drawer.era5_next_unlock_hint ?? era5Overview?.next_unlock_hint
+                : isEra4Active
+                  ? drawer.era4_next_unlock_hint ?? era4Overview?.next_unlock_hint
+                  : isEra3Active
+                    ? drawer.era3_next_unlock_hint ?? era3Overview?.next_unlock_hint
+                    : isEra2Active
+                      ? drawer.era2_next_unlock_hint ?? drawer.hud.era2_highlight_hint
+                      : drawer.next_unlock_hint
           }
           unlockRoadmap={
-            isEra5Active
-              ? drawer.era5_unlock_roadmap
-              : isEra4Active
-                ? drawer.era4_unlock_roadmap
-                : isEra3Active
-                  ? drawer.era3_unlock_roadmap
-                  : isEra2Active
-                    ? drawer.era2_unlock_roadmap
-                    : drawer.era1_unlock_roadmap
+            isEra6Active
+              ? drawer.era6_unlock_roadmap
+              : isEra5Active
+                ? drawer.era5_unlock_roadmap
+                : isEra4Active
+                  ? drawer.era4_unlock_roadmap
+                  : isEra3Active
+                    ? drawer.era3_unlock_roadmap
+                    : isEra2Active
+                      ? drawer.era2_unlock_roadmap
+                      : drawer.era1_unlock_roadmap
           }
           captureExcluded={captureExcluded}
           onToggleCaptureExcluded={(next) => {
@@ -1489,7 +1695,9 @@ export function App() {
           report={drawer.last_offline_report}
           onNavigate={(era, tab) => {
             setEraMode(era);
-            if (era === "era5") {
+            if (era === "era6") {
+              setEra6Tab(tab as Era6TabId);
+            } else if (era === "era5") {
               setEra5Tab(tab as Era5TabId);
             } else if (era === "era4") {
               setEra4Tab(tab as Era4TabId);
@@ -1504,7 +1712,27 @@ export function App() {
           onDismiss={() => void execCommand({ cmd: "dismiss_offline_digest" })}
         />
       )}
-      {isEra5Active ? (
+      {isEra6Active ? (
+        <Era6Console
+          activeTab={era6Tab}
+          overview={era6Overview}
+          gridCompute={era6GridCompute}
+          bankWarehouse={era6BankWarehouse}
+          farmUniversity={era6FarmUniversity}
+          prestigeTimelines={era6PrestigeTimelines}
+          councilExpedition={era6CouncilExpedition}
+          wondersSpark={era6WondersSpark}
+          tech={era6Tech}
+          compendium={era6Compendium}
+          heirloomPanel={heirloomPanel}
+          onRefreshHeirloom={() => {
+            void fetchHeirloomChroniclePanel().then((hc) => {
+              if (hc) setHeirloomPanel(hc);
+            });
+          }}
+          onCommand={execCommand}
+        />
+      ) : isEra5Active ? (
         <Era5Console
           activeTab={era5Tab}
           overview={era5Overview}

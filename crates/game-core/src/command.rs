@@ -362,6 +362,75 @@ pub enum GameCommand {
     UseEra5Clue { clue_id: String },
     CompleteEra5Trial { trial_id: String },
     CompleteEra5ElectrificationExpo,
+    // Era 6 (M1)
+    EnterEra6,
+    AllocateEra6Workforce { node_id: String, delta: i32 },
+    FillEra6Workforce { node_id: String },
+    ReclaimEra6IdleWorkforce,
+    ApplyEra6WorkforcePreset { preset_id: String },
+    BuildEra6PowerPlant { plant_id: String },
+    BuildEra6CarbonCaptureTower,
+    ElectrifyEra6LegacyFactory,
+    UpgradeEra6ComputeCenter,
+    ConfigureEra6ScriptSlot {
+        slot_idx: usize,
+        enabled: bool,
+        condition: String,
+        action: String,
+        subroutine_id: Option<String>,
+    },
+    ToggleEra6AiOptimizer { enabled: bool },
+    Era6FocusSynchronousWarp,
+    Era6FocusQuantumOverclock,
+    Era6FocusGeneLosslessFusion,
+    Era6FocusOrbitalStrike,
+    Era6FocusDecodeSignal,
+    // Era 6 (M2)
+    SetEra6WarehouseAutoLock { enabled: bool },
+    SellAllEra6Overflow,
+    SetEra6InterestRate { rate_pct: f64 },
+    OpenEra6Derivative {
+        derivative_id: String,
+        is_long: bool,
+        leverage: u8,
+        margin_credits: f64,
+        take_profit_pct: Option<f64>,
+        stop_loss_pct: Option<f64>,
+    },
+    CloseEra6Derivative { position_id: u64 },
+    SetEra6QuantRule {
+        enabled: bool,
+        derivative_id: String,
+        buy_below_pct: f64,
+        sell_above_pct: f64,
+        margin_per_trade: f64,
+        leverage: u8,
+    },
+    ExpandEra6VerticalFarm,
+    StartEra6GeneFusion { crop_id: String, affix_ids: Vec<String> },
+    ClaimEra6GeneFusion,
+    StartEra6FrontierTopic { topic_id: String },
+    // Era 6 (M3)
+    ToggleEra6Challenge { challenge_id: String, selected: bool },
+    UnlockEra6GeneNode { node_id: String },
+    ReincarnateEra6 { doctrine_id: String },
+    StartEra6SubTimeline { slot: u8, doctrine_id: String },
+    StopEra6SubTimeline { slot: u8 },
+    // Era 6 (M4)
+    PassEra6Covenant { covenant_id: String },
+    EquipEra6Covenant { covenant_id: String, equip: bool },
+    RecruitEra6DefenseUnit { unit_id: String },
+    ToggleEra6ExpeditionPush { enabled: bool },
+    CollectEra6ExpeditionRewards,
+    // Era 6 (M5)
+    StartEra6WonderStage { wonder_id: String },
+    StartEra6SparkTowerStage,
+    DecodeEra6MultiverseCoord { coord_id: String },
+    UnlockEra6Tech { tech_id: String },
+    ClaimEra6Milestone { milestone_id: String },
+    UseEra6Clue { clue_id: String },
+    CompleteEra6Trial { trial_id: String },
+    CompleteEra6SparkEndgame,
 }
 
 /// Topic-based delta subscription to prevent unnecessary UI serialization overhead.
@@ -539,6 +608,24 @@ pub struct HudSummaryDto {
     pub era5_frontier_stage: u32,
     #[serde(default)]
     pub era5_rate_display: String,
+    #[serde(default)]
+    pub era6_unlocked: bool,
+    #[serde(default)]
+    pub global_credits_display: String,
+    #[serde(default)]
+    pub era6_flops_display: String,
+    #[serde(default)]
+    pub era6_workforce_allocated: u32,
+    #[serde(default)]
+    pub era6_workforce_capacity: u32,
+    #[serde(default)]
+    pub era6_workforce_idle: u32,
+    #[serde(default)]
+    pub singularity_pulse: u32,
+    #[serde(default)]
+    pub singularity_pulse_max: u32,
+    #[serde(default)]
+    pub era6_rate_display: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -636,6 +723,12 @@ pub struct DrawerQuickDto {
     pub era5_next_unlock_hint: Option<String>,
     #[serde(default)]
     pub era5_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
+    #[serde(default)]
+    pub era6_unlocked_tabs: Vec<String>,
+    #[serde(default)]
+    pub era6_next_unlock_hint: Option<String>,
+    #[serde(default)]
+    pub era6_unlock_roadmap: Vec<UnlockRoadmapItemDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

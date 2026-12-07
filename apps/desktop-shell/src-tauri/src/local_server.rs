@@ -633,6 +633,94 @@ pub fn spawn_local_server(
                         }
                         Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
                     },
+                    (Method::Get, "/api/panel/era6_overview") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_overview_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_grid_compute") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_grid_compute_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_bank_warehouse")
+                    | (Method::Get, "/api/panel/era6_central_bank") => {
+                        let category = req
+                            .url()
+                            .split_once('?')
+                            .and_then(|(_, q)| {
+                                q.split('&').find_map(|kv| {
+                                    let (k, v) = kv.split_once('=')?;
+                                    if k == "category" && !v.is_empty() {
+                                        Some(v.to_string())
+                                    } else {
+                                        None
+                                    }
+                                })
+                            });
+                        match engine.lock() {
+                            Ok(mut g) => {
+                                g.tick(current_epoch_ms());
+                                let dto = g.era6_bank_warehouse_panel(category.as_deref());
+                                json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                            }
+                            Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                        }
+                    }
+                    (Method::Get, "/api/panel/era6_farm_university") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_farm_university_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_prestige_timelines") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_prestige_timelines_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_council_expedition") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_council_expedition_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_wonders_spark") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_wonders_spark_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_tech") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_tech_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
+                    (Method::Get, "/api/panel/era6_compendium") => match engine.lock() {
+                        Ok(mut g) => {
+                            g.tick(current_epoch_ms());
+                            let dto = g.era6_compendium_panel();
+                            json_response(200, serde_json::to_string(&dto).unwrap_or_default())
+                        }
+                        Err(_) => json_response(500, r#"{"error":"lock_failed"}"#.into()),
+                    },
                     (Method::Post, "/api/command") => {
                         let mut body = String::new();
                         let _ = req.as_reader().read_to_string(&mut body);

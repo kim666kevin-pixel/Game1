@@ -80,6 +80,15 @@ export interface HudSummary {
   executive_energy_max?: number;
   era5_frontier_stage?: number;
   era5_rate_display?: string;
+  era6_unlocked?: boolean;
+  global_credits_display?: string;
+  era6_flops_display?: string;
+  era6_workforce_allocated?: number;
+  era6_workforce_capacity?: number;
+  era6_workforce_idle?: number;
+  singularity_pulse?: number;
+  singularity_pulse_max?: number;
+  era6_rate_display?: string;
 }
 
 export interface WorkforceAllocationDto {
@@ -205,6 +214,9 @@ export interface DrawerQuickDto {
   era5_unlocked_tabs?: string[];
   era5_next_unlock_hint?: string | null;
   era5_unlock_roadmap?: UnlockRoadmapItemDto[];
+  era6_unlocked_tabs?: string[];
+  era6_next_unlock_hint?: string | null;
+  era6_unlock_roadmap?: UnlockRoadmapItemDto[];
 }
 
 export interface Era2OverviewPanelDto {
@@ -3148,6 +3160,450 @@ export async function fetchEra5TechPanel(): Promise<Era5TechPanelDto | null> {
 export async function fetchEra5CompendiumPanel(): Promise<Era5CompendiumPanelDto | null> {
   if (isTauriRuntime()) return invoke<Era5CompendiumPanelDto>("get_era5_compendium_panel");
   return httpJson<Era5CompendiumPanelDto>("/api/panel/era5_compendium");
+}
+
+// ============================================================
+// Era 6: 人类文明（Day 71–Day 84+）DTO 与面板查询接口
+// ============================================================
+
+export interface Era6SecondaryGates {
+  tokamak_zero_carbon_ready: boolean;
+  scripts_36_ai_ready: boolean;
+  final_wonders_ready: boolean;
+  timeline_slot_3_ready: boolean;
+  timeline_slot_4_ready: boolean;
+  spark_tower_endgame_ready: boolean;
+}
+
+export interface Era6OverviewPanelDto {
+  unlocked: boolean;
+  global_credits_display: string;
+  global_credits_raw: number;
+  era6_earned_display: string;
+  era6_rate_display: string;
+  flops_display: string;
+  flops_rate_display: string;
+  singularity_pulse: number;
+  singularity_pulse_max: number;
+  civilization_genes: number;
+  soft_power: number;
+  active_preset: string;
+  workforce: WorkforceOverviewDto;
+  unlocked_tabs: string[];
+  next_unlock_hint: string | null;
+  secondary_gates: Era6SecondaryGates;
+}
+
+export interface Era6PowerPlantViewDto {
+  id: string;
+  name: string;
+  stage: string;
+  count: number;
+  next_cost_credits: number;
+  mw_per_unit: number;
+  carbon_per_unit: number;
+  unlocked: boolean;
+  requires_tech: string | null;
+  desc: string;
+}
+
+export interface Era6GridComputePanelDto {
+  power_plants: Era6PowerPlantViewDto[];
+  total_mw: number;
+  demand_mw: number;
+  redundancy_pct: number;
+  superconduct_active: boolean;
+  clean_energy_pct: number;
+  carbon_capture_towers: number;
+  next_capture_tower_cost: number;
+  era1_orchard_carbon_sink: number;
+  gross_carbon_emission: number;
+  net_carbon_emission: number;
+  zero_carbon_streak_secs: number;
+  zero_carbon_target_secs: number;
+  zero_carbon_utopia_active: boolean;
+  electrified_legacy_factories: number;
+  next_electrify_cost: number;
+  compute_tier: number;
+  compute_center_name: string;
+  next_compute_name: string | null;
+  next_compute_cost: number | null;
+  flops_display: string;
+  flops_rate_display: string;
+  unlocked_script_slots: number;
+  active_script_slots: number;
+  script_poll_interval_secs: number;
+  script_total_executions: number;
+  ai_optimizer_unlocked: boolean;
+  ai_optimizer_enabled: boolean;
+  quantum_overclock_remaining_secs: number;
+  grid_workforce: number;
+  compute_workforce: number;
+}
+
+export interface Era6WarehouseItemDto {
+  item_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit_price_credits: number;
+  saturation_pct: number;
+  sluggish: boolean;
+  locked_qty: number;
+  sellable_qty: number;
+}
+
+export interface Era6DerivativeDto {
+  id: string;
+  name: string;
+  current_price: number;
+  base_price: number;
+  max_leverage: number;
+  cycle_affinity: string;
+  price_history: number[];
+}
+
+export interface Era6DerivativePositionDto {
+  id: number;
+  derivative_id: string;
+  derivative_name: string;
+  is_long: boolean;
+  leverage: number;
+  margin_credits: number;
+  entry_price: number;
+  current_price: number;
+  unrealized_pnl: number;
+  take_profit_pct: number | null;
+  stop_loss_pct: number | null;
+}
+
+export interface DerivativeQuantRule {
+  enabled: boolean;
+  derivative_id: string;
+  buy_below_pct: number;
+  sell_above_pct: number;
+  margin_per_trade: number;
+  leverage: number;
+}
+
+export interface Era6CentralBankWarehousePanelDto {
+  auto_lock_materials: boolean;
+  warehouse_items: Era6WarehouseItemDto[];
+  total_overflow_value_credits: number;
+  base_interest_rate_pct: number;
+  build_speed_multiplier: number;
+  compound_rate_pct_per_min: number;
+  current_cycle_id: string;
+  current_cycle_name: string;
+  cycle_remaining_secs: number;
+  derivatives: Era6DerivativeDto[];
+  positions: Era6DerivativePositionDto[];
+  quant_rule: DerivativeQuantRule;
+  profitable_closes: number;
+  total_closes: number;
+  realized_net_profit: number;
+  commerce_blocked_by_challenge: boolean;
+}
+
+export interface ActiveGeneFusion {
+  crop_id: string;
+  crop_name: string;
+  affix_ids: string[];
+  elapsed_secs: number;
+  duration_secs: number;
+  lossless_guaranteed: boolean;
+}
+
+export interface ActiveFrontierTopic {
+  topic_id: string;
+  matrix_id: string;
+  name: string;
+  elapsed_secs: number;
+  duration_secs: number;
+}
+
+export interface Era6FrontierTopicViewDto {
+  id: string;
+  matrix_id: string;
+  name: string;
+  tier: number;
+  duration_secs: number;
+  cost_credits: number;
+  cost_research: number;
+  bonus_key: string;
+  bonus_val: number;
+  completed: boolean;
+  active: boolean;
+  progress_pct: number;
+}
+
+export interface Era6FarmUniversityPanelDto {
+  vertical_farm_layers: number;
+  max_layers: number;
+  next_layer_cost_credits: number | null;
+  layer_milestone_tier: number;
+  vertical_farm_rate_per_sec: number;
+  active_fusion: ActiveGeneFusion | null;
+  fused_super_crops_count: number;
+  total_super_crops_count: number;
+  era2_culinary_cellar_mult: number;
+  super_crop_carbon_sink: number;
+  notable_level_cap: number;
+  completed_topics_count: number;
+  info_ai_topics_completed: number;
+  active_topics: ActiveFrontierTopic[];
+  frontier_topics: Era6FrontierTopicViewDto[];
+  farm_workforce: number;
+  research_workforce: number;
+}
+
+export interface Era6GeneNodeViewDto {
+  id: string;
+  name: string;
+  branch: string;
+  tier: number;
+  level: number;
+  max_level: number;
+  cost_genes: number;
+  prereq_met: boolean;
+  bonus_key: string;
+  bonus_val: number;
+}
+
+export interface Era6ChallengeViewDto {
+  id: string;
+  name: string;
+  rule_key: string;
+  rule_desc: string;
+  current_stars: number;
+  max_stars: number;
+  active: boolean;
+  reward_desc: string;
+}
+
+export interface Era6TimelineViewDto {
+  slot: number;
+  name: string;
+  unlocked: boolean;
+  active: boolean;
+  doctrine_id: string;
+  flops_cost_per_sec: number;
+  essence_return_ratio: number;
+  elapsed_secs: number;
+}
+
+export interface Era6PrestigeTimelinesPanelDto {
+  reincarnation_count: number;
+  available_genes: number;
+  total_genes_earned: number;
+  preview_genes: number;
+  active_doctrine_id: string | null;
+  completed_doctrines_count: number;
+  active_challenges: string[];
+  total_challenge_stars: number;
+  completed_challenges_count: number;
+  gene_tree: Era6GeneNodeViewDto[];
+  challenges: Era6ChallengeViewDto[];
+  timelines: Era6TimelineViewDto[];
+  timeline_workforce: number;
+}
+
+export interface Era6CovenantViewDto {
+  id: string;
+  name: string;
+  category: string;
+  soft_power_cost: number;
+  credits_cost: number;
+  bonus_key: string;
+  bonus_val: number;
+  unlocked: boolean;
+  active: boolean;
+}
+
+export interface Era6DefenseUnitViewDto {
+  id: string;
+  name: string;
+  domain: string;
+  count: number;
+  cost_credits: number;
+  attack: number;
+  defense: number;
+}
+
+export interface Era6CouncilExpeditionPanelDto {
+  covenant_slots_max: number;
+  active_covenants_count: number;
+  unlocked_covenants_count: number;
+  covenants: Era6CovenantViewDto[];
+  units: Era6DefenseUnitViewDto[];
+  total_combat_power: number;
+  orbital_strike_active: boolean;
+  expedition_push_enabled: boolean;
+  max_stage_cleared: number;
+  total_stages: number;
+  next_stage_required_power: number | null;
+  expedition_progress_pct: number;
+  pending_reward_credits: number;
+  has_multiverse_full_coords: boolean;
+  last_battle_retreated: boolean;
+  defense_workforce: number;
+}
+
+export interface Era6WonderViewDto {
+  id: string;
+  name: string;
+  tier_group: string;
+  completed_stages: number;
+  total_stages: number;
+  in_progress: boolean;
+  stage_progress_pct: number;
+  next_stage_cost: number | null;
+  locked_by_gate: boolean;
+  effect_desc: string;
+}
+
+export interface Era6MultiverseCoordViewDto {
+  id: string;
+  name: string;
+  signal_count_req: number;
+  decode_pulse_cost: number;
+  expansion_tag: string;
+  preview_desc: string;
+  decoded: boolean;
+}
+
+export interface Era6WondersSparkPanelDto {
+  wonders: Era6WonderViewDto[];
+  spark_tower_stage: number;
+  spark_tower_total_stages: number;
+  spark_tower_in_progress: boolean;
+  spark_tower_progress_pct: number;
+  spark_tower_next_cost: number | null;
+  completed_mid_wonders_count: number;
+  completed_new_wonders_count: number;
+  final_wonders_ready: boolean;
+  singularity_rank_score: number;
+  captured_signals: number;
+  decoded_coordinates: string[];
+  multiverse_gateway_active: boolean;
+  coordinates: Era6MultiverseCoordViewDto[];
+  eng_workforce: number;
+}
+
+export interface Era6TechViewDto {
+  id: string;
+  branch: string;
+  tier: number;
+  name: string;
+  prereq_id: string | null;
+  cost_research: number;
+  cost_culture: number;
+  cost_flops: number;
+  cost_credits: number;
+  bonus_key: string;
+  bonus_val: number;
+  unlocked: boolean;
+  can_unlock: boolean;
+}
+
+export interface Era6MilestoneViewDto {
+  id: string;
+  category: string;
+  name: string;
+  target_value: number;
+  current_value: number;
+  reward_credits: number;
+  claimed: boolean;
+  claimable: boolean;
+}
+
+export interface Era6TrialViewDto {
+  id: string;
+  name: string;
+  reward_title: string;
+  completed: boolean;
+}
+
+export interface Era6TechPanelDto {
+  unlocked_count: number;
+  total_count: number;
+  research_points: number;
+  culture_points: number;
+  flops_reserve: number;
+  techs: Era6TechViewDto[];
+  milestones: Era6MilestoneViewDto[];
+  claimed_milestones_count: number;
+  total_milestones_count: number;
+  unlocked_inspirations_count: number;
+  total_inspirations_count: number;
+}
+
+export interface Era6CompendiumPanelDto {
+  discovered_count: number;
+  hinted_count: number;
+  total_count: number;
+  bonus_per_entry_pct: number;
+  compendium_multiplier: number;
+  clues: Record<string, number>;
+  trials: Era6TrialViewDto[];
+  completed_trials_count: number;
+  multiverse_endgame_completed: boolean;
+}
+
+export async function fetchEra6OverviewPanel(): Promise<Era6OverviewPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era6OverviewPanelDto>("get_era6_overview_panel");
+  return httpJson<Era6OverviewPanelDto>("/api/panel/era6_overview");
+}
+
+export async function fetchEra6GridComputePanel(): Promise<Era6GridComputePanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era6GridComputePanelDto>("get_era6_grid_compute_panel");
+  return httpJson<Era6GridComputePanelDto>("/api/panel/era6_grid_compute");
+}
+
+export async function fetchEra6BankWarehousePanel(
+  categoryFilter?: string,
+): Promise<Era6CentralBankWarehousePanelDto | null> {
+  if (isTauriRuntime()) {
+    return invoke<Era6CentralBankWarehousePanelDto>("get_era6_bank_warehouse_panel", {
+      categoryFilter: categoryFilter ?? null,
+    });
+  }
+  const q = categoryFilter ? `?category=${encodeURIComponent(categoryFilter)}` : "";
+  return httpJson<Era6CentralBankWarehousePanelDto>(`/api/panel/era6_bank_warehouse${q}`);
+}
+
+export async function fetchEra6FarmUniversityPanel(): Promise<Era6FarmUniversityPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era6FarmUniversityPanelDto>("get_era6_farm_university_panel");
+  return httpJson<Era6FarmUniversityPanelDto>("/api/panel/era6_farm_university");
+}
+
+export async function fetchEra6PrestigeTimelinesPanel(): Promise<Era6PrestigeTimelinesPanelDto | null> {
+  if (isTauriRuntime()) {
+    return invoke<Era6PrestigeTimelinesPanelDto>("get_era6_prestige_timelines_panel");
+  }
+  return httpJson<Era6PrestigeTimelinesPanelDto>("/api/panel/era6_prestige_timelines");
+}
+
+export async function fetchEra6CouncilExpeditionPanel(): Promise<Era6CouncilExpeditionPanelDto | null> {
+  if (isTauriRuntime()) {
+    return invoke<Era6CouncilExpeditionPanelDto>("get_era6_council_expedition_panel");
+  }
+  return httpJson<Era6CouncilExpeditionPanelDto>("/api/panel/era6_council_expedition");
+}
+
+export async function fetchEra6WondersSparkPanel(): Promise<Era6WondersSparkPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era6WondersSparkPanelDto>("get_era6_wonders_spark_panel");
+  return httpJson<Era6WondersSparkPanelDto>("/api/panel/era6_wonders_spark");
+}
+
+export async function fetchEra6TechPanel(): Promise<Era6TechPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era6TechPanelDto>("get_era6_tech_panel");
+  return httpJson<Era6TechPanelDto>("/api/panel/era6_tech");
+}
+
+export async function fetchEra6CompendiumPanel(): Promise<Era6CompendiumPanelDto | null> {
+  if (isTauriRuntime()) return invoke<Era6CompendiumPanelDto>("get_era6_compendium_panel");
+  return httpJson<Era6CompendiumPanelDto>("/api/panel/era6_compendium");
 }
 
 export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {

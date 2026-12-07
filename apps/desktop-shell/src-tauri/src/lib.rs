@@ -58,6 +58,15 @@ use game_core::era5::provinces::Era5ProvincesPanelDto;
 use game_core::era5::voyage_frontier::{Era5FrontierPanelDto, Era5OceanVoyagePanelDto};
 use game_core::era5::wonders::Era5WondersPanelDto;
 use game_core::era5::Era5OverviewPanelDto;
+use game_core::era6::bank_council_forces::{
+    Era6CentralBankWarehousePanelDto, Era6CouncilExpeditionPanelDto,
+};
+use game_core::era6::farm_university::Era6FarmUniversityPanelDto;
+use game_core::era6::grid_compute::Era6GridComputePanelDto;
+use game_core::era6::prestige_timelines::Era6PrestigeTimelinesPanelDto;
+use game_core::era6::progression::{Era6CompendiumPanelDto, Era6TechPanelDto};
+use game_core::era6::wonders_spark::Era6WondersSparkPanelDto;
+use game_core::era6::Era6OverviewPanelDto;
 use game_core::farming::FarmingPanelDto;
 use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
@@ -724,6 +733,88 @@ fn get_era5_compendium_panel(
 }
 
 #[tauri::command]
+fn get_era6_overview_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6OverviewPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_overview_panel())
+}
+
+#[tauri::command]
+fn get_era6_grid_compute_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6GridComputePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_grid_compute_panel())
+}
+
+#[tauri::command]
+fn get_era6_bank_warehouse_panel(
+    state: tauri::State<'_, EngineState>,
+    category_filter: Option<String>,
+) -> Result<Era6CentralBankWarehousePanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_bank_warehouse_panel(category_filter.as_deref()))
+}
+
+#[tauri::command]
+fn get_era6_farm_university_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6FarmUniversityPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_farm_university_panel())
+}
+
+#[tauri::command]
+fn get_era6_prestige_timelines_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6PrestigeTimelinesPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_prestige_timelines_panel())
+}
+
+#[tauri::command]
+fn get_era6_council_expedition_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6CouncilExpeditionPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_council_expedition_panel())
+}
+
+#[tauri::command]
+fn get_era6_wonders_spark_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6WondersSparkPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_wonders_spark_panel())
+}
+
+#[tauri::command]
+fn get_era6_tech_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6TechPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_tech_panel())
+}
+
+#[tauri::command]
+fn get_era6_compendium_panel(
+    state: tauri::State<'_, EngineState>,
+) -> Result<Era6CompendiumPanelDto, String> {
+    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
+    engine.tick(current_epoch_ms());
+    Ok(engine.era6_compendium_panel())
+}
+
+#[tauri::command]
 fn dispatch_command(
     state: tauri::State<'_, EngineState>,
     cmd: GameCommand,
@@ -914,6 +1005,15 @@ pub fn run() {
             get_era5_wonders_panel,
             get_era5_tech_panel,
             get_era5_compendium_panel,
+            get_era6_overview_panel,
+            get_era6_grid_compute_panel,
+            get_era6_bank_warehouse_panel,
+            get_era6_farm_university_panel,
+            get_era6_prestige_timelines_panel,
+            get_era6_council_expedition_panel,
+            get_era6_wonders_spark_panel,
+            get_era6_tech_panel,
+            get_era6_compendium_panel,
             dispatch_command,
             get_sensor_mode,
             set_sensor_mode,

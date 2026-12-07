@@ -664,9 +664,11 @@ fn main() {
                                     project_id: mp.clone(),
                                 });
                             }
-                            let _ = engine.apply_command(GameCommand::StartEra5WonderStage {
-                                wonder_id: "hanging_gardens".into(),
-                            });
+                            for wid in ["hanging_gardens", "great_library"] {
+                                let _ = engine.apply_command(GameCommand::StartEra5WonderStage {
+                                    wonder_id: wid.into(),
+                                });
+                            }
                             let _ = engine.apply_command(GameCommand::Era5FocusWonderRush);
                             let _ = engine.apply_command(GameCommand::DisplayEra5MuseumWing {
                                 wing_id: "wing_aquatic".into(),
@@ -717,6 +719,307 @@ fn main() {
                     engine.tick(now_ms);
                     let elapsed5_ms = t5_0.elapsed().as_secs_f64() * 1000.0;
                     println!("Era 5 48h offline tick elapsed: {elapsed5_ms:.2} ms (< 250 ms target)");
+
+                    // Era 6 simulation (Day 71 - Day 84+)
+                    if !engine.export_snapshot().era5.progression.electrification_charter_completed {
+                        let mut snap = engine.export_snapshot();
+                        snap.era5.progression.electrification_charter_completed = true;
+                        snap.era5.unlock_metrics.electrification_charter_completed = true;
+                        // Ensure both Era 5 wonders are recorded for the 8-wonder total check
+                        for wid in ["hanging_gardens", "great_library"] {
+                            let entry = snap
+                                .era5
+                                .wonders
+                                .wonders
+                                .entry(wid.into())
+                                .or_insert_with(|| game_core::era5::wonders::ConstructionRuntime {
+                                    id: wid.into(),
+                                    completed_stages: 10,
+                                    in_progress: false,
+                                    stage_elapsed_secs: 0.0,
+                                });
+                            entry.completed_stages = 10;
+                            entry.in_progress = false;
+                        }
+                        engine = GameEngine::from_snapshot(snap).expect("valid snapshot");
+                    }
+                    if engine.apply_command(GameCommand::EnterEra6).ok {
+                        let e6_plants: Vec<String> = game_core::era6::catalog::grid_compute_ecology_catalog()
+                            .power_plants
+                            .iter()
+                            .map(|p| p.id.clone())
+                            .collect();
+                        let e6_crops: Vec<String> = game_core::era6::catalog::vertical_farms_frontier_catalog()
+                            .super_crops
+                            .iter()
+                            .map(|c| c.id.clone())
+                            .collect();
+                        let e6_affixes: Vec<String> = game_core::era6::catalog::vertical_farms_frontier_catalog()
+                            .gene_affixes
+                            .iter()
+                            .take(4)
+                            .map(|a| a.id.clone())
+                            .collect();
+                        let e6_topics: Vec<String> = game_core::era6::catalog::vertical_farms_frontier_catalog()
+                            .frontier_topics
+                            .iter()
+                            .map(|t| t.id.clone())
+                            .collect();
+                        let e6_covenants: Vec<String> = game_core::era6::catalog::central_bank_council_forces_catalog()
+                            .global_covenants
+                            .iter()
+                            .map(|c| c.id.clone())
+                            .collect();
+                        let e6_units: Vec<String> = game_core::era6::catalog::central_bank_council_forces_catalog()
+                            .defense_units
+                            .iter()
+                            .map(|u| u.id.clone())
+                            .collect();
+                        let e6_wonders: Vec<String> = game_core::era6::catalog::wonders_gateway_catalog()
+                            .wonders
+                            .iter()
+                            .map(|w| w.id.clone())
+                            .collect();
+                        let e6_coords: Vec<String> = game_core::era6::catalog::wonders_gateway_catalog()
+                            .multiverse_gateway
+                            .iter()
+                            .map(|c| c.id.clone())
+                            .collect();
+                        let e6_techs: Vec<String> = game_core::era6::catalog::tech_compendium_catalog()
+                            .techs
+                            .iter()
+                            .map(|t| t.id.clone())
+                            .collect();
+                        let e6_milestones: Vec<String> = game_core::era6::catalog::tech_compendium_catalog()
+                            .milestones
+                            .iter()
+                            .map(|m| m.id.clone())
+                            .collect();
+                        let e6_trials: Vec<String> = game_core::era6::catalog::tech_compendium_catalog()
+                            .trials
+                            .iter()
+                            .map(|t| t.id.clone())
+                            .collect();
+                        let e6_genes: Vec<String> = game_core::era6::catalog::prestige_challenges_timelines_catalog()
+                            .gene_tree
+                            .iter()
+                            .map(|g| g.id.clone())
+                            .collect();
+
+                        let mut reincarnated_e6 = false;
+                        let mut spark_endgame_day: Option<u32> = None;
+
+                        for day in 71..=84 {
+                            for hour in 0..8 {
+                                engine.apply_command(GameCommand::PulseFocus { active_secs: 240.0 });
+                                now_ms += 3_600 * 1000;
+                                engine.tick(now_ms);
+
+                                let _ = engine.apply_command(GameCommand::ApplyEra6WorkforcePreset {
+                                    preset_id: if day >= 79 { "wonder_expedition" } else if day >= 75 { "agri_research" } else { "energy_compute" }.into(),
+                                });
+
+                                // Grid & Compute
+                                for pid in &e6_plants {
+                                    if pid != "supercritical_thermal" {
+                                        let _ = engine.apply_command(GameCommand::BuildEra6PowerPlant {
+                                            plant_id: pid.clone(),
+                                        });
+                                    }
+                                }
+                                let _ = engine.apply_command(GameCommand::BuildEra6CarbonCaptureTower);
+                                let _ = engine.apply_command(GameCommand::ElectrifyEra6LegacyFactory);
+                                let _ = engine.apply_command(GameCommand::UpgradeEra6ComputeCenter);
+                                let _ = engine.apply_command(GameCommand::ToggleEra6AiOptimizer { enabled: true });
+                                for slot in 0..36 {
+                                    let _ = engine.apply_command(GameCommand::ConfigureEra6ScriptSlot {
+                                        slot_idx: slot,
+                                        enabled: true,
+                                        condition: "always".into(),
+                                        action: "rebalance_grid".into(),
+                                        subroutine_id: Some("sub_macro".into()),
+                                    });
+                                }
+
+                                // Central Bank & Derivatives
+                                let _ = engine.apply_command(GameCommand::SetEra6InterestRate { rate_pct: 6.5 });
+                                let _ = engine.apply_command(GameCommand::SetEra6QuantRule {
+                                    enabled: true,
+                                    derivative_id: "deriv_nasdaq_tech".into(),
+                                    buy_below_pct: 95.0,
+                                    sell_above_pct: 105.0,
+                                    leverage: 5,
+                                    margin_per_trade: 50_000.0,
+                                });
+                                let _ = engine.apply_command(GameCommand::OpenEra6Derivative {
+                                    derivative_id: "deriv_eur_usd".into(),
+                                    is_long: true,
+                                    leverage: 4,
+                                    margin_credits: 20_000.0,
+                                    take_profit_pct: Some(10.0),
+                                    stop_loss_pct: Some(10.0),
+                                });
+                                let _ = engine.apply_command(GameCommand::SellAllEra6Overflow);
+
+                                // Techs & Milestones
+                                for tid in &e6_techs {
+                                    let _ = engine.apply_command(GameCommand::UnlockEra6Tech {
+                                        tech_id: tid.clone(),
+                                    });
+                                }
+                                for mid in &e6_milestones {
+                                    let _ = engine.apply_command(GameCommand::ClaimEra6Milestone {
+                                        milestone_id: mid.clone(),
+                                    });
+                                }
+
+                                // Vertical Farm & Frontier University
+                                for _ in 0..5 {
+                                    let _ = engine.apply_command(GameCommand::ExpandEra6VerticalFarm);
+                                }
+                                let _ = engine.apply_command(GameCommand::ClaimEra6GeneFusion);
+                                let _ = engine.apply_command(GameCommand::Era6FocusGeneLosslessFusion);
+                                if let Some(crop_id) = e6_crops.get((day as usize * 8 + hour) % e6_crops.len()) {
+                                    let _ = engine.apply_command(GameCommand::StartEra6GeneFusion {
+                                        crop_id: crop_id.clone(),
+                                        affix_ids: e6_affixes.clone(),
+                                    });
+                                }
+                                for tid in &e6_topics {
+                                    let _ = engine.apply_command(GameCommand::StartEra6FrontierTopic {
+                                        topic_id: tid.clone(),
+                                    });
+                                }
+
+                                // Council & 150-stage Expedition
+                                for cid in &e6_covenants {
+                                    let _ = engine.apply_command(GameCommand::PassEra6Covenant {
+                                        covenant_id: cid.clone(),
+                                    });
+                                }
+                                for (idx, cid) in e6_covenants.iter().take(10).enumerate() {
+                                    let _ = engine.apply_command(GameCommand::EquipEra6Covenant {
+                                        covenant_id: cid.clone(),
+                                        equip: idx < 10,
+                                    });
+                                }
+                                for uid in &e6_units {
+                                    let _ = engine.apply_command(GameCommand::RecruitEra6DefenseUnit {
+                                        unit_id: uid.clone(),
+                                    });
+                                }
+                                let _ = engine.apply_command(GameCommand::ToggleEra6ExpeditionPush { enabled: true });
+                                let _ = engine.apply_command(GameCommand::CollectEra6ExpeditionRewards);
+
+                                // Wonders & Spark Tower
+                                for wid in &e6_wonders {
+                                    let _ = engine.apply_command(GameCommand::StartEra6WonderStage {
+                                        wonder_id: wid.clone(),
+                                    });
+                                }
+                                let _ = engine.apply_command(GameCommand::StartEra6SparkTowerStage);
+                                let _ = engine.apply_command(GameCommand::Era6FocusSynchronousWarp);
+                                let _ = engine.apply_command(GameCommand::Era6FocusQuantumOverclock);
+                                let _ = engine.apply_command(GameCommand::Era6FocusOrbitalStrike);
+
+                                // Sub-timelines & Multiverse
+                                for (slot, doc) in [
+                                    (1, "agri_utopia"),
+                                    (2, "compute_polis"),
+                                    (3, "industrial_behemoth"),
+                                    (4, "science_singularity"),
+                                ] {
+                                    let _ = engine.apply_command(GameCommand::StartEra6SubTimeline {
+                                        slot,
+                                        doctrine_id: doc.into(),
+                                    });
+                                }
+                                for cid in &e6_coords {
+                                    let _ = engine.apply_command(GameCommand::DecodeEra6MultiverseCoord {
+                                        coord_id: cid.clone(),
+                                    });
+                                }
+                                for tr in &e6_trials {
+                                    let _ = engine.apply_command(GameCommand::CompleteEra6Trial {
+                                        trial_id: tr.clone(),
+                                    });
+                                }
+                                if spark_endgame_day.is_none()
+                                    && engine.apply_command(GameCommand::CompleteEra6SparkEndgame).ok
+                                {
+                                    spark_endgame_day = Some(day);
+                                }
+                            }
+
+                            // Day 73 Layer-2 Reincarnation【文明纪元重演】+ Star Challenges
+                            if day == 73 && !reincarnated_e6 {
+                                let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
+                                    challenge_id: "ch_eternal_winter".into(),
+                                    selected: true,
+                                });
+                                let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
+                                    challenge_id: "ch_minimal_workshop".into(),
+                                    selected: true,
+                                });
+                                if engine
+                                    .apply_command(GameCommand::ReincarnateEra6 {
+                                        doctrine_id: "compute_polis".into(),
+                                    })
+                                    .ok
+                                {
+                                    reincarnated_e6 = true;
+                                    // Clear challenge toggles for normal late-game push while keeping earned stars
+                                    let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
+                                        challenge_id: "ch_eternal_winter".into(),
+                                        selected: false,
+                                    });
+                                    let _ = engine.apply_command(GameCommand::ToggleEra6Challenge {
+                                        challenge_id: "ch_minimal_workshop".into(),
+                                        selected: false,
+                                    });
+                                    for gid in e6_genes.iter().take(6) {
+                                        let _ = engine.apply_command(GameCommand::UnlockEra6GeneNode {
+                                            node_id: gid.clone(),
+                                        });
+                                    }
+                                }
+                            }
+
+                            now_ms += 16 * 3_600 * 1000;
+                            engine.tick(now_ms);
+                            let ov6 = engine.era6_overview_panel();
+                            let gc6 = engine.era6_grid_compute_panel();
+                            let ce6 = engine.era6_council_expedition_panel();
+                            let ws6 = engine.era6_wonders_spark_panel();
+                            let tp6 = engine.era6_tech_panel();
+                            println!(
+                                "Day {day:02} (Era6) | credits={} | flops={} | pop={} | grid={:.0}%/utopia={} | stage={}/150 | wonders={}/6 | spark={}/12 | techs={}/260 | tabs={}/11",
+                                ov6.global_credits_display,
+                                ov6.flops_display,
+                                ov6.workforce.total_capacity,
+                                gc6.redundancy_pct,
+                                gc6.zero_carbon_utopia_active,
+                                ce6.max_stage_cleared,
+                                ws6.completed_new_wonders_count,
+                                ws6.spark_tower_stage,
+                                tp6.unlocked_count,
+                                ov6.unlocked_tabs.len()
+                            );
+                        }
+
+                        match spark_endgame_day {
+                            Some(d) => println!("Era 6 Civilization Spark Tower & Multiverse Gateway completed on Day {d:02}!"),
+                            None => {
+                                let res = engine.apply_command(GameCommand::CompleteEra6SparkEndgame);
+                                println!("Era 6 Day 71-84 simulation completed (endgame check: {}, tabs={:?}).", res.message, engine.era6_overview_panel().unlocked_tabs);
+                            }
+                        }
+                        let t6_0 = std::time::Instant::now();
+                        now_ms += 48 * 3_600 * 1000;
+                        engine.tick(now_ms);
+                        let elapsed6_ms = t6_0.elapsed().as_secs_f64() * 1000.0;
+                        println!("Era 6 48h offline tick elapsed: {elapsed6_ms:.2} ms (< 250 ms target)");
+                    }
                 }
             }
         }

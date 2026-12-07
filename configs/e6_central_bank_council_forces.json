@@ -1,0 +1,2176 @@
+{
+  "central_bank_spec": {
+    "min_rate_pct": 0,
+    "max_rate_pct": 10,
+    "default_rate_pct": 2.5,
+    "step_pct": 0.5,
+    "low_rate_build_speed_bonus_per_pct": 0.06,
+    "high_rate_treasury_compound_per_pct": 0.008
+  },
+  "derivatives": [
+    {
+      "id": "deriv_eur_usd",
+      "name": "EUR/USD 全球外汇期货",
+      "base_price": 110,
+      "volatility": 0.14,
+      "max_leverage": 10,
+      "cycle_affinity": "global_recovery"
+    },
+    {
+      "id": "deriv_nasdaq_tech",
+      "name": "纳斯达克科技股指合约",
+      "base_price": 1850,
+      "volatility": 0.22,
+      "max_leverage": 12,
+      "cycle_affinity": "tech_boom"
+    },
+    {
+      "id": "deriv_crude_energy",
+      "name": "全球能源原油指数",
+      "base_price": 85,
+      "volatility": 0.26,
+      "max_leverage": 10,
+      "cycle_affinity": "energy_crunch"
+    },
+    {
+      "id": "deriv_gold_hedge",
+      "name": "主权黄金避险合约",
+      "base_price": 2400,
+      "volatility": 0.12,
+      "max_leverage": 8,
+      "cycle_affinity": "stagflation"
+    },
+    {
+      "id": "deriv_sovereign_bond",
+      "name": "G20 主权国债期货",
+      "base_price": 102,
+      "volatility": 0.08,
+      "max_leverage": 15,
+      "cycle_affinity": "monetary_tightening"
+    },
+    {
+      "id": "deriv_emerging_mkt",
+      "name": "新兴市场成长指数",
+      "base_price": 640,
+      "volatility": 0.24,
+      "max_leverage": 10,
+      "cycle_affinity": "consumption_frenzy"
+    },
+    {
+      "id": "deriv_quantum_etf",
+      "name": "量子算力主题 ETF",
+      "base_price": 920,
+      "volatility": 0.3,
+      "max_leverage": 15,
+      "cycle_affinity": "compute_bubble"
+    },
+    {
+      "id": "deriv_global_shipping",
+      "name": "全球航运物流指数",
+      "base_price": 420,
+      "volatility": 0.19,
+      "max_leverage": 10,
+      "cycle_affinity": "supply_chain_shift"
+    }
+  ],
+  "economic_cycles": [
+    {
+      "id": "tech_boom",
+      "name": "科技大繁荣",
+      "duration_secs": 600,
+      "drift_pct": 0.18,
+      "build_speed_mult": 1.25
+    },
+    {
+      "id": "energy_crunch",
+      "name": "能源紧缩",
+      "duration_secs": 600,
+      "drift_pct": -0.1,
+      "build_speed_mult": 0.9
+    },
+    {
+      "id": "consumption_frenzy",
+      "name": "消费狂潮",
+      "duration_secs": 600,
+      "drift_pct": 0.14,
+      "build_speed_mult": 1.15
+    },
+    {
+      "id": "stagflation",
+      "name": "滞胀周期",
+      "duration_secs": 600,
+      "drift_pct": -0.14,
+      "build_speed_mult": 0.85
+    },
+    {
+      "id": "low_rate_expansion",
+      "name": "低息扩张",
+      "duration_secs": 600,
+      "drift_pct": 0.12,
+      "build_speed_mult": 1.3
+    },
+    {
+      "id": "monetary_tightening",
+      "name": "货币紧缩",
+      "duration_secs": 600,
+      "drift_pct": -0.06,
+      "build_speed_mult": 0.95
+    },
+    {
+      "id": "supply_chain_shift",
+      "name": "供应链重构",
+      "duration_secs": 600,
+      "drift_pct": 0.08,
+      "build_speed_mult": 1.05
+    },
+    {
+      "id": "green_revolution",
+      "name": "绿能革命",
+      "duration_secs": 600,
+      "drift_pct": 0.16,
+      "build_speed_mult": 1.2
+    },
+    {
+      "id": "geopolitical_turmoil",
+      "name": "地缘动荡",
+      "duration_secs": 600,
+      "drift_pct": -0.12,
+      "build_speed_mult": 0.9
+    },
+    {
+      "id": "compute_bubble",
+      "name": "算力泡沫",
+      "duration_secs": 600,
+      "drift_pct": 0.24,
+      "build_speed_mult": 1.1
+    },
+    {
+      "id": "global_recovery",
+      "name": "全球复苏",
+      "duration_secs": 600,
+      "drift_pct": 0.1,
+      "build_speed_mult": 1.15
+    },
+    {
+      "id": "golden_era",
+      "name": "黄金时代",
+      "duration_secs": 600,
+      "drift_pct": 0.22,
+      "build_speed_mult": 1.35
+    }
+  ],
+  "covenant_base_slots": 10,
+  "covenant_expanded_slots": 12,
+  "global_covenants": [
+    {
+      "id": "cov_compute_share_01",
+      "name": "全球算力共享公约·第1号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 120,
+      "credits_cost": 50000,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.16
+    },
+    {
+      "id": "cov_compute_share_02",
+      "name": "全球算力共享公约·第2号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 150,
+      "credits_cost": 66000,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "cov_compute_share_03",
+      "name": "全球算力共享公约·第3号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 188,
+      "credits_cost": 87120,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.24
+    },
+    {
+      "id": "cov_compute_share_04",
+      "name": "全球算力共享公约·第4号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 234,
+      "credits_cost": 114998,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.28
+    },
+    {
+      "id": "cov_compute_share_05",
+      "name": "全球算力共享公约·第5号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 293,
+      "credits_cost": 151798,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.32
+    },
+    {
+      "id": "cov_compute_share_06",
+      "name": "全球算力共享公约·第6号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 366,
+      "credits_cost": 200373,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.36
+    },
+    {
+      "id": "cov_compute_share_07",
+      "name": "全球算力共享公约·第7号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 458,
+      "credits_cost": 264493,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "cov_compute_share_08",
+      "name": "全球算力共享公约·第8号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 572,
+      "credits_cost": 349130,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.44
+    },
+    {
+      "id": "cov_compute_share_09",
+      "name": "全球算力共享公约·第9号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 715,
+      "credits_cost": 460852,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.48
+    },
+    {
+      "id": "cov_compute_share_10",
+      "name": "全球算力共享公约·第10号议定书",
+      "category": "compute_share",
+      "soft_power_cost": 894,
+      "credits_cost": 608325,
+      "bonus_key": "flops_mult",
+      "bonus_val": 0.52
+    },
+    {
+      "id": "cov_zero_tariff_01",
+      "name": "零关税统一市场公约·第1号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 120,
+      "credits_cost": 50000,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.16
+    },
+    {
+      "id": "cov_zero_tariff_02",
+      "name": "零关税统一市场公约·第2号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 150,
+      "credits_cost": 66000,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "cov_zero_tariff_03",
+      "name": "零关税统一市场公约·第3号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 188,
+      "credits_cost": 87120,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.24
+    },
+    {
+      "id": "cov_zero_tariff_04",
+      "name": "零关税统一市场公约·第4号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 234,
+      "credits_cost": 114998,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.28
+    },
+    {
+      "id": "cov_zero_tariff_05",
+      "name": "零关税统一市场公约·第5号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 293,
+      "credits_cost": 151798,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.32
+    },
+    {
+      "id": "cov_zero_tariff_06",
+      "name": "零关税统一市场公约·第6号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 366,
+      "credits_cost": 200373,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.36
+    },
+    {
+      "id": "cov_zero_tariff_07",
+      "name": "零关税统一市场公约·第7号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 458,
+      "credits_cost": 264493,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "cov_zero_tariff_08",
+      "name": "零关税统一市场公约·第8号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 572,
+      "credits_cost": 349130,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.44
+    },
+    {
+      "id": "cov_zero_tariff_09",
+      "name": "零关税统一市场公约·第9号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 715,
+      "credits_cost": 460852,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.48
+    },
+    {
+      "id": "cov_zero_tariff_10",
+      "name": "零关税统一市场公约·第10号议定书",
+      "category": "zero_tariff",
+      "soft_power_cost": 894,
+      "credits_cost": 608325,
+      "bonus_key": "trade_mult",
+      "bonus_val": 0.52
+    },
+    {
+      "id": "cov_fusion_pact_01",
+      "name": "核聚变联合攻关公约·第1号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 120,
+      "credits_cost": 50000,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.16
+    },
+    {
+      "id": "cov_fusion_pact_02",
+      "name": "核聚变联合攻关公约·第2号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 150,
+      "credits_cost": 66000,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "cov_fusion_pact_03",
+      "name": "核聚变联合攻关公约·第3号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 188,
+      "credits_cost": 87120,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.24
+    },
+    {
+      "id": "cov_fusion_pact_04",
+      "name": "核聚变联合攻关公约·第4号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 234,
+      "credits_cost": 114998,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.28
+    },
+    {
+      "id": "cov_fusion_pact_05",
+      "name": "核聚变联合攻关公约·第5号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 293,
+      "credits_cost": 151798,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.32
+    },
+    {
+      "id": "cov_fusion_pact_06",
+      "name": "核聚变联合攻关公约·第6号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 366,
+      "credits_cost": 200373,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.36
+    },
+    {
+      "id": "cov_fusion_pact_07",
+      "name": "核聚变联合攻关公约·第7号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 458,
+      "credits_cost": 264493,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "cov_fusion_pact_08",
+      "name": "核聚变联合攻关公约·第8号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 572,
+      "credits_cost": 349130,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.44
+    },
+    {
+      "id": "cov_fusion_pact_09",
+      "name": "核聚变联合攻关公约·第9号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 715,
+      "credits_cost": 460852,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.48
+    },
+    {
+      "id": "cov_fusion_pact_10",
+      "name": "核聚变联合攻关公约·第10号议定书",
+      "category": "fusion_pact",
+      "soft_power_cost": 894,
+      "credits_cost": 608325,
+      "bonus_key": "grid_mult",
+      "bonus_val": 0.52
+    },
+    {
+      "id": "cov_deep_space_01",
+      "name": "深空和平探索宪章·第1号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 120,
+      "credits_cost": 50000,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.16
+    },
+    {
+      "id": "cov_deep_space_02",
+      "name": "深空和平探索宪章·第2号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 150,
+      "credits_cost": 66000,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "cov_deep_space_03",
+      "name": "深空和平探索宪章·第3号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 188,
+      "credits_cost": 87120,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.24
+    },
+    {
+      "id": "cov_deep_space_04",
+      "name": "深空和平探索宪章·第4号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 234,
+      "credits_cost": 114998,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.28
+    },
+    {
+      "id": "cov_deep_space_05",
+      "name": "深空和平探索宪章·第5号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 293,
+      "credits_cost": 151798,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.32
+    },
+    {
+      "id": "cov_deep_space_06",
+      "name": "深空和平探索宪章·第6号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 366,
+      "credits_cost": 200373,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.36
+    },
+    {
+      "id": "cov_deep_space_07",
+      "name": "深空和平探索宪章·第7号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 458,
+      "credits_cost": 264493,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "cov_deep_space_08",
+      "name": "深空和平探索宪章·第8号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 572,
+      "credits_cost": 349130,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.44
+    },
+    {
+      "id": "cov_deep_space_09",
+      "name": "深空和平探索宪章·第9号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 715,
+      "credits_cost": 460852,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.48
+    },
+    {
+      "id": "cov_deep_space_10",
+      "name": "深空和平探索宪章·第10号议定书",
+      "category": "deep_space",
+      "soft_power_cost": 894,
+      "credits_cost": 608325,
+      "bonus_key": "wonder_mult",
+      "bonus_val": 0.52
+    },
+    {
+      "id": "cov_eco_accord_01",
+      "name": "全球零碳生态协定·第1号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 120,
+      "credits_cost": 50000,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.16
+    },
+    {
+      "id": "cov_eco_accord_02",
+      "name": "全球零碳生态协定·第2号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 150,
+      "credits_cost": 66000,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "cov_eco_accord_03",
+      "name": "全球零碳生态协定·第3号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 188,
+      "credits_cost": 87120,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.24
+    },
+    {
+      "id": "cov_eco_accord_04",
+      "name": "全球零碳生态协定·第4号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 234,
+      "credits_cost": 114998,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.28
+    },
+    {
+      "id": "cov_eco_accord_05",
+      "name": "全球零碳生态协定·第5号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 293,
+      "credits_cost": 151798,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.32
+    },
+    {
+      "id": "cov_eco_accord_06",
+      "name": "全球零碳生态协定·第6号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 366,
+      "credits_cost": 200373,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.36
+    },
+    {
+      "id": "cov_eco_accord_07",
+      "name": "全球零碳生态协定·第7号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 458,
+      "credits_cost": 264493,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "cov_eco_accord_08",
+      "name": "全球零碳生态协定·第8号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 572,
+      "credits_cost": 349130,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.44
+    },
+    {
+      "id": "cov_eco_accord_09",
+      "name": "全球零碳生态协定·第9号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 715,
+      "credits_cost": 460852,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.48
+    },
+    {
+      "id": "cov_eco_accord_10",
+      "name": "全球零碳生态协定·第10号议定书",
+      "category": "eco_accord",
+      "soft_power_cost": 894,
+      "credits_cost": 608325,
+      "bonus_key": "carbon_sink",
+      "bonus_val": 0.52
+    },
+    {
+      "id": "cov_human_rights_01",
+      "name": "科教文卫共同体公约·第1号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 120,
+      "credits_cost": 50000,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.16
+    },
+    {
+      "id": "cov_human_rights_02",
+      "name": "科教文卫共同体公约·第2号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 150,
+      "credits_cost": 66000,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "cov_human_rights_03",
+      "name": "科教文卫共同体公约·第3号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 188,
+      "credits_cost": 87120,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.24
+    },
+    {
+      "id": "cov_human_rights_04",
+      "name": "科教文卫共同体公约·第4号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 234,
+      "credits_cost": 114998,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.28
+    },
+    {
+      "id": "cov_human_rights_05",
+      "name": "科教文卫共同体公约·第5号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 293,
+      "credits_cost": 151798,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.32
+    },
+    {
+      "id": "cov_human_rights_06",
+      "name": "科教文卫共同体公约·第6号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 366,
+      "credits_cost": 200373,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.36
+    },
+    {
+      "id": "cov_human_rights_07",
+      "name": "科教文卫共同体公约·第7号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 458,
+      "credits_cost": 264493,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "cov_human_rights_08",
+      "name": "科教文卫共同体公约·第8号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 572,
+      "credits_cost": 349130,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.44
+    },
+    {
+      "id": "cov_human_rights_09",
+      "name": "科教文卫共同体公约·第9号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 715,
+      "credits_cost": 460852,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.48
+    },
+    {
+      "id": "cov_human_rights_10",
+      "name": "科教文卫共同体公约·第10号议定书",
+      "category": "human_rights",
+      "soft_power_cost": 894,
+      "credits_cost": 608325,
+      "bonus_key": "soft_power_mult",
+      "bonus_val": 0.52
+    }
+  ],
+  "defense_units": [
+    {
+      "id": "u_main_battle_tank",
+      "name": "主战坦克旅",
+      "domain": "land",
+      "cost_credits": 15000,
+      "attack": 120,
+      "defense": 140,
+      "workforce_req": 4
+    },
+    {
+      "id": "u_sp_artillery",
+      "name": "自行火炮营",
+      "domain": "land",
+      "cost_credits": 22000,
+      "attack": 190,
+      "defense": 90,
+      "workforce_req": 4
+    },
+    {
+      "id": "u_armored_ifv",
+      "name": "重装步战车团",
+      "domain": "land",
+      "cost_credits": 28000,
+      "attack": 160,
+      "defense": 180,
+      "workforce_req": 5
+    },
+    {
+      "id": "u_air_defense",
+      "name": "区域防空导弹旅",
+      "domain": "land",
+      "cost_credits": 36000,
+      "attack": 150,
+      "defense": 260,
+      "workforce_req": 5
+    },
+    {
+      "id": "u_jet_fighter",
+      "name": "五代喷气战机中队",
+      "domain": "air",
+      "cost_credits": 55000,
+      "attack": 340,
+      "defense": 220,
+      "workforce_req": 6
+    },
+    {
+      "id": "u_strategic_bomber",
+      "name": "隐身战略轰炸机",
+      "domain": "air",
+      "cost_credits": 85000,
+      "attack": 520,
+      "defense": 240,
+      "workforce_req": 7
+    },
+    {
+      "id": "u_awacs_radar",
+      "name": "空天预警机",
+      "domain": "air",
+      "cost_credits": 110000,
+      "attack": 260,
+      "defense": 450,
+      "workforce_req": 6
+    },
+    {
+      "id": "u_drone_swarm",
+      "name": "智能无人机蜂群",
+      "domain": "air",
+      "cost_credits": 160000,
+      "attack": 680,
+      "defense": 420,
+      "workforce_req": 5
+    },
+    {
+      "id": "u_aegis_destroyer",
+      "name": "宙斯盾驱逐舰",
+      "domain": "sea",
+      "cost_credits": 240000,
+      "attack": 820,
+      "defense": 780,
+      "workforce_req": 8
+    },
+    {
+      "id": "u_nuclear_sub",
+      "name": "战略核潜艇",
+      "domain": "sea",
+      "cost_credits": 380000,
+      "attack": 1250,
+      "defense": 980,
+      "workforce_req": 10
+    },
+    {
+      "id": "u_carrier_group",
+      "name": "核动力航母战斗群",
+      "domain": "sea",
+      "cost_credits": 620000,
+      "attack": 1950,
+      "defense": 1650,
+      "workforce_req": 14
+    },
+    {
+      "id": "u_ew_radar",
+      "name": "全球电子战雷达阵",
+      "domain": "cyber",
+      "cost_credits": 950000,
+      "attack": 1800,
+      "defense": 2400,
+      "workforce_req": 10
+    },
+    {
+      "id": "u_laser_defense",
+      "name": "高能激光防御原型",
+      "domain": "space",
+      "cost_credits": 1600000,
+      "attack": 3200,
+      "defense": 3600,
+      "workforce_req": 12
+    },
+    {
+      "id": "u_mech_prototype",
+      "name": "工程战斗机甲雏形",
+      "domain": "land",
+      "cost_credits": 2800000,
+      "attack": 5400,
+      "defense": 4800,
+      "workforce_req": 14
+    },
+    {
+      "id": "u_orbital_drop",
+      "name": "近地轨道空降兵团",
+      "domain": "space",
+      "cost_credits": 4800000,
+      "attack": 8800,
+      "defense": 7200,
+      "workforce_req": 16
+    },
+    {
+      "id": "u_orbital_cannon",
+      "name": "轨道电磁防御平台",
+      "domain": "space",
+      "cost_credits": 8500000,
+      "attack": 14500,
+      "defense": 12000,
+      "workforce_req": 18
+    }
+  ],
+  "expedition_zones": [
+    {
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海",
+      "start_stage": 1,
+      "end_stage": 10,
+      "recommended_power": 600,
+      "drop_tag": "科技蓝图"
+    },
+    {
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑",
+      "start_stage": 11,
+      "end_stage": 20,
+      "recommended_power": 972,
+      "drop_tag": "科技蓝图"
+    },
+    {
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带",
+      "start_stage": 21,
+      "end_stage": 30,
+      "recommended_power": 1575,
+      "drop_tag": "科技蓝图"
+    },
+    {
+      "zone_id": 4,
+      "name": "北极点极夜冰穹",
+      "start_stage": 31,
+      "end_stage": 40,
+      "recommended_power": 2551,
+      "drop_tag": "高能粒子与基因催化剂"
+    },
+    {
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围",
+      "start_stage": 41,
+      "end_stage": 50,
+      "recommended_power": 4132,
+      "drop_tag": "高能粒子与基因催化剂"
+    },
+    {
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖",
+      "start_stage": 51,
+      "end_stage": 60,
+      "recommended_power": 6695,
+      "drop_tag": "高能粒子与基因催化剂"
+    },
+    {
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层",
+      "start_stage": 61,
+      "end_stage": 70,
+      "recommended_power": 10845,
+      "drop_tag": "深海能源核与奇观组件"
+    },
+    {
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点",
+      "start_stage": 71,
+      "end_stage": 80,
+      "recommended_power": 17569,
+      "drop_tag": "深海能源核与奇观组件"
+    },
+    {
+      "zone_id": 9,
+      "name": "太平洋无底海渊核",
+      "start_stage": 81,
+      "end_stage": 90,
+      "recommended_power": 28462,
+      "drop_tag": "深海能源核与奇观组件"
+    },
+    {
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环",
+      "start_stage": 91,
+      "end_stage": 100,
+      "recommended_power": 46109,
+      "drop_tag": "高阶算力芯片与异界残片"
+    },
+    {
+      "zone_id": 11,
+      "name": "百慕大强磁场中心",
+      "start_stage": 101,
+      "end_stage": 110,
+      "recommended_power": 74697,
+      "drop_tag": "高阶算力芯片与异界残片"
+    },
+    {
+      "zone_id": 12,
+      "name": "平流层高能电磁云",
+      "start_stage": 111,
+      "end_stage": 120,
+      "recommended_power": 121009,
+      "drop_tag": "高阶算力芯片与异界残片"
+    },
+    {
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟",
+      "start_stage": 121,
+      "end_stage": 130,
+      "recommended_power": 196034,
+      "drop_tag": "多元宇宙完整坐标"
+    },
+    {
+      "zone_id": 14,
+      "name": "同步轨道引力奇点",
+      "start_stage": 131,
+      "end_stage": 140,
+      "recommended_power": 317575,
+      "drop_tag": "多元宇宙完整坐标"
+    },
+    {
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场",
+      "start_stage": 141,
+      "end_stage": 150,
+      "recommended_power": 514472,
+      "drop_tag": "多元宇宙完整坐标"
+    }
+  ],
+  "expedition_stages": [
+    {
+      "stage": 1,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 1 关",
+      "required_power": 450,
+      "reward_credits": 12000,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 2,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 2 关",
+      "required_power": 481,
+      "reward_credits": 12900,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 3,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 3 关",
+      "required_power": 513,
+      "reward_credits": 13867,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 4,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 4 关",
+      "required_power": 548,
+      "reward_credits": 14908,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 5,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 5 关",
+      "required_power": 585,
+      "reward_credits": 16026,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 6,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 6 关",
+      "required_power": 625,
+      "reward_credits": 17228,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 7,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 7 关",
+      "required_power": 668,
+      "reward_credits": 18520,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 8,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 8 关",
+      "required_power": 713,
+      "reward_credits": 19909,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 9,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 9 关",
+      "required_power": 762,
+      "reward_credits": 21402,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 10,
+      "zone_id": 1,
+      "name": "塔克拉玛干辐射沙海·第 10 关",
+      "required_power": 813,
+      "reward_credits": 23007,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 11,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 11 关",
+      "required_power": 869,
+      "reward_credits": 24732,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 12,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 12 关",
+      "required_power": 928,
+      "reward_credits": 26587,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 13,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 13 关",
+      "required_power": 991,
+      "reward_credits": 28581,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 14,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 14 关",
+      "required_power": 1058,
+      "reward_credits": 30725,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 15,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 15 关",
+      "required_power": 1130,
+      "reward_credits": 33029,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 16,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 16 关",
+      "required_power": 1207,
+      "reward_credits": 35507,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 17,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 17 关",
+      "required_power": 1289,
+      "reward_credits": 38170,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 18,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 18 关",
+      "required_power": 1377,
+      "reward_credits": 41032,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 19,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 19 关",
+      "required_power": 1471,
+      "reward_credits": 44110,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 20,
+      "zone_id": 2,
+      "name": "西伯利亚永冻陨石坑·第 20 关",
+      "required_power": 1571,
+      "reward_credits": 47418,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 21,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 21 关",
+      "required_power": 1677,
+      "reward_credits": 50974,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 22,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 22 关",
+      "required_power": 1791,
+      "reward_credits": 54797,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 23,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 23 关",
+      "required_power": 1913,
+      "reward_credits": 58907,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 24,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 24 关",
+      "required_power": 2043,
+      "reward_credits": 63325,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 25,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 25 关",
+      "required_power": 2182,
+      "reward_credits": 68074,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 26,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 26 关",
+      "required_power": 2331,
+      "reward_credits": 73180,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 27,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 27 关",
+      "required_power": 2489,
+      "reward_credits": 78669,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 28,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 28 关",
+      "required_power": 2658,
+      "reward_credits": 84569,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 29,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 29 关",
+      "required_power": 2839,
+      "reward_credits": 90911,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 30,
+      "zone_id": 3,
+      "name": "撒哈拉地磁异常带·第 30 关",
+      "required_power": 3032,
+      "reward_credits": 97730,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 31,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 31 关",
+      "required_power": 3239,
+      "reward_credits": 105059,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 32,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 32 关",
+      "required_power": 3459,
+      "reward_credits": 112939,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 33,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 33 关",
+      "required_power": 3694,
+      "reward_credits": 121409,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 34,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 34 关",
+      "required_power": 3945,
+      "reward_credits": 130515,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 35,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 35 关",
+      "required_power": 4213,
+      "reward_credits": 140304,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 36,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 36 关",
+      "required_power": 4500,
+      "reward_credits": 150826,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 37,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 37 关",
+      "required_power": 4806,
+      "reward_credits": 162138,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 38,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 38 关",
+      "required_power": 5133,
+      "reward_credits": 174299,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 39,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 39 关",
+      "required_power": 5482,
+      "reward_credits": 187371,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 40,
+      "zone_id": 4,
+      "name": "北极点极夜冰穹·第 40 关",
+      "required_power": 5855,
+      "reward_credits": 201424,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 41,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 41 关",
+      "required_power": 6253,
+      "reward_credits": 216531,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 42,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 42 关",
+      "required_power": 6678,
+      "reward_credits": 232771,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 43,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 43 关",
+      "required_power": 7132,
+      "reward_credits": 250228,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 44,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 44 关",
+      "required_power": 7617,
+      "reward_credits": 268996,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 45,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 45 关",
+      "required_power": 8135,
+      "reward_credits": 289170,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 46,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 46 关",
+      "required_power": 8688,
+      "reward_credits": 310858,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 47,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 47 关",
+      "required_power": 9279,
+      "reward_credits": 334172,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 48,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 48 关",
+      "required_power": 9910,
+      "reward_credits": 359235,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 49,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 49 关",
+      "required_power": 10584,
+      "reward_credits": 386178,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 50,
+      "zone_id": 5,
+      "name": "南极冰下古遗迹外围·第 50 关",
+      "required_power": 11303,
+      "reward_credits": 415141,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 51,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 51 关",
+      "required_power": 12072,
+      "reward_credits": 446277,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 52,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 52 关",
+      "required_power": 12893,
+      "reward_credits": 479748,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 53,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 53 关",
+      "required_power": 13769,
+      "reward_credits": 515729,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 54,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 54 关",
+      "required_power": 14706,
+      "reward_credits": 554408,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 55,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 55 关",
+      "required_power": 15706,
+      "reward_credits": 595989,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 56,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 56 关",
+      "required_power": 16774,
+      "reward_credits": 640688,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 57,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 57 关",
+      "required_power": 17914,
+      "reward_credits": 688740,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 58,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 58 关",
+      "required_power": 19133,
+      "reward_credits": 740395,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 59,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 59 关",
+      "required_power": 20434,
+      "reward_credits": 795925,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 60,
+      "zone_id": 6,
+      "name": "南极沃斯托克冰底湖·第 60 关",
+      "required_power": 21823,
+      "reward_credits": 855619,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 61,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 61 关",
+      "required_power": 23307,
+      "reward_credits": 919791,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 62,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 62 关",
+      "required_power": 24892,
+      "reward_credits": 988775,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 63,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 63 关",
+      "required_power": 26585,
+      "reward_credits": 1062933,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 64,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 64 关",
+      "required_power": 28392,
+      "reward_credits": 1142653,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 65,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 65 关",
+      "required_power": 30323,
+      "reward_credits": 1228352,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 66,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 66 关",
+      "required_power": 32385,
+      "reward_credits": 1320479,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 67,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 67 关",
+      "required_power": 34587,
+      "reward_credits": 1419515,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 68,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 68 关",
+      "required_power": 36939,
+      "reward_credits": 1525978,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 69,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 69 关",
+      "required_power": 39451,
+      "reward_credits": 1640427,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 70,
+      "zone_id": 7,
+      "name": "马里亚纳海沟浅层·第 70 关",
+      "required_power": 42134,
+      "reward_credits": 1763459,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 71,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 71 关",
+      "required_power": 44999,
+      "reward_credits": 1895718,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 72,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 72 关",
+      "required_power": 48059,
+      "reward_credits": 2037897,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 73,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 73 关",
+      "required_power": 51327,
+      "reward_credits": 2190739,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 74,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 74 关",
+      "required_power": 54817,
+      "reward_credits": 2355045,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 75,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 75 关",
+      "required_power": 58544,
+      "reward_credits": 2531673,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 76,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 76 关",
+      "required_power": 62525,
+      "reward_credits": 2721548,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 77,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 77 关",
+      "required_power": 66777,
+      "reward_credits": 2925665,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 78,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 78 关",
+      "required_power": 71318,
+      "reward_credits": 3145089,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 79,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 79 关",
+      "required_power": 76168,
+      "reward_credits": 3380971,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 80,
+      "zone_id": 8,
+      "name": "马里亚纳深海异常点·第 80 关",
+      "required_power": 81347,
+      "reward_credits": 3634544,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 81,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 81 关",
+      "required_power": 86879,
+      "reward_credits": 3907135,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 82,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 82 关",
+      "required_power": 92786,
+      "reward_credits": 4200170,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 83,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 83 关",
+      "required_power": 99096,
+      "reward_credits": 4515183,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 84,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 84 关",
+      "required_power": 105834,
+      "reward_credits": 4853821,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 85,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 85 关",
+      "required_power": 113031,
+      "reward_credits": 5217858,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 86,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 86 关",
+      "required_power": 120717,
+      "reward_credits": 5609197,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 87,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 87 关",
+      "required_power": 128926,
+      "reward_credits": 6029887,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 88,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 88 关",
+      "required_power": 137693,
+      "reward_credits": 6482128,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 89,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 89 关",
+      "required_power": 147056,
+      "reward_credits": 6968288,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 90,
+      "zone_id": 9,
+      "name": "太平洋无底海渊核·第 90 关",
+      "required_power": 157056,
+      "reward_credits": 7490910,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 91,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 91 关",
+      "required_power": 167736,
+      "reward_credits": 8052728,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 92,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 92 关",
+      "required_power": 179142,
+      "reward_credits": 8656683,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 93,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 93 关",
+      "required_power": 191323,
+      "reward_credits": 9305934,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 94,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 94 关",
+      "required_power": 204333,
+      "reward_credits": 10003879,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 95,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 95 关",
+      "required_power": 218228,
+      "reward_credits": 10754170,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 96,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 96 关",
+      "required_power": 233067,
+      "reward_credits": 11560732,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 97,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 97 关",
+      "required_power": 248916,
+      "reward_credits": 12427787,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 98,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 98 关",
+      "required_power": 265842,
+      "reward_credits": 13359871,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 99,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 99 关",
+      "required_power": 283920,
+      "reward_credits": 14361862,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 100,
+      "zone_id": 10,
+      "name": "百慕大时空漩涡外环·第 100 关",
+      "required_power": 303226,
+      "reward_credits": 15439001,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 101,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 101 关",
+      "required_power": 323845,
+      "reward_credits": 16596927,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 102,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 102 关",
+      "required_power": 345867,
+      "reward_credits": 17841696,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 103,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 103 关",
+      "required_power": 369386,
+      "reward_credits": 19179823,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 104,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 104 关",
+      "required_power": 394504,
+      "reward_credits": 20618310,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 105,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 105 关",
+      "required_power": 421330,
+      "reward_credits": 22164683,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 106,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 106 关",
+      "required_power": 449981,
+      "reward_credits": 23827034,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 107,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 107 关",
+      "required_power": 480580,
+      "reward_credits": 25614062,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 108,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 108 关",
+      "required_power": 513259,
+      "reward_credits": 27535117,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 109,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 109 关",
+      "required_power": 548161,
+      "reward_credits": 29600250,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 110,
+      "zone_id": 11,
+      "name": "百慕大强磁场中心·第 110 关",
+      "required_power": 585436,
+      "reward_credits": 31820269,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 111,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 111 关",
+      "required_power": 625245,
+      "reward_credits": 34206789,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 112,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 112 关",
+      "required_power": 667762,
+      "reward_credits": 36772299,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 113,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 113 关",
+      "required_power": 713170,
+      "reward_credits": 39530221,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 114,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 114 关",
+      "required_power": 761665,
+      "reward_credits": 42494988,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 115,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 115 关",
+      "required_power": 813458,
+      "reward_credits": 45682112,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 116,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 116 关",
+      "required_power": 868774,
+      "reward_credits": 49108270,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 117,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 117 关",
+      "required_power": 927850,
+      "reward_credits": 52791390,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 118,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 118 关",
+      "required_power": 990944,
+      "reward_credits": 56750745,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 119,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 119 关",
+      "required_power": 1058328,
+      "reward_credits": 61007050,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 120,
+      "zone_id": 12,
+      "name": "平流层高能电磁云·第 120 关",
+      "required_power": 1130294,
+      "reward_credits": 65582579,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 121,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 121 关",
+      "required_power": 1207154,
+      "reward_credits": 70501273,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 122,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 122 关",
+      "required_power": 1289241,
+      "reward_credits": 75788868,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 123,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 123 关",
+      "required_power": 1376909,
+      "reward_credits": 81473033,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 124,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 124 关",
+      "required_power": 1470539,
+      "reward_credits": 87583511,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 125,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 125 关",
+      "required_power": 1570536,
+      "reward_credits": 94152274,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 126,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 126 关",
+      "required_power": 1677332,
+      "reward_credits": 101213694,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 127,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 127 关",
+      "required_power": 1791391,
+      "reward_credits": 108804722,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 128,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 128 关",
+      "required_power": 1913205,
+      "reward_credits": 116965076,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 129,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 129 关",
+      "required_power": 2043303,
+      "reward_credits": 125737456,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 130,
+      "zone_id": 13,
+      "name": "卡门线近地空间站废墟·第 130 关",
+      "required_power": 2182248,
+      "reward_credits": 135167766,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 131,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 131 关",
+      "required_power": 2330641,
+      "reward_credits": 145305348,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 132,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 132 关",
+      "required_power": 2489124,
+      "reward_credits": 156203249,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 133,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 133 关",
+      "required_power": 2658385,
+      "reward_credits": 167918493,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 134,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 134 关",
+      "required_power": 2839155,
+      "reward_credits": 180512380,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 135,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 135 关",
+      "required_power": 3032218,
+      "reward_credits": 194050808,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 136,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 136 关",
+      "required_power": 3238408,
+      "reward_credits": 208604619,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 137,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 137 关",
+      "required_power": 3458620,
+      "reward_credits": 224249965,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 138,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 138 关",
+      "required_power": 3693806,
+      "reward_credits": 241068713,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 139,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 139 关",
+      "required_power": 3944985,
+      "reward_credits": 259148866,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 140,
+      "zone_id": 14,
+      "name": "同步轨道引力奇点·第 140 关",
+      "required_power": 4213244,
+      "reward_credits": 278585031,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 141,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 141 关",
+      "required_power": 4499745,
+      "reward_credits": 299478908,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 142,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 142 关",
+      "required_power": 4805728,
+      "reward_credits": 321939826,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 143,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 143 关",
+      "required_power": 5132517,
+      "reward_credits": 346085313,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 144,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 144 关",
+      "required_power": 5481528,
+      "reward_credits": 372041712,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 145,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 145 关",
+      "required_power": 5854272,
+      "reward_credits": 399944840,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 146,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 146 关",
+      "required_power": 6252363,
+      "reward_credits": 429940703,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 147,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 147 关",
+      "required_power": 6677523,
+      "reward_credits": 462186256,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 148,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 148 关",
+      "required_power": 7131595,
+      "reward_credits": 496850225,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 149,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 149 关",
+      "required_power": 7616543,
+      "reward_credits": 534113992,
+      "drops_multiverse_coords": false
+    },
+    {
+      "stage": 150,
+      "zone_id": 15,
+      "name": "近地轨道终极试炼场·第 150 关",
+      "required_power": 8134468,
+      "reward_credits": 574172542,
+      "drops_multiverse_coords": true
+    }
+  ]
+}

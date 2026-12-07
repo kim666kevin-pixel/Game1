@@ -1,0 +1,1124 @@
+{
+  "vertical_farm_spec": {
+    "max_layers": 100,
+    "base_cost_credits": 35000,
+    "cost_growth": 1.18,
+    "milestone_interval": 10,
+    "base_credits_per_layer_sec": 120,
+    "tier_exponential_mult_per_10_layers": 2.2
+  },
+  "super_crops": [
+    {
+      "id": "sc_01",
+      "name": "永生黄金麦",
+      "rarity": "epic",
+      "fusion_secs": 600,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 5000,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 15
+    },
+    {
+      "id": "sc_02",
+      "name": "高能光合藻",
+      "rarity": "epic",
+      "fusion_secs": 700,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 6100,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 20
+    },
+    {
+      "id": "sc_03",
+      "name": "零碳巨杉",
+      "rarity": "epic",
+      "fusion_secs": 800,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 7442,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 25
+    },
+    {
+      "id": "sc_04",
+      "name": "合成蛋白果",
+      "rarity": "epic",
+      "fusion_secs": 900,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 9079,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 30
+    },
+    {
+      "id": "sc_05",
+      "name": "量子兰花",
+      "rarity": "epic",
+      "fusion_secs": 1000,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 11077,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 35
+    },
+    {
+      "id": "sc_06",
+      "name": "反重力水稻",
+      "rarity": "epic",
+      "fusion_secs": 1100,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 13514,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 40
+    },
+    {
+      "id": "sc_07",
+      "name": "超导亚麻",
+      "rarity": "epic",
+      "fusion_secs": 1200,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 16487,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 45
+    },
+    {
+      "id": "sc_08",
+      "name": "聚变甜菜",
+      "rarity": "epic",
+      "fusion_secs": 1300,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 20114,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 50
+    },
+    {
+      "id": "sc_09",
+      "name": "深海灵芝果",
+      "rarity": "epic",
+      "fusion_secs": 1400,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 24539,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 55
+    },
+    {
+      "id": "sc_10",
+      "name": "极光蓝莓",
+      "rarity": "epic",
+      "fusion_secs": 1500,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 29937,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 60
+    },
+    {
+      "id": "sc_11",
+      "name": "磁悬浮玉米",
+      "rarity": "legendary",
+      "fusion_secs": 1600,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 36523,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 65
+    },
+    {
+      "id": "sc_12",
+      "name": "暗物质黑豆",
+      "rarity": "legendary",
+      "fusion_secs": 1700,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 44558,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 70
+    },
+    {
+      "id": "sc_13",
+      "name": "纳米蚕桑",
+      "rarity": "legendary",
+      "fusion_secs": 1800,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 54361,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 75
+    },
+    {
+      "id": "sc_14",
+      "name": "恒星向日葵",
+      "rarity": "legendary",
+      "fusion_secs": 1900,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 66321,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 80
+    },
+    {
+      "id": "sc_15",
+      "name": "星云咖啡豆",
+      "rarity": "legendary",
+      "fusion_secs": 2000,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 80911,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 85
+    },
+    {
+      "id": "sc_16",
+      "name": "时空葡萄藤",
+      "rarity": "legendary",
+      "fusion_secs": 2100,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 98711,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 90
+    },
+    {
+      "id": "sc_17",
+      "name": "基因翡翠茶",
+      "rarity": "legendary",
+      "fusion_secs": 2200,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 120428,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 95
+    },
+    {
+      "id": "sc_18",
+      "name": "零下百果王",
+      "rarity": "legendary",
+      "fusion_secs": 2300,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 146922,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 100
+    },
+    {
+      "id": "sc_19",
+      "name": "自愈药用莲",
+      "rarity": "legendary",
+      "fusion_secs": 2400,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 179245,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 105
+    },
+    {
+      "id": "sc_20",
+      "name": "硅基螺旋藻",
+      "rarity": "legendary",
+      "fusion_secs": 2500,
+      "min_affixes": 4,
+      "max_affixes": 6,
+      "base_value_credits": 218679,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 110
+    },
+    {
+      "id": "sc_21",
+      "name": "生态钻石梨",
+      "rarity": "mythic",
+      "fusion_secs": 2600,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 266788,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 115
+    },
+    {
+      "id": "sc_22",
+      "name": "全光谱番茄",
+      "rarity": "mythic",
+      "fusion_secs": 2700,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 325482,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 120
+    },
+    {
+      "id": "sc_23",
+      "name": "富氢能量蔗",
+      "rarity": "mythic",
+      "fusion_secs": 2800,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 397088,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 125
+    },
+    {
+      "id": "sc_24",
+      "name": "超临界松茸",
+      "rarity": "mythic",
+      "fusion_secs": 2900,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 484447,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 130
+    },
+    {
+      "id": "sc_25",
+      "name": "微重力草莓",
+      "rarity": "mythic",
+      "fusion_secs": 3000,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 591025,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 135
+    },
+    {
+      "id": "sc_26",
+      "name": "信息素玫瑰",
+      "rarity": "mythic",
+      "fusion_secs": 3100,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 721051,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 140
+    },
+    {
+      "id": "sc_27",
+      "name": "脉冲奇异果",
+      "rarity": "mythic",
+      "fusion_secs": 3200,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 879682,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 145
+    },
+    {
+      "id": "sc_28",
+      "name": "碳汇红树林",
+      "rarity": "mythic",
+      "fusion_secs": 3300,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 1073212,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 150
+    },
+    {
+      "id": "sc_29",
+      "name": "量子纠缠藕",
+      "rarity": "mythic",
+      "fusion_secs": 3400,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 1309318,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 155
+    },
+    {
+      "id": "sc_30",
+      "name": "火种圣果",
+      "rarity": "mythic",
+      "fusion_secs": 3500,
+      "min_affixes": 5,
+      "max_affixes": 6,
+      "base_value_credits": 1597368,
+      "era2_bonus_mult": 5,
+      "carbon_sink_bonus": 160
+    }
+  ],
+  "gene_affixes": [
+    {
+      "id": "affix_golden_yield",
+      "name": "黄金丰产",
+      "tier": "gold",
+      "mult_bonus": 0.45
+    },
+    {
+      "id": "affix_zero_carbon",
+      "name": "负碳固氮",
+      "tier": "gold",
+      "mult_bonus": 0.35
+    },
+    {
+      "id": "affix_quantum_growth",
+      "name": "量子速熟",
+      "tier": "gold",
+      "mult_bonus": 0.4
+    },
+    {
+      "id": "affix_hydroponic_max",
+      "name": "气雾极萃",
+      "tier": "epic",
+      "mult_bonus": 0.28
+    },
+    {
+      "id": "affix_full_spectrum",
+      "name": "全光谱光敏",
+      "tier": "epic",
+      "mult_bonus": 0.3
+    },
+    {
+      "id": "affix_frost_immune",
+      "name": "绝对零度耐受",
+      "tier": "epic",
+      "mult_bonus": 0.25
+    },
+    {
+      "id": "affix_era2_synergy",
+      "name": "佳酿料理反哺",
+      "tier": "gold",
+      "mult_bonus": 0.5
+    },
+    {
+      "id": "affix_self_replicate",
+      "name": "无损自复制",
+      "tier": "gold",
+      "mult_bonus": 0.48
+    }
+  ],
+  "frontier_matrices": [
+    {
+      "id": "bio_genetics",
+      "name": "生物与基因工程矩阵",
+      "bonus_key": "notable_cap_and_farm",
+      "desc": "突破 48 位名士 Lv.100 上限并大幅提升基因农业"
+    },
+    {
+      "id": "superconduct_nano",
+      "name": "超导与纳米材料矩阵",
+      "bonus_key": "wonder_army_cost_reduce",
+      "desc": "压缩世界奇观与 16 兵种立体防卫军造价"
+    },
+    {
+      "id": "info_ai",
+      "name": "信息论与早期 AI 矩阵",
+      "bonus_key": "compute_and_timelines",
+      "desc": "强化全球算力输出、解锁 36 槽脚本与并行时间线"
+    },
+    {
+      "id": "macro_finance",
+      "name": "现代宏观金融学矩阵",
+      "bonus_key": "bank_and_crisis_guard",
+      "desc": "提升央行利率调控精度与衍生品抗危机能力"
+    }
+  ],
+  "frontier_topics": [
+    {
+      "id": "ft_bio_genetics_01",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 1",
+      "tier": 1,
+      "duration_secs": 7200,
+      "cost_credits": 25000,
+      "cost_research": 1200,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "ft_bio_genetics_02",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 2",
+      "tier": 1,
+      "duration_secs": 9600,
+      "cost_credits": 34500,
+      "cost_research": 1584,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.25
+    },
+    {
+      "id": "ft_bio_genetics_03",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 3",
+      "tier": 1,
+      "duration_secs": 12000,
+      "cost_credits": 47610,
+      "cost_research": 2091,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.3
+    },
+    {
+      "id": "ft_bio_genetics_04",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 4",
+      "tier": 1,
+      "duration_secs": 14400,
+      "cost_credits": 65702,
+      "cost_research": 2760,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.35
+    },
+    {
+      "id": "ft_bio_genetics_05",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 5",
+      "tier": 2,
+      "duration_secs": 16800,
+      "cost_credits": 90668,
+      "cost_research": 3643,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "ft_bio_genetics_06",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 6",
+      "tier": 2,
+      "duration_secs": 19200,
+      "cost_credits": 125123,
+      "cost_research": 4809,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.45
+    },
+    {
+      "id": "ft_bio_genetics_07",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 7",
+      "tier": 2,
+      "duration_secs": 21600,
+      "cost_credits": 172669,
+      "cost_research": 6348,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.5
+    },
+    {
+      "id": "ft_bio_genetics_08",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 8",
+      "tier": 2,
+      "duration_secs": 24000,
+      "cost_credits": 238283,
+      "cost_research": 8379,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.55
+    },
+    {
+      "id": "ft_bio_genetics_09",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 9",
+      "tier": 3,
+      "duration_secs": 26400,
+      "cost_credits": 328831,
+      "cost_research": 11060,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.6
+    },
+    {
+      "id": "ft_bio_genetics_10",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 10",
+      "tier": 3,
+      "duration_secs": 28800,
+      "cost_credits": 453787,
+      "cost_research": 14600,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.65
+    },
+    {
+      "id": "ft_bio_genetics_11",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 11",
+      "tier": 3,
+      "duration_secs": 31200,
+      "cost_credits": 626226,
+      "cost_research": 19272,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.7
+    },
+    {
+      "id": "ft_bio_genetics_12",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 12",
+      "tier": 3,
+      "duration_secs": 33600,
+      "cost_credits": 864191,
+      "cost_research": 25439,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.75
+    },
+    {
+      "id": "ft_bio_genetics_13",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 13",
+      "tier": 4,
+      "duration_secs": 36000,
+      "cost_credits": 1192584,
+      "cost_research": 33579,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.8
+    },
+    {
+      "id": "ft_bio_genetics_14",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 14",
+      "tier": 4,
+      "duration_secs": 38400,
+      "cost_credits": 1645766,
+      "cost_research": 44324,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.85
+    },
+    {
+      "id": "ft_bio_genetics_15",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 15",
+      "tier": 4,
+      "duration_secs": 40800,
+      "cost_credits": 2271157,
+      "cost_research": 58508,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.9
+    },
+    {
+      "id": "ft_bio_genetics_16",
+      "matrix_id": "bio_genetics",
+      "name": "生物与基因工程·课题 16",
+      "tier": 4,
+      "duration_secs": 43200,
+      "cost_credits": 3134197,
+      "cost_research": 77231,
+      "bonus_key": "notable_cap_and_farm",
+      "bonus_val": 0.95
+    },
+    {
+      "id": "ft_superconduct_nano_01",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 1",
+      "tier": 1,
+      "duration_secs": 7200,
+      "cost_credits": 25000,
+      "cost_research": 1200,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "ft_superconduct_nano_02",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 2",
+      "tier": 1,
+      "duration_secs": 9600,
+      "cost_credits": 34500,
+      "cost_research": 1584,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.25
+    },
+    {
+      "id": "ft_superconduct_nano_03",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 3",
+      "tier": 1,
+      "duration_secs": 12000,
+      "cost_credits": 47610,
+      "cost_research": 2091,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.3
+    },
+    {
+      "id": "ft_superconduct_nano_04",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 4",
+      "tier": 1,
+      "duration_secs": 14400,
+      "cost_credits": 65702,
+      "cost_research": 2760,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.35
+    },
+    {
+      "id": "ft_superconduct_nano_05",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 5",
+      "tier": 2,
+      "duration_secs": 16800,
+      "cost_credits": 90668,
+      "cost_research": 3643,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "ft_superconduct_nano_06",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 6",
+      "tier": 2,
+      "duration_secs": 19200,
+      "cost_credits": 125123,
+      "cost_research": 4809,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.45
+    },
+    {
+      "id": "ft_superconduct_nano_07",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 7",
+      "tier": 2,
+      "duration_secs": 21600,
+      "cost_credits": 172669,
+      "cost_research": 6348,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.5
+    },
+    {
+      "id": "ft_superconduct_nano_08",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 8",
+      "tier": 2,
+      "duration_secs": 24000,
+      "cost_credits": 238283,
+      "cost_research": 8379,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.55
+    },
+    {
+      "id": "ft_superconduct_nano_09",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 9",
+      "tier": 3,
+      "duration_secs": 26400,
+      "cost_credits": 328831,
+      "cost_research": 11060,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.6
+    },
+    {
+      "id": "ft_superconduct_nano_10",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 10",
+      "tier": 3,
+      "duration_secs": 28800,
+      "cost_credits": 453787,
+      "cost_research": 14600,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.65
+    },
+    {
+      "id": "ft_superconduct_nano_11",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 11",
+      "tier": 3,
+      "duration_secs": 31200,
+      "cost_credits": 626226,
+      "cost_research": 19272,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.7
+    },
+    {
+      "id": "ft_superconduct_nano_12",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 12",
+      "tier": 3,
+      "duration_secs": 33600,
+      "cost_credits": 864191,
+      "cost_research": 25439,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.75
+    },
+    {
+      "id": "ft_superconduct_nano_13",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 13",
+      "tier": 4,
+      "duration_secs": 36000,
+      "cost_credits": 1192584,
+      "cost_research": 33579,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.8
+    },
+    {
+      "id": "ft_superconduct_nano_14",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 14",
+      "tier": 4,
+      "duration_secs": 38400,
+      "cost_credits": 1645766,
+      "cost_research": 44324,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.85
+    },
+    {
+      "id": "ft_superconduct_nano_15",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 15",
+      "tier": 4,
+      "duration_secs": 40800,
+      "cost_credits": 2271157,
+      "cost_research": 58508,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.9
+    },
+    {
+      "id": "ft_superconduct_nano_16",
+      "matrix_id": "superconduct_nano",
+      "name": "超导与纳米材料·课题 16",
+      "tier": 4,
+      "duration_secs": 43200,
+      "cost_credits": 3134197,
+      "cost_research": 77231,
+      "bonus_key": "wonder_army_cost_reduce",
+      "bonus_val": 0.95
+    },
+    {
+      "id": "ft_info_ai_01",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 1",
+      "tier": 1,
+      "duration_secs": 7200,
+      "cost_credits": 25000,
+      "cost_research": 1200,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "ft_info_ai_02",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 2",
+      "tier": 1,
+      "duration_secs": 9600,
+      "cost_credits": 34500,
+      "cost_research": 1584,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.25
+    },
+    {
+      "id": "ft_info_ai_03",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 3",
+      "tier": 1,
+      "duration_secs": 12000,
+      "cost_credits": 47610,
+      "cost_research": 2091,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.3
+    },
+    {
+      "id": "ft_info_ai_04",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 4",
+      "tier": 1,
+      "duration_secs": 14400,
+      "cost_credits": 65702,
+      "cost_research": 2760,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.35
+    },
+    {
+      "id": "ft_info_ai_05",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 5",
+      "tier": 2,
+      "duration_secs": 16800,
+      "cost_credits": 90668,
+      "cost_research": 3643,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "ft_info_ai_06",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 6",
+      "tier": 2,
+      "duration_secs": 19200,
+      "cost_credits": 125123,
+      "cost_research": 4809,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.45
+    },
+    {
+      "id": "ft_info_ai_07",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 7",
+      "tier": 2,
+      "duration_secs": 21600,
+      "cost_credits": 172669,
+      "cost_research": 6348,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.5
+    },
+    {
+      "id": "ft_info_ai_08",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 8",
+      "tier": 2,
+      "duration_secs": 24000,
+      "cost_credits": 238283,
+      "cost_research": 8379,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.55
+    },
+    {
+      "id": "ft_info_ai_09",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 9",
+      "tier": 3,
+      "duration_secs": 26400,
+      "cost_credits": 328831,
+      "cost_research": 11060,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.6
+    },
+    {
+      "id": "ft_info_ai_10",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 10",
+      "tier": 3,
+      "duration_secs": 28800,
+      "cost_credits": 453787,
+      "cost_research": 14600,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.65
+    },
+    {
+      "id": "ft_info_ai_11",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 11",
+      "tier": 3,
+      "duration_secs": 31200,
+      "cost_credits": 626226,
+      "cost_research": 19272,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.7
+    },
+    {
+      "id": "ft_info_ai_12",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 12",
+      "tier": 3,
+      "duration_secs": 33600,
+      "cost_credits": 864191,
+      "cost_research": 25439,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.75
+    },
+    {
+      "id": "ft_info_ai_13",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 13",
+      "tier": 4,
+      "duration_secs": 36000,
+      "cost_credits": 1192584,
+      "cost_research": 33579,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.8
+    },
+    {
+      "id": "ft_info_ai_14",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 14",
+      "tier": 4,
+      "duration_secs": 38400,
+      "cost_credits": 1645766,
+      "cost_research": 44324,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.85
+    },
+    {
+      "id": "ft_info_ai_15",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 15",
+      "tier": 4,
+      "duration_secs": 40800,
+      "cost_credits": 2271157,
+      "cost_research": 58508,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.9
+    },
+    {
+      "id": "ft_info_ai_16",
+      "matrix_id": "info_ai",
+      "name": "信息论与早期 AI ·课题 16",
+      "tier": 4,
+      "duration_secs": 43200,
+      "cost_credits": 3134197,
+      "cost_research": 77231,
+      "bonus_key": "compute_and_timelines",
+      "bonus_val": 0.95
+    },
+    {
+      "id": "ft_macro_finance_01",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 1",
+      "tier": 1,
+      "duration_secs": 7200,
+      "cost_credits": 25000,
+      "cost_research": 1200,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.2
+    },
+    {
+      "id": "ft_macro_finance_02",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 2",
+      "tier": 1,
+      "duration_secs": 9600,
+      "cost_credits": 34500,
+      "cost_research": 1584,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.25
+    },
+    {
+      "id": "ft_macro_finance_03",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 3",
+      "tier": 1,
+      "duration_secs": 12000,
+      "cost_credits": 47610,
+      "cost_research": 2091,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.3
+    },
+    {
+      "id": "ft_macro_finance_04",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 4",
+      "tier": 1,
+      "duration_secs": 14400,
+      "cost_credits": 65702,
+      "cost_research": 2760,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.35
+    },
+    {
+      "id": "ft_macro_finance_05",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 5",
+      "tier": 2,
+      "duration_secs": 16800,
+      "cost_credits": 90668,
+      "cost_research": 3643,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.4
+    },
+    {
+      "id": "ft_macro_finance_06",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 6",
+      "tier": 2,
+      "duration_secs": 19200,
+      "cost_credits": 125123,
+      "cost_research": 4809,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.45
+    },
+    {
+      "id": "ft_macro_finance_07",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 7",
+      "tier": 2,
+      "duration_secs": 21600,
+      "cost_credits": 172669,
+      "cost_research": 6348,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.5
+    },
+    {
+      "id": "ft_macro_finance_08",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 8",
+      "tier": 2,
+      "duration_secs": 24000,
+      "cost_credits": 238283,
+      "cost_research": 8379,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.55
+    },
+    {
+      "id": "ft_macro_finance_09",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 9",
+      "tier": 3,
+      "duration_secs": 26400,
+      "cost_credits": 328831,
+      "cost_research": 11060,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.6
+    },
+    {
+      "id": "ft_macro_finance_10",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 10",
+      "tier": 3,
+      "duration_secs": 28800,
+      "cost_credits": 453787,
+      "cost_research": 14600,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.65
+    },
+    {
+      "id": "ft_macro_finance_11",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 11",
+      "tier": 3,
+      "duration_secs": 31200,
+      "cost_credits": 626226,
+      "cost_research": 19272,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.7
+    },
+    {
+      "id": "ft_macro_finance_12",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 12",
+      "tier": 3,
+      "duration_secs": 33600,
+      "cost_credits": 864191,
+      "cost_research": 25439,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.75
+    },
+    {
+      "id": "ft_macro_finance_13",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 13",
+      "tier": 4,
+      "duration_secs": 36000,
+      "cost_credits": 1192584,
+      "cost_research": 33579,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.8
+    },
+    {
+      "id": "ft_macro_finance_14",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 14",
+      "tier": 4,
+      "duration_secs": 38400,
+      "cost_credits": 1645766,
+      "cost_research": 44324,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.85
+    },
+    {
+      "id": "ft_macro_finance_15",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 15",
+      "tier": 4,
+      "duration_secs": 40800,
+      "cost_credits": 2271157,
+      "cost_research": 58508,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.9
+    },
+    {
+      "id": "ft_macro_finance_16",
+      "matrix_id": "macro_finance",
+      "name": "现代宏观金融学·课题 16",
+      "tier": 4,
+      "duration_secs": 43200,
+      "cost_credits": 3134197,
+      "cost_research": 77231,
+      "bonus_key": "bank_and_crisis_guard",
+      "bonus_val": 0.95
+    }
+  ]
+}
