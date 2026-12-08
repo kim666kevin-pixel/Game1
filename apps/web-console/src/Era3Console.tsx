@@ -17,7 +17,7 @@ import type {
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
-import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { CompendiumShell } from "./components/hmi/CompendiumShell";
 import { StarIcon } from "./components/hmi/Icons";
 
 export type Era3Tab =
@@ -105,6 +105,7 @@ export function Era3Console({
   const [techBranchIdx, setTechBranchIdx] = useState<number>(0);
   const [ruleGroup, setRuleGroup] = useState<string>("population");
   const [presetNameInput, setPresetNameInput] = useState<string>("默认方案");
+  const [showAllMarketItems, setShowAllMarketItems] = useState<boolean>(false);
 
   if (!overview) {
     return (
@@ -546,10 +547,23 @@ export function Era3Console({
               </button>
             ))}
           </div>
+          {market.items.filter((it) => catFilter === "all" || it.category === catFilter).length > 36 && (
+            <div style={{ margin: "6px 0" }}>
+              <button
+                type="button"
+                className="btn-tiny pressable"
+                onClick={() => setShowAllMarketItems((v) => !v)}
+              >
+                {showAllMarketItems
+                  ? "收起（仅显示前 36 项）"
+                  : `展开全部货品 (${market.items.filter((it) => catFilter === "all" || it.category === catFilter).length})`}
+              </button>
+            </div>
+          )}
           <div className="l3-grid">
             {market.items
               .filter((it) => catFilter === "all" || it.category === catFilter)
-              .slice(0, 36)
+              .slice(0, showAllMarketItems ? market.items.length : 36)
               .map((it) => (
                 <div
                   key={it.item_id}
@@ -935,32 +949,15 @@ export function Era3Console({
 
       {activeTab === "e3_compendium" && progression && (
         <div>
-          <div className="heirloom-subnav">
-            <button
-              type="button"
-              className={`btn-tiny ${e3CompSubView === "compendium" ? "active" : ""}`}
-              onClick={() => setE3CompSubView("compendium")}
-            >
-              线索图鉴与建镇大考
-            </button>
-            <button
-              type="button"
-              className={`btn-tiny ${e3CompSubView === "heirloom" ? "active" : ""}`}
-              onClick={() => {
-                setE3CompSubView("heirloom");
-                onRefreshHeirloom?.();
-              }}
-            >
-              传家宝与编年史{heirloomPanel?.ready_to_seal_count ? ` (待封存 ${heirloomPanel.ready_to_seal_count})` : ""}
-            </button>
-          </div>
-          {e3CompSubView === "heirloom" ? (
-            <HeirloomChronicleView
-              panel={heirloomPanel ?? null}
-              onCommand={(cmd: GameCommand) => onCommand(cmd as unknown as Record<string, unknown>)}
-              onRefresh={() => onRefreshHeirloom?.()}
-            />
-          ) : (
+          <CompendiumShell
+            subView={e3CompSubView}
+            onChangeSubView={setE3CompSubView}
+            heirloomPanel={heirloomPanel}
+            onRefreshHeirloom={onRefreshHeirloom}
+            onCommand={(cmd) => onCommand(cmd as Record<string, unknown>)}
+            compendiumLabel="线索图鉴与建镇大考"
+            readyHeirloomBadge={heirloomPanel?.ready_to_seal_count ? `待封存 ${heirloomPanel.ready_to_seal_count}` : null}
+          >
             <>
           <div className="l3-toolbar">
             <strong>
@@ -1059,7 +1056,7 @@ export function Era3Console({
             </div>
           </div>
             </>
-          )}
+          </CompendiumShell>
         </div>
       )}
     </div>

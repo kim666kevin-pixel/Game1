@@ -447,6 +447,10 @@ impl CabinetDiplomacyState {
     }
 
     pub fn global_output_multiplier(&self) -> f64 {
+        self.global_output_multiplier_with_immunity(false)
+    }
+
+    pub fn global_output_multiplier_with_immunity(&self, immune_negative_laws: bool) -> f64 {
         let mut add = 0.0_f64;
         add += match self.active_regime_id.as_str() {
             "mercantile_federation" => 0.25,
@@ -457,6 +461,9 @@ impl CabinetDiplomacyState {
         };
         for pid in &self.active_policy_ids {
             if let Some(def) = find_policy(pid) {
+                if immune_negative_laws && def.bonus_val < 0.0 {
+                    continue;
+                }
                 add += def.bonus_val;
             }
         }
@@ -468,10 +475,14 @@ impl CabinetDiplomacyState {
         for syn in self.active_synergies() {
             add += syn.bonus_val;
         }
-        1.0 + add
+        (1.0 + add).max(if immune_negative_laws { 1.0 } else { 0.0 })
     }
 
     pub fn military_power_multiplier(&self) -> f64 {
+        self.military_power_multiplier_with_immunity(false)
+    }
+
+    pub fn military_power_multiplier_with_immunity(&self, immune_negative_laws: bool) -> f64 {
         let mut mult = 1.0;
         if self.active_regime_id == "iron_autocracy" {
             mult += 0.75;
@@ -479,11 +490,14 @@ impl CabinetDiplomacyState {
         for pid in &self.active_policy_ids {
             if let Some(def) = find_policy(pid) {
                 if def.bonus_key == "army_power_mult" {
+                    if immune_negative_laws && def.bonus_val < 0.0 {
+                        continue;
+                    }
                     mult += def.bonus_val;
                 }
             }
         }
-        mult
+        mult.max(if immune_negative_laws { 1.0 } else { 0.0 })
     }
 
     pub fn diplomacy_action_cost_and_check(

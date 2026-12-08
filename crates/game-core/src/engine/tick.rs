@@ -62,8 +62,18 @@ impl GameEngine {
                 1.0
             };
             let heirloom_flux_mult = warm_multiplier(&self.heirlooms);
+            let ch_flux_mult = self
+                .era6
+                .prestige_timelines
+                .active_modifiers()
+                .offline_flux_mult;
             self.offline_flux_secs = (self.offline_flux_secs
-                + delta_secs * 0.25 * tea_flux_mult * manor_flux_mult * heirloom_flux_mult)
+                + delta_secs
+                    * 0.25
+                    * tea_flux_mult
+                    * manor_flux_mult
+                    * heirloom_flux_mult
+                    * ch_flux_mult)
                 .min(MAX_OFFLINE_FLUX_SECS);
             let flux_gained_secs = self.offline_flux_secs - flux_before;
             self.perennial_age_secs += delta_secs;
@@ -337,6 +347,9 @@ impl GameEngine {
     }
 
     pub(crate) fn focus_multiplier(&mut self) -> f64 {
+        if self.era6.prestige_timelines.active_modifiers().no_focus_boost {
+            return 1.0;
+        }
         let base_tier = self.focus_tier_multiplier();
         let focus_tech = self.stats.evaluate("focus", 1.0);
         let tech_bonus = 1.0 + softcap((focus_tech - 1.0).max(0.0), 0.60, 0.55);
@@ -984,10 +997,14 @@ impl GameEngine {
             self.farm_auto_harvest_accum_secs = 0.0;
         }
 
+        let ch_mods = self.era6.prestige_timelines.active_modifiers();
+        let eff_focus = ch_mods.effective_focus(self.focus_energy);
+        let storage_cap_mult = ch_mods.storage_cap_mult();
+
         if let Some(mut reclaim) = self.reclaim_queue.active.take() {
             let workers = self.workforce.allocated_on("reclaim");
             if workers > 0 {
-                let focus_boost = if self.focus_energy >= 70.0 { 2.0 } else { 1.0 };
+                let focus_boost = if eff_focus >= 70.0 { 2.0 } else { 1.0 };
                 let step_dt = dt_secs * WorkforcePool::coop_speed_multiplier(workers) * focus_boost;
                 reclaim.elapsed_secs += step_dt;
             }
@@ -997,10 +1014,6 @@ impl GameEngine {
                 self.reclaim_queue.active = Some(reclaim);
             }
         }
-
-        let ch_mods = self.era6.prestige_timelines.active_modifiers();
-        let eff_focus = ch_mods.effective_focus(self.focus_energy);
-        let storage_cap_mult = ch_mods.storage_cap_mult();
 
         self.tools.advance_sharpness(eff_focus, dt_secs);
         if let Some(mut forge) = self.tools.active_forge.take() {
@@ -1259,9 +1272,9 @@ impl GameEngine {
             } else {
                 1.0
             };
-            advance_genetics(&mut self.genetics, self.focus_energy, dt_secs * breed_coop);
+            advance_genetics(&mut self.genetics, eff_focus, dt_secs * breed_coop);
         }
-        if advance_bonsai(&mut self.bonsai, dt_secs, self.focus_energy, term.season == "冬")
+        if advance_bonsai(&mut self.bonsai, dt_secs, eff_focus, term.season == "冬")
             && self.is_era1_tab_unlocked("wonder")
         {
             self.push_event(
@@ -1355,8 +1368,13 @@ impl GameEngine {
 
         if self.era5.unlocked {
             let counts = self.era5_museum_counts();
-            self.era5
-                .advance_era5_with_museum(dt_secs, eff_focus, counts);
+            self.era5.advance_era5_with_modifiers(
+                dt_secs,
+                eff_focus,
+                counts,
+                ch_mods.self_industry_mult,
+                ch_mods.immune_negative_laws,
+            );
         }
 
         if self.era4.unlocked {
@@ -1415,9 +1433,13 @@ impl GameEngine {
                 }
             };
             let era2_dish_variety = self.era2.kitchen.discovered_dishes.len();
-            let ceramic_jars =
-                self.era3
-                    .step_era3(dt_secs, focus_mult_e3, season_e3, era2_dish_variety);
+            let ceramic_jars = self.era3.step_era3_with_industry_mult(
+                dt_secs,
+                focus_mult_e3,
+                season_e3,
+                era2_dish_variety,
+                ch_mods.self_industry_mult,
+            );
             if ceramic_jars > 0 && self.era2.unlocked {
                 *self
                     .era2
@@ -1518,16 +1540,18 @@ impl GameEngine {
             };
             let has_aura_10 = self.era2.greenhouse.has_aura("aura_10");
             let active_synergy_count = self.era2_active_synergies_count();
+            let raw_era2_conv_mult = kitchen_speed_mult
+                * self.era2.greenhouse.logistics_speed_multiplier()
+                * self.era2.manor.comfort_worker_multiplier_with_aura(has_aura_10)
+                * ManorState::synergy_efficiency_multiplier(active_synergy_count);
+            let era2_conv_mult = crate::bignum::softcap(raw_era2_conv_mult, 3.0, 0.55);
             let era2_focus_mult = self.focus_tier_multiplier()
                 * if self.era2.workshop_overdrive_secs > 0.0 {
                     2.0
                 } else {
                     1.0
                 }
-                * kitchen_speed_mult
-                * self.era2.greenhouse.logistics_speed_multiplier()
-                * self.era2.manor.comfort_worker_multiplier_with_aura(has_aura_10)
-                * ManorState::synergy_efficiency_multiplier(active_synergy_count)
+                * era2_conv_mult
                 * self.era2.progression.tech_multiplier()
                 * self.era2.progression.inspiration_multiplier()
                 * era2_trial_speed;
@@ -1563,6 +1587,7 @@ impl GameEngine {
             let workshops_workers = self.era2.workforce.allocated_on("workshops");
             let mut ws_silver = self.era2.silver_coins.to_f64_clamped();
             let ws_focus_mult = era2_focus_mult
+                * ch_mods.self_industry_mult
                 * if self.era2.manor.has_style_set("style_08") {
                     1.12
                 } else {
@@ -1575,7 +1600,7 @@ impl GameEngine {
                 &mut self.era2.trusteeship.raw_feed_supply_pool,
                 &mut ws_silver,
                 workshops_workers,
-                self.focus_energy,
+                eff_focus,
                 ws_focus_mult,
                 dt_secs,
                 &mut self.rng,
@@ -1682,7 +1707,9 @@ impl GameEngine {
             }
             self.check_era2_inspirations();
         }
-        if self.focus_energy >= 80.0 || self.focus_sensor_mode == FocusSensorMode::Pomodoro {
+        if !ch_mods.no_focus_boost
+            && (eff_focus >= 80.0 || self.focus_sensor_mode == FocusSensorMode::Pomodoro)
+        {
             self.workflow_energy =
                 (self.workflow_energy + (2.0 / 60.0) * dt_secs).min(MAX_WORKFLOW_ENERGY);
         }
@@ -2087,7 +2114,12 @@ impl GameEngine {
     }
 
     pub(crate) fn run_e4_cross_era_futures_scripts(&mut self, dt_secs: f64, is_winter: bool) {
-        let mut ctx = self.era4.build_script_eval_context(self.focus_energy, is_winter);
+        let eff_focus = self
+            .era6
+            .prestige_timelines
+            .active_modifiers()
+            .effective_focus(self.focus_energy);
+        let mut ctx = self.era4.build_script_eval_context(eff_focus, is_winter);
         self.era5.futures_warehouse.ensure_initialized();
         let cat = crate::era5::catalog::futures_industry_catalog();
         if let Some(c0) = cat.futures_contracts.first() {

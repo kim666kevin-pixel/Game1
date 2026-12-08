@@ -200,7 +200,7 @@ impl Era5ProgressionState {
                 add += def.bonus_val;
             }
         }
-        1.0 + add
+        1.0 + crate::bignum::softcap(add, 2.5, 0.5)
     }
 
     pub fn claim_milestone(

@@ -72,7 +72,7 @@ use game_core::fishing::FishingPanelDto;
 use game_core::foraging::ForagingPanelDto;
 use game_core::heirloom::HeirloomChroniclePanelDto;
 use game_core::inventory::InventoryPanelDto;
-use game_core::progression::{ProgressionPanelDto, TasksPanelDto, TechPanelDto};
+use game_core::progression::{TasksPanelDto, TechPanelDto};
 use game_core::{CompendiumEndgamePanelDto, CraftPanelDto, GameEngine, WonderPanelDto};
 use local_server::LocalServerHandle;
 use persistence::{AsyncSaveHandle, SaveStatus, SaveStore};
@@ -211,15 +211,6 @@ fn get_fishing_panel(state: tauri::State<'_, EngineState>) -> Result<FishingPane
     let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
     engine.tick(current_epoch_ms());
     Ok(engine.fishing_panel())
-}
-
-#[tauri::command]
-fn get_progression_panel(
-    state: tauri::State<'_, EngineState>,
-) -> Result<ProgressionPanelDto, String> {
-    let mut engine = state.engine.lock().map_err(|e| e.to_string())?;
-    engine.tick(current_epoch_ms());
-    Ok(engine.progression_panel())
 }
 
 #[tauri::command]
@@ -951,7 +942,6 @@ pub fn run() {
             get_drawer_quick,
             get_farming_panel,
             get_fishing_panel,
-            get_progression_panel,
             get_inventory_panel,
             get_tasks_panel,
             get_tech_panel,

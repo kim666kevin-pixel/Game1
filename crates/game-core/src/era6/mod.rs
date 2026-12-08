@@ -216,10 +216,13 @@ impl Era6State {
         self.spend_singularity_pulse(PULSE_COST_SYNCHRONOUS_WARP)?;
         self.warp_total_secs += 3.0 * 3600.0;
         let tl_wf = self.workforce.allocated_on("prof_timeline_ops");
-        let mut fake_flops = f64::MAX / 4.0;
-        let tl_res = self
-            .prestige_timelines
-            .apply_warp_secs(3.0 * 3600.0, &mut fake_flops, tl_wf);
+        let peak_rate = self.last_credits_rate_per_sec;
+        let tl_res = self.prestige_timelines.apply_warp_secs(
+            3.0 * 3600.0,
+            &mut self.grid_compute.flops_reserve,
+            tl_wf,
+            peak_rate,
+        );
         if tl_res.credits_essence_gained > 0.0 {
             self.add_credits(tl_res.credits_essence_gained);
         }
@@ -435,10 +438,14 @@ impl Era6State {
         self.unlock_metrics.expedition_stage_cleared = self.council_forces.max_stage_cleared;
         self.unlock_metrics.has_multiverse_full_coords =
             self.council_forces.has_multiverse_full_coords;
-        self.unlock_metrics.completed_mid_wonders_count =
-            self.wonders_spark.completed_mid_wonders_count();
-        self.unlock_metrics.completed_mid_final_wonders_count =
-            self.wonders_spark.completed_new_wonders_count();
+        self.unlock_metrics.completed_mid_wonders_count = self
+            .wonders_spark
+            .completed_mid_wonders_count()
+            .max(self.unlock_metrics.completed_mid_wonders_count);
+        self.unlock_metrics.completed_mid_final_wonders_count = self
+            .wonders_spark
+            .completed_new_wonders_count()
+            .max(self.unlock_metrics.completed_mid_final_wonders_count);
         self.unlock_metrics.completed_total_wonders_count = (era5_wonders_completed
             + self.wonders_spark.completed_new_wonders_count())
         .max(self.unlock_metrics.completed_total_wonders_count);
@@ -859,16 +866,17 @@ impl Era6State {
                 .progression
                 .world_expo_multiplier(expo_done, total_game_compendium);
         let wonder_mult = self.wonders_spark.trade_port_multiplier().min(5.0)
-            * self.wonders_spark.collider_multiplier().min(10.0)
             * self
                 .wonders_spark
                 .human_museum_multiplier(historical_peak_rate);
+        let collider_mult = self.wonders_spark.collider_multiplier().min(10.0);
         let global_mult = comp_mult
             * wonder_mult
             * self.progression.tech_multiplier("global_mult")
             * self.prestige_timelines.gene_tree_multiplier("global_mult");
 
-        let no_commerce = self.prestige_timelines.has_active_rule("no_commerce");
+        let ch_mods = self.prestige_timelines.active_modifiers();
+        let no_commerce = ch_mods.no_commerce;
         let crop_sink_units =
             (self.farm_university.total_super_crop_carbon_sink() / 2.5).round() as u32;
         let power_snap = self
@@ -882,6 +890,7 @@ impl Era6State {
                 || self.wonders_spark.wonders.values().any(|w| w.in_progress),
             global_credits: self.global_credits.to_f64_clamped(),
             no_commerce,
+            script_speed_mult: ch_mods.script_speed,
         };
         let gc_tick = self.grid_compute.advance_with_context(
             dt_secs,
@@ -893,7 +902,7 @@ impl Era6State {
             &script_ctx,
         );
         if gc_tick.credits_generated > 0.0 {
-            self.add_credits(gc_tick.credits_generated * global_mult);
+            self.add_credits(gc_tick.credits_generated * global_mult * collider_mult);
         }
         if let Some(rate) = gc_tick.script_effects.desired_interest_rate_pct {
             let _ = self.bank_warehouse.set_base_interest_rate(rate);
@@ -926,7 +935,10 @@ impl Era6State {
             } else {
                 1.0
             };
-        let doc_research_mult = self.prestige_timelines.doctrine_multiplier("research_mult");
+        let doc_research_mult = self.prestige_timelines.doctrine_multiplier("research_mult")
+            * self
+                .prestige_timelines
+                .challenge_reward_multiplier("build_research_time_halved");
         let fu_tick = self.farm_university.advance(
             dt_secs,
             eff_focus,
@@ -964,7 +976,9 @@ impl Era6State {
             .prestige_timelines
             .challenge_reward_multiplier("build_research_time_halved");
         let build_mult = self.bank_warehouse.build_speed_multiplier()
-            * self.council_forces.covenant_multiplier("wonder_mult")
+            * self
+                .council_forces
+                .covenant_multiplier_with_immunity("wonder_mult", ch_mods.immune_negative_laws)
             * speedrun_build_mult;
         let ws_tick = self.wonders_spark.advance(
             dt_secs + gc_tick.script_effects.wonder_boost_secs,
@@ -978,12 +992,17 @@ impl Era6State {
                 .entry("clue_deep_space_cipher".to_string())
                 .or_insert(0) += ws_tick.newly_captured_signals as u64;
         }
+        if self.wonders_spark.auto_continue_wonders {
+            self.auto_continue_started_wonders();
+        }
 
         let tl_wf = self.workforce.allocated_on("prof_timeline_ops");
+        let tl_peak_rate = historical_peak_rate.max(self.last_credits_rate_per_sec);
         let tl_tick = self.prestige_timelines.advance(
             dt_secs + gc_tick.script_effects.timeline_boost_secs,
             &mut self.grid_compute.flops_reserve,
             tl_wf,
+            tl_peak_rate,
         );
         if tl_tick.credits_essence_gained > 0.0 {
             self.add_credits(tl_tick.credits_essence_gained);
@@ -996,7 +1015,7 @@ impl Era6State {
         }
 
         self.last_credits_rate_per_sec =
-            gc_tick.credits_per_sec * global_mult + fu_tick.credits_per_sec;
+            gc_tick.credits_per_sec * global_mult * collider_mult + fu_tick.credits_per_sec;
 
         // Base research & culture accumulation from frontier/compute workforce
         let sci_wf = self.workforce.allocated_on("prof_frontier_sci") as f64;
@@ -1008,12 +1027,43 @@ impl Era6State {
             1.0
         };
         let sp_mult = self.prestige_timelines.doctrine_multiplier("soft_power_mult")
-            * self.council_forces.covenant_multiplier("soft_power_mult");
+            * self
+                .council_forces
+                .covenant_multiplier_with_immunity("soft_power_mult", ch_mods.immune_negative_laws);
         self.research_points += (10.0 + sci_wf * 4.5) * focus_mult * dt_secs;
         self.culture_points += (6.0 + sci_wf * 2.0) * focus_mult * dt_secs;
         self.soft_power += (0.5 + sci_wf * 0.25) * sp_mult * dt_secs;
 
         self.sync_metrics_with_era5_wonders(era1_orchard_units, era5_wonders_completed);
+    }
+
+    fn auto_continue_started_wonders(&mut self) {
+        let cost_mult = self.farm_university.wonder_army_cost_multiplier();
+        let final_ready = self.secondary_gates().final_wonders_ready;
+        let cat = catalog::wonders_gateway_catalog();
+        for w in &cat.wonders {
+            let should_continue = self.wonders_spark.wonders.get(&w.id).is_some_and(|rt| {
+                rt.completed_stages > 0 && rt.completed_stages < w.stages && !rt.in_progress
+            });
+            if !should_continue || (w.tier_group == "final" && !final_ready) {
+                continue;
+            }
+            let cur = self.global_credits.to_f64_clamped();
+            if let Ok((_, _, cost)) =
+                self.wonders_spark
+                    .start_wonder_stage(&w.id, cur, cost_mult, final_ready)
+            {
+                self.spend_credits(cost);
+            }
+        }
+        let st_def = &cat.spark_tower;
+        let st = &self.wonders_spark.spark_tower;
+        if st.completed_stages > 0 && st.completed_stages < st_def.stages && !st.in_progress {
+            let cur = self.global_credits.to_f64_clamped();
+            if let Ok((_, cost)) = self.wonders_spark.start_spark_tower_stage(cur, cost_mult) {
+                self.spend_credits(cost);
+            }
+        }
     }
 
     pub fn overview_panel(&self) -> Era6OverviewPanelDto {

@@ -17,7 +17,9 @@ import type {
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
-import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { ConfirmButton } from "./components/hmi/ConfirmButton";
+import { CompendiumShell } from "./components/hmi/CompendiumShell";
+import { UnifiedTechFilterBar } from "./components/hmi/UnifiedTechFilterBar";
 
 export type Era4TabId =
   | "city_grid"
@@ -87,7 +89,10 @@ export function Era4Console({
   const [selectedTerrain, setSelectedTerrain] = useState("canal_city");
   const [selectedFormationUnit, setSelectedFormationUnit] = useState("heavy_shield");
   const [techBranch, setTechBranch] = useState("all");
+  const [techHideUnlocked, setTechHideUnlocked] = useState(false);
   const [compSubView, setCompSubView] = useState<"compendium" | "heirloom">("compendium");
+  const [showAllLaws, setShowAllLaws] = useState(false);
+  const [showAllTechs, setShowAllTechs] = useState(false);
 
   const renderWorkforce = (nodeId: string, label: string) => {
     return (
@@ -154,35 +159,25 @@ export function Era4Console({
                 </option>
               ))}
             </select>
-            <span className="pill">当前选中格：({selectedCell[0]}, {selectedCell[1]})</span>
+            <span className="pill">选中格：({selectedCell[0]}, {selectedCell[1]})</span>
             {selTile ? (
               <>
                 <button
                   className="btn-primary"
                   onClick={(e) => onCommand({ cmd: "upgrade_era4_building", x: selectedCell[0], y: selectedCell[1] }, "升级", e)}
                 >
-                  升级 {selTile.name} Lv.{selTile.level}
+                  就地升级 {selTile.name} Lv.{selTile.level}
                 </button>
-                <button
+                <ConfirmButton
                   className="btn-ghost"
-                  onClick={(e) => onCommand({ cmd: "demolish_era4_building", x: selectedCell[0], y: selectedCell[1] }, "拆除", e)}
+                  confirmText="再次点击拆除？"
+                  onConfirm={(e) => onCommand({ cmd: "demolish_era4_building", x: selectedCell[0], y: selectedCell[1] }, "拆除", e)}
                 >
                   拆除返还
-                </button>
+                </ConfirmButton>
               </>
             ) : (
-              <button
-                className="btn-primary"
-                onClick={(e) =>
-                  onCommand(
-                    { cmd: "place_era4_building", x: selectedCell[0], y: selectedCell[1], building_id: selectedBuildingId },
-                    "建造",
-                    e,
-                  )
-                }
-              >
-                在此格建造
-              </button>
+              <span className="muted-line">点击下方空地可直接就地建造所选蓝图</span>
             )}
           </div>
 
@@ -203,7 +198,16 @@ export function Era4Console({
                 <button
                   key={`${x}-${y}`}
                   type="button"
-                  onClick={() => setSelectedCell([x, y])}
+                  onClick={(e) => {
+                    setSelectedCell([x, y]);
+                    if (!t) {
+                      void onCommand(
+                        { cmd: "place_era4_building", x, y, building_id: selectedBuildingId },
+                        "建造",
+                        e,
+                      );
+                    }
+                  }}
                   className={isSel ? "btn-primary" : "btn-ghost"}
                   style={{
                     padding: "4px 2px",
@@ -213,9 +217,13 @@ export function Era4Console({
                     flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
-                    border: t?.morale_penalty_pct ? "1px solid var(--crimson-500, #c43c35)" : undefined,
+                    border: t?.morale_penalty_pct ? "1px solid var(--rose-600)" : undefined,
                   }}
-                  title={t ? `${t.name} Lv.${t.level} | 地价×${t.land_value_mult.toFixed(2)} | 规则:${t.active_rules.join(",") || "无"}` : `空地 (${x},${y})`}
+                  title={
+                    t
+                      ? `${t.name} Lv.${t.level} | 地价×${t.land_value_mult.toFixed(2)} | 点击选中升级/拆除`
+                      : `空地 (${x},${y}) · 点击立即建造所选蓝图`
+                  }
                 >
                   <span>{t ? t.name.slice(0, 4) : `${x},${y}`}</span>
                   {t && (
@@ -611,13 +619,15 @@ export function Era4Console({
           </div>
 
           <div className="row-wrap" style={{ marginTop: 10 }}>
-            <button
+            <ConfirmButton
               className="btn-primary"
               disabled={!prestige?.can_reincarnate}
-              onClick={(e) => onCommand({ cmd: "execute_era4_reincarnation", terrain_id: selectedTerrain }, "薪火传承", e)}
+              confirmText="再次点击确认转生？"
+              title={!prestige?.can_reincarnate ? "未满足薪火传承条件（需建造总督府或达到指定条件）" : undefined}
+              onConfirm={(e) => onCommand({ cmd: "execute_era4_reincarnation", terrain_id: selectedTerrain }, "薪火传承", e)}
             >
               确认执行【薪火传承 · 迁都拓荒】(+{Math.round(prestige?.preview_legacy_points ?? 0)} 蓝图点)
-            </button>
+            </ConfirmButton>
           </div>
         </div>
 
@@ -1007,8 +1017,21 @@ export function Era4Console({
               </span>
             ))}
           </div>
+          {(militaryCouncil?.laws ?? []).length > 12 && (
+            <div style={{ marginBottom: 8 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowAllLaws((v) => !v)}
+              >
+                {showAllLaws
+                  ? "收起法案（仅显示前 12 项）"
+                  : `展开全部法案 (${militaryCouncil?.laws.length ?? 0})`}
+              </button>
+            </div>
+          )}
           <div className="grid-cards">
-            {(militaryCouncil?.laws ?? []).slice(0, 12).map((l) => (
+            {(showAllLaws ? militaryCouncil?.laws ?? [] : (militaryCouncil?.laws ?? []).slice(0, 12)).map((l) => (
               <div key={l.id} className="panel-card">
                 <div className="panel-head">
                   <strong>{l.name}</strong>
@@ -1029,9 +1052,17 @@ export function Era4Console({
   }
 
   if (activeTab === "e4_tech") {
+    const branchLabels: Record<string, string> = {
+      all: "全部分支",
+      grid_civic: "城区市政",
+      steam_industry: "蒸汽工业",
+      bank_trade: "商行金融",
+      print_luxury: "印务奢品",
+      army_prestige: "军团威望",
+    };
     const branches = ["all", "grid_civic", "steam_industry", "bank_trade", "print_luxury", "army_prestige"];
     const shownTechs = (progression?.techs ?? []).filter(
-      (t) => techBranch === "all" || t.branch === techBranch,
+      (t) => (techBranch === "all" || t.branch === techBranch) && (!techHideUnlocked || !t.unlocked),
     );
     return (
       <div className="stack-col">
@@ -1046,21 +1077,28 @@ export function Era4Console({
               <span className="pill">里程碑 {progression?.claimed_milestones_count ?? 0}/{progression?.total_milestones_count ?? 180}</span>
             </div>
           </div>
-          <div className="row-wrap" style={{ marginTop: 8 }}>
-            {branches.map((b) => (
-              <button
-                key={b}
-                className={techBranch === b ? "btn-primary" : "btn-ghost"}
-                onClick={() => setTechBranch(b)}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
+          <UnifiedTechFilterBar
+            branches={branches.map((b) => ({ key: b, label: branchLabels[b] ?? b }))}
+            activeBranch={techBranch}
+            onChangeBranch={setTechBranch}
+            hideUnlocked={techHideUnlocked}
+            onToggleHideUnlocked={setTechHideUnlocked}
+          />
         </div>
 
+        {shownTechs.length > 40 && (
+          <div style={{ margin: "6px 0" }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setShowAllTechs((v) => !v)}
+            >
+              {showAllTechs ? "收起科技（仅显示前 40 项）" : `展开全部科技 (${shownTechs.length})`}
+            </button>
+          </div>
+        )}
         <div className="grid-cards">
-          {shownTechs.slice(0, 40).map((t) => (
+          {(showAllTechs ? shownTechs : shownTechs.slice(0, 40)).map((t) => (
             <div key={t.id} className="panel-card">
               <div className="panel-head">
                 <strong>{t.name}</strong>
@@ -1094,26 +1132,18 @@ export function Era4Console({
             线索图鉴、3 大试炼与立国大考
             <HelpTip text="5 类线索道具 100% 优先揭示未知图鉴条目。集齐 6 项立国条件即可通关【万商云集博览会与立国玉玺】！" />
           </h3>
-          <div className="row-wrap">
-            <button
-              className={compSubView === "compendium" ? "btn-primary" : "btn-ghost"}
-              onClick={() => setCompSubView("compendium")}
-            >
-              线索图鉴与立国大考
-            </button>
-            <button
-              className={compSubView === "heirloom" ? "btn-primary" : "btn-ghost"}
-              onClick={() => setCompSubView("heirloom")}
-            >
-              传家宝与编年史 ({heirloomPanel?.slots.filter((s) => s.status === "sealed").length ?? 0}/24)
-            </button>
-          </div>
         </div>
       </div>
 
-      {compSubView === "heirloom" ? (
-        <HeirloomChronicleView panel={heirloomPanel} onCommand={onCommand} onRefresh={onRefreshHeirloom} />
-      ) : (
+      <CompendiumShell
+        subView={compSubView}
+        onChangeSubView={setCompSubView}
+        heirloomPanel={heirloomPanel}
+        onRefreshHeirloom={onRefreshHeirloom}
+        onCommand={onCommand}
+        compendiumLabel="线索图鉴与立国大考"
+        readyHeirloomBadge={`${heirloomPanel?.slots.filter((s) => s.status === "sealed").length ?? 0}/24`}
+      >
         <>
           <div className="panel-card">
             <div className="panel-head">
@@ -1171,7 +1201,7 @@ export function Era4Console({
             </div>
           </div>
         </>
-      )}
+      </CompendiumShell>
     </div>
   );
 }

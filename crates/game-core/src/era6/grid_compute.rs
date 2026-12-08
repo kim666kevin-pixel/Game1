@@ -92,7 +92,7 @@ impl E6ScriptAction {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct E6ScriptEvalContext {
     pub grid_redundancy_pct: f64,
     pub net_carbon_emission: f64,
@@ -100,6 +100,21 @@ pub struct E6ScriptEvalContext {
     pub wonder_in_progress: bool,
     pub global_credits: f64,
     pub no_commerce: bool,
+    pub script_speed_mult: f64,
+}
+
+impl Default for E6ScriptEvalContext {
+    fn default() -> Self {
+        Self {
+            grid_redundancy_pct: 0.0,
+            net_carbon_emission: 0.0,
+            cycle_id: String::new(),
+            wonder_in_progress: false,
+            global_credits: 0.0,
+            no_commerce: false,
+            script_speed_mult: 1.0,
+        }
+    }
 }
 
 impl E6ScriptEvalContext {
@@ -107,10 +122,7 @@ impl E6ScriptEvalContext {
         Self {
             grid_redundancy_pct: summary.redundancy_pct,
             net_carbon_emission: summary.net_carbon_emission,
-            cycle_id: String::new(),
-            wonder_in_progress: false,
-            global_credits: 0.0,
-            no_commerce: false,
+            ..Self::default()
         }
     }
 }
@@ -712,8 +724,9 @@ impl GridComputeState {
         self.flops_reserve += flops_generated;
         self.total_flops_generated += flops_generated;
 
-        // 0.5s script polling with structured condition/action evaluation, nested subroutine calls, and batch equivalent settlement
-        let poll_interval = cat.script_spec.poll_interval_secs.max(0.5);
+        // 0.5s script polling (accelerated by ch_mods.script_speed) with structured condition/action evaluation, nested subroutine calls, and batch equivalent settlement
+        let script_speed = script_ctx.script_speed_mult.max(1.0);
+        let poll_interval = (cat.script_spec.poll_interval_secs.max(0.5) / script_speed).max(0.05);
         self.script_poll_accum_secs += dt_secs;
         let ticks = (self.script_poll_accum_secs / poll_interval).floor() as u64;
         let mut script_executions = 0;
@@ -1007,6 +1020,7 @@ mod tests {
             wonder_in_progress: true,
             global_credits: 50_000.0,
             no_commerce: false,
+            script_speed_mult: 1.0,
         };
 
         // 1x 60s batch step

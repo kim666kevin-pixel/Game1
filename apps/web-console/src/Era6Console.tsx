@@ -14,7 +14,68 @@ import type {
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
-import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { ConfirmButton } from "./components/hmi/ConfirmButton";
+import { CompendiumShell } from "./components/hmi/CompendiumShell";
+import { UnifiedTechFilterBar } from "./components/hmi/UnifiedTechFilterBar";
+
+const E6_WH_CAT_LABELS: Record<string, string> = {
+  all: "全部",
+  food: "粮食",
+  energy: "能源",
+  material: "材料",
+  luxury: "奇物",
+};
+
+const E6_UNIT_DOMAIN_LABELS: Record<string, string> = {
+  all: "全部兵种",
+  land: "陆军",
+  sea: "海军",
+  air: "空军",
+  orbit: "轨道",
+};
+
+const E6_COVENANT_CAT_LABELS: Record<string, string> = {
+  all: "全部",
+  economy: "经济",
+  science: "科研",
+  ecology: "生态",
+  military: "军备",
+};
+
+const E6_GENE_BRANCH_LABELS: Record<string, string> = {
+  all: "全部分支",
+  energy_compute: "能源与算力",
+  bio_ecology: "生命与生态",
+  finance_council: "金融与议会",
+  wonders_multiverse: "奇观与多元",
+};
+
+const E6_TECH_BRANCH_LABELS: Record<string, string> = {
+  all: "全部分支",
+  energy_grid: "能源电网",
+  compute_ai: "算力智能",
+  bio_vertical: "垂直生科",
+  finance_council: "金融治理",
+  wonders_astro: "奇观宇航",
+};
+
+const E6_MILESTONE_CAT_LABELS: Record<string, string> = {
+  all: "全部",
+  credits: "信用点",
+  grid: "电网",
+  compute: "算力",
+  farm: "农场",
+  expedition: "远征",
+  wonders: "奇观",
+};
+
+const E6_CLUE_LABELS: Record<string, string> = {
+  clue_quantum_chip: "《量子芯片蓝图》",
+  clue_gene_scroll: "《基因图谱残卷》",
+  clue_central_bank: "《央行宏观密档》",
+  clue_expedition_log: "《禁区科考日志》",
+  clue_deep_space_cipher: "《深空异界译码》",
+};
 
 export type Era6TabId =
   | "grid_fusion"
@@ -79,20 +140,20 @@ const GENE_AFFIXES = [
 ];
 
 const SCRIPT_CONDITIONS = [
-  { id: "always", label: "始终执行 (always)" },
-  { id: "grid_redundancy_below:120", label: "电力冗余 < 120% (grid_redundancy_below:120)" },
-  { id: "net_carbon_positive", label: "净碳排 > 0 (net_carbon_positive)" },
-  { id: "cycle_is_expansion", label: "经济处于扩张期 (cycle_is_expansion)" },
-  { id: "wonder_in_progress", label: "奇观/火种塔施工中 (wonder_in_progress)" },
+  { id: "always", label: "始终执行" },
+  { id: "grid_redundancy_below:120", label: "电力冗余 < 120%" },
+  { id: "net_carbon_positive", label: "净碳排 > 0" },
+  { id: "cycle_is_expansion", label: "经济处于扩张期" },
+  { id: "wonder_in_progress", label: "奇观/火种塔施工中" },
 ];
 
 const SCRIPT_ACTIONS = [
-  { id: "rebalance_grid", label: "自动调配电网负载 (rebalance_grid)" },
-  { id: "set_rate_low_for_build", label: "降息促建 (set_rate_low_for_build)" },
-  { id: "set_rate_high_for_yield", label: "加息增收 (set_rate_high_for_yield)" },
-  { id: "auto_trade_derivative", label: "自动交易衍生品 (auto_trade_derivative)" },
-  { id: "boost_wonder_construction", label: "加速奇观/火种塔施工 (boost_wonder_construction)" },
-  { id: "boost_sub_timelines", label: "增幅并行子时间线 (boost_sub_timelines)" },
+  { id: "rebalance_grid", label: "自动调配电网负载" },
+  { id: "set_rate_low_for_build", label: "降息促建" },
+  { id: "set_rate_high_for_yield", label: "加息增收" },
+  { id: "auto_trade_derivative", label: "自动交易衍生品" },
+  { id: "boost_wonder_construction", label: "加速奇观/火种塔施工" },
+  { id: "boost_sub_timelines", label: "增幅并行子时间线" },
 ];
 
 const TAB_NOTABLES: Record<Era6TabId, string[]> = {
@@ -123,7 +184,7 @@ function NotableSlotBanner({
         <strong style={{ fontSize: 12 }}>
           名士驻扎槽位（48 位名士直驻 · 线程消耗 0 · 当前等级上限 Lv.{levelCap}）
         </strong>
-        <span className="pill">workforce_cost: 0</span>
+        <span className="pill">不占线程编制</span>
       </div>
       <div className="row-actions" style={{ flexWrap: "wrap", gap: 6 }}>
         {notables.map((n) => (
@@ -157,6 +218,7 @@ export function Era6Console({
   const [quantDerivId, setQuantDerivId] = useState("deriv_nasdaq_tech");
   const [quantBuyPct, setQuantBuyPct] = useState("94");
   const [quantSellPct, setQuantSellPct] = useState("108");
+  const [quantMarginPct, setQuantMarginPct] = useState("0");
 
   const [selectedCrop, setSelectedCrop] = useState(SUPER_CROP_CANDIDATES[0].id);
   const [selectedAffixes, setSelectedAffixes] = useState<string[]>([
@@ -174,8 +236,13 @@ export function Era6Console({
   const [geneBranch, setGeneBranch] = useState("all");
 
   const [techBranch, setTechBranch] = useState("all");
+  const [techHideUnlocked, setTechHideUnlocked] = useState(false);
   const [milestoneCat, setMilestoneCat] = useState("all");
   const [compSubView, setCompSubView] = useState<"compendium" | "heirloom">("compendium");
+  const [showAllWarehouse, setShowAllWarehouse] = useState(false);
+  const [showAllCovenants, setShowAllCovenants] = useState(false);
+  const [showAllTechs, setShowAllTechs] = useState(false);
+  const [showAllMilestones, setShowAllMilestones] = useState(false);
 
   const [slotConfigs, setSlotConfigs] = useState<
     Record<number, { enabled: boolean; condition: string; action: string; subroutine: string }>
@@ -475,18 +542,23 @@ export function Era6Console({
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="text"
-                      placeholder="子程序ID(可选)"
+                    <select
                       value={cfg.subroutine}
-                      style={{ width: 110 }}
+                      style={{ width: 118 }}
                       onChange={(e) =>
                         setSlotConfigs((prev) => ({
                           ...prev,
                           [idx]: { ...cfg, subroutine: e.target.value },
                         }))
                       }
-                    />
+                    >
+                      <option value="">无子程序</option>
+                      {Array.from({ length: 36 }, (_, sIdx) => (
+                        <option key={sIdx} value={`slot_${sIdx}`}>
+                          槽位 #{sIdx}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       className="btn-secondary"
                       onClick={(e) =>
@@ -629,6 +701,7 @@ export function Era6Console({
                   <button
                     className="btn-primary"
                     disabled={selectedAffixes.length < 4}
+                    title={selectedAffixes.length < 4 ? "需至少勾选 4 个基因词条后才可育种合成" : undefined}
                     onClick={(e) =>
                       onCommand(
                         {
@@ -817,13 +890,14 @@ export function Era6Console({
                       style={{ fontSize: 11, padding: "2px 8px" }}
                       onClick={() => setWhCategory(cat)}
                     >
-                      {cat}
+                      {E6_WH_CAT_LABELS[cat] ?? cat}
                     </button>
                   ))}
                 </div>
                 <button
                   className="btn-primary"
                   disabled={bankWarehouse.commerce_blocked_by_challenge}
+                  title={bankWarehouse.commerce_blocked_by_challenge ? "当前挑战限制：禁止商业贸易" : undefined}
                   onClick={(e) => onCommand({ cmd: "sell_all_era6_overflow" }, "+信用点", e)}
                 >
                   一键卖溢出品
@@ -832,10 +906,23 @@ export function Era6Console({
             </div>
           </div>
 
+          {bankWarehouse.warehouse_items.filter((it) => whCategory === "all" || it.category === whCategory).length > 12 && (
+            <div style={{ marginTop: 8 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowAllWarehouse((v) => !v)}
+              >
+                {showAllWarehouse
+                  ? "收起商品（仅显示前 12 项）"
+                  : `展开全部商品 (${bankWarehouse.warehouse_items.filter((it) => whCategory === "all" || it.category === whCategory).length})`}
+              </button>
+            </div>
+          )}
           <div className="grid-3" style={{ marginTop: 10 }}>
             {bankWarehouse.warehouse_items
               .filter((it) => whCategory === "all" || it.category === whCategory)
-              .slice(0, 12)
+              .slice(0, showAllWarehouse ? bankWarehouse.warehouse_items.length : 12)
               .map((it) => (
                 <div key={it.item_id} className="sub-card" style={{ padding: "6px 10px" }}>
                   <div className="panel-header-row">
@@ -894,6 +981,7 @@ export function Era6Console({
                   <button
                     className="btn-primary"
                     disabled={bankWarehouse.commerce_blocked_by_challenge}
+                    title={bankWarehouse.commerce_blocked_by_challenge ? "当前挑战限制：禁止衍生品交易" : undefined}
                     onClick={(e) =>
                       onCommand(
                         {
@@ -915,6 +1003,7 @@ export function Era6Console({
                   <button
                     className="btn-secondary"
                     disabled={bankWarehouse.commerce_blocked_by_challenge}
+                    title={bankWarehouse.commerce_blocked_by_challenge ? "当前挑战限制：禁止衍生品交易" : undefined}
                     onClick={(e) =>
                       onCommand(
                         {
@@ -953,14 +1042,15 @@ export function Era6Console({
                         {pos.unrealized_pnl.toFixed(1)}
                       </span>
                     </div>
-                    <button
+                    <ConfirmButton
                       className="btn-secondary"
-                      onClick={(e) =>
+                      confirmText="再次点击平仓？"
+                      onConfirm={(e) =>
                         onCommand({ cmd: "close_era6_derivative", position_id: pos.id }, "平仓", e)
                       }
                     >
                       市价平仓
-                    </button>
+                    </ConfirmButton>
                   </div>
                 ))}
               </div>
@@ -1000,9 +1090,22 @@ export function Era6Console({
                   style={{ width: 56 }}
                 />
               </label>
+              <label title="按流动信用点百分比下单（上限 5%，填 0 则使用固定保证金）">
+                信用点%(≤5):
+                <input
+                  type="number"
+                  min={0}
+                  max={5}
+                  step={0.5}
+                  value={quantMarginPct}
+                  onChange={(e) => setQuantMarginPct(e.target.value)}
+                  style={{ width: 56 }}
+                />
+              </label>
               <button
                 className="btn-primary"
-                onClick={(e) =>
+                onClick={(e) => {
+                  const pctVal = Number(quantMarginPct);
                   onCommand(
                     {
                       cmd: "set_era6_quant_rule",
@@ -1012,11 +1115,12 @@ export function Era6Console({
                       sell_above_pct: Number(quantSellPct) || 108,
                       margin_per_trade: Number(derivMargin) || 500,
                       leverage: derivLeverage,
+                      margin_pct_of_credits: pctVal > 0 ? Math.min(5, pctVal) : null,
                     },
                     "量化规则",
                     e,
-                  )
-                }
+                  );
+                }}
               >
                 {bankWarehouse.quant_rule.enabled ? "停用量化规则" : "启用量化规则"}
               </button>
@@ -1096,6 +1200,7 @@ export function Era6Console({
                 <button
                   className="btn-primary"
                   disabled={councilExpedition.pending_reward_credits <= 0}
+                  title={councilExpedition.pending_reward_credits <= 0 ? "暂无可领取的远征战利品" : undefined}
                   onClick={(e) =>
                     onCommand({ cmd: "collect_era6_expedition_rewards" }, "+战利品", e)
                   }
@@ -1119,7 +1224,7 @@ export function Era6Console({
                 className={unitDomain === dom ? "btn-primary" : "btn-secondary"}
                 onClick={() => setUnitDomain(dom)}
               >
-                {dom === "all" ? "全部兵种" : dom}
+                {E6_UNIT_DOMAIN_LABELS[dom] ?? dom}
               </button>
             ))}
           </div>
@@ -1157,14 +1262,27 @@ export function Era6Console({
                 className={covenantCat === cat ? "btn-primary" : "btn-secondary"}
                 onClick={() => setCovenantCat(cat)}
               >
-                {cat}
+                {E6_COVENANT_CAT_LABELS[cat] ?? cat}
               </button>
             ))}
           </div>
+          {councilExpedition.covenants.filter((c) => covenantCat === "all" || c.category === covenantCat).length > 20 && (
+            <div style={{ marginBottom: 8 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowAllCovenants((v) => !v)}
+              >
+                {showAllCovenants
+                  ? "收起协约（仅显示前 20 项）"
+                  : `展开全部协约 (${councilExpedition.covenants.filter((c) => covenantCat === "all" || c.category === covenantCat).length})`}
+              </button>
+            </div>
+          )}
           <div className="grid-2">
             {councilExpedition.covenants
               .filter((c) => covenantCat === "all" || c.category === covenantCat)
-              .slice(0, 20)
+              .slice(0, showAllCovenants ? councilExpedition.covenants.length : 20)
               .map((c) => (
                 <div key={c.id} className="sub-card">
                   <div className="panel-header-row">
@@ -1222,6 +1340,24 @@ export function Era6Console({
               <HelpTip text="完成中阶 3 座奇观、终阶 3 座奇观与 12 阶段文明火种塔，收集深空射电信号破译修仙/魔法/机甲/科幻四大多元宇宙坐标。" />
             </h3>
             <div className="row-actions">
+              <label
+                className="pill"
+                style={{ cursor: "pointer", userSelect: "none" }}
+                title="信用点充足时自动扣费动工下一阶段奇观或火种塔"
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(wondersSpark.auto_continue_wonders)}
+                  onChange={(e) =>
+                    onCommand(
+                      { cmd: "toggle_era6_auto_continue_wonders", enabled: e.target.checked },
+                      e.target.checked ? "自动续建已开启" : "自动续建已关闭",
+                    )
+                  }
+                  style={{ accentColor: "var(--sage-600)" }}
+                />
+                <span>自动续建下一阶段</span>
+              </label>
               <span className="pill">
                 奇点冲榜：{wondersSpark.singularity_rank_score.toFixed(0)}
               </span>
@@ -1398,9 +1534,10 @@ export function Era6Console({
                   </option>
                 ))}
               </select>
-              <button
+              <ConfirmButton
                 className="btn-primary"
-                onClick={(e) =>
+                confirmText="再次点击确认重演？"
+                onConfirm={(e) =>
                   onCommand(
                     { cmd: "reincarnate_era6", doctrine_id: selectedDoctrine },
                     "文明重演",
@@ -1409,7 +1546,7 @@ export function Era6Console({
                 }
               >
                 开启【文明纪元重演】（预计 +{prestigeTimelines.preview_genes} 基因）
-              </button>
+              </ConfirmButton>
             </div>
           </div>
 
@@ -1473,7 +1610,7 @@ export function Era6Console({
                   className={geneBranch === br ? "btn-primary" : "btn-secondary"}
                   onClick={() => setGeneBranch(br)}
                 >
-                  {br}
+                  {E6_GENE_BRANCH_LABELS[br] ?? br}
                 </button>
               ),
             )}
@@ -1495,6 +1632,13 @@ export function Era6Console({
                   <button
                     className="btn-primary"
                     disabled={!g.prereq_met || g.level >= g.max_level}
+                    title={
+                      g.level >= g.max_level
+                        ? "该基因节点已达满级"
+                        : !g.prereq_met
+                          ? "需先点亮前置基因节点"
+                          : undefined
+                    }
                     onClick={(e) =>
                       onCommand({ cmd: "unlock_era6_gene_node", node_id: g.id }, "+基因", e)
                     }
@@ -1531,36 +1675,52 @@ export function Era6Console({
             </div>
           </div>
 
-          <div className="row-actions" style={{ gap: 6, marginTop: 8 }}>
-            {["all", "energy_grid", "compute_ai", "bio_vertical", "finance_council", "wonders_astro"].map(
-              (br) => (
-                <button
-                  key={br}
-                  className={techBranch === br ? "btn-primary" : "btn-secondary"}
-                  onClick={() => setTechBranch(br)}
-                >
-                  {br}
-                </button>
-              ),
-            )}
-          </div>
+          <UnifiedTechFilterBar
+            branches={[
+              { key: "all", label: "全部分支" },
+              { key: "energy_grid", label: "能源电网" },
+              { key: "compute_ai", label: "算力智能" },
+              { key: "bio_vertical", label: "垂直生科" },
+              { key: "finance_council", label: "金融治理" },
+              { key: "wonders_astro", label: "奇观宇航" },
+            ]}
+            activeBranch={techBranch}
+            onChangeBranch={setTechBranch}
+            hideUnlocked={techHideUnlocked}
+            onToggleHideUnlocked={setTechHideUnlocked}
+          />
 
-          <div className="grid-2" style={{ marginTop: 10 }}>
-            {tech.techs
-              .filter((t) => techBranch === "all" || t.branch === techBranch)
+          {(() => {
+            const visibleTechs = tech.techs
+              .filter((t) => (techBranch === "all" || t.branch === techBranch) && (!techHideUnlocked || !t.unlocked))
               .filter((t) => {
                 if (t.unlocked || t.can_unlock) return true;
                 if (!t.prereq_id) return true;
                 return tech.techs.some((p) => p.id === t.prereq_id && p.unlocked);
-              })
-              .slice(0, 30)
-              .map((t) => (
+              });
+            return (
+              <>
+                {visibleTechs.length > 30 && (
+                  <div style={{ marginTop: 8 }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setShowAllTechs((v) => !v)}
+                    >
+                      {showAllTechs
+                        ? "收起科技（仅显示前 30 项）"
+                        : `展开全部科技 (${visibleTechs.length})`}
+                    </button>
+                  </div>
+                )}
+                <div className="grid-2" style={{ marginTop: 10 }}>
+                  {(showAllTechs ? visibleTechs : visibleTechs.slice(0, 30)).map((t) => (
                 <div key={t.id} className="sub-card">
                   <div className="panel-header-row">
                     <strong>
                       {t.name} (T{t.tier})
                     </strong>
-                    <span className="pill">{t.branch}</span>
+                    <span className="pill">{E6_TECH_BRANCH_LABELS[t.branch] ?? t.branch}</span>
                   </div>
                   <p className="muted" style={{ fontSize: 11 }}>
                     增益 {t.bonus_key} +{t.bonus_val} · 信用点 {t.cost_credits.toFixed(0)} / 科研{" "}
@@ -1572,6 +1732,7 @@ export function Era6Console({
                     <button
                       className="btn-primary"
                       disabled={!t.can_unlock}
+                      title={!t.can_unlock ? "信用点或科研/前置科技不足" : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "unlock_era6_tech", tech_id: t.id }, "研发", e)
                       }
@@ -1581,7 +1742,10 @@ export function Era6Console({
                   )}
                 </div>
               ))}
-          </div>
+                </div>
+              </>
+            );
+          })()}
 
           <h4 style={{ marginTop: 14 }}>
             渐进里程碑（{tech.claimed_milestones_count}/{tech.total_milestones_count}）
@@ -1593,14 +1757,27 @@ export function Era6Console({
                 className={milestoneCat === mc ? "btn-primary" : "btn-secondary"}
                 onClick={() => setMilestoneCat(mc)}
               >
-                {mc}
+                {E6_MILESTONE_CAT_LABELS[mc] ?? mc}
               </button>
             ))}
           </div>
+          {tech.milestones.filter((m) => milestoneCat === "all" || m.category === milestoneCat).length > 18 && (
+            <div style={{ marginBottom: 8 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowAllMilestones((v) => !v)}
+              >
+                {showAllMilestones
+                  ? "收起里程碑（仅显示前 18 项）"
+                  : `展开全部里程碑 (${tech.milestones.filter((m) => milestoneCat === "all" || m.category === milestoneCat).length})`}
+              </button>
+            </div>
+          )}
           <div className="grid-3">
             {tech.milestones
               .filter((m) => milestoneCat === "all" || m.category === milestoneCat)
-              .slice(0, 18)
+              .slice(0, showAllMilestones ? tech.milestones.length : 18)
               .map((m) => (
                 <div key={m.id} className="sub-card">
                   <div className="panel-header-row">
@@ -1617,6 +1794,7 @@ export function Era6Console({
                     <button
                       className="btn-primary"
                       disabled={!m.claimable}
+                      title={!m.claimable ? `尚未达成目标（${m.current_value.toFixed(0)}/${m.target_value.toFixed(0)}）` : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "claim_era6_milestone", milestone_id: m.id }, "+里程碑", e)
                       }
@@ -1647,29 +1825,16 @@ export function Era6Console({
               时代 6 线索图鉴与传家宝编年史
               <HelpTip text="图鉴自进入时代 6 即开放。800+ 三态图鉴每格提供永久叠加乘区；传家宝与编年史记录时代 1–6 全程高光与 4 席跨时代共鸣。" />
             </h3>
-            <div className="row-actions">
-              <button
-                className={compSubView === "compendium" ? "btn-primary" : "btn-secondary"}
-                onClick={() => setCompSubView("compendium")}
-              >
-                线索图鉴与终极试炼
-              </button>
-              <button
-                className={compSubView === "heirloom" ? "btn-primary" : "btn-secondary"}
-                onClick={() => setCompSubView("heirloom")}
-              >
-                传家宝与编年史
-              </button>
-            </div>
           </div>
 
-          {compSubView === "heirloom" ? (
-            <HeirloomChronicleView
-              panel={heirloomPanel}
-              onRefresh={onRefreshHeirloom}
-              onCommand={(c) => onCommand(c)}
-            />
-          ) : (
+          <CompendiumShell
+            subView={compSubView}
+            onChangeSubView={setCompSubView}
+            heirloomPanel={heirloomPanel}
+            onRefreshHeirloom={onRefreshHeirloom}
+            onCommand={onCommand}
+            compendiumLabel="线索图鉴与终极试炼"
+          >
             <div style={{ marginTop: 10 }}>
               <div className="row-actions" style={{ marginBottom: 10 }}>
                 <span className="pill">
@@ -1693,11 +1858,12 @@ export function Era6Console({
                       key={clueId}
                       className="btn-secondary"
                       disabled={count <= 0}
+                      title={count <= 0 ? "线索库存为 0" : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "use_era6_clue", clue_id: clueId }, "+图鉴线索", e)
                       }
                     >
-                      {clueId} ×{count}
+                      {E6_CLUE_LABELS[clueId] ?? clueId} ×{count}
                     </button>
                   ))}
                 </div>
@@ -1728,7 +1894,7 @@ export function Era6Console({
                 ))}
               </div>
             </div>
-          )}
+          </CompendiumShell>
         </div>
       )}
 

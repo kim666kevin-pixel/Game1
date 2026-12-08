@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FocusSensorMode, SaveStatusDto, UnlockRoadmapItemDto } from "../../tauriBridge";
+import { isTauriRuntime } from "../../tauriBridge";
 import { LockIcon, SettingsIcon } from "./Icons";
 
 export interface NavItemDef {
@@ -24,6 +25,8 @@ interface SidebarNavProps {
   onToggleCaptureExcluded: (val: boolean) => void;
   themeDim: boolean;
   onToggleTheme: (val: boolean) => void;
+  silentSlacking?: boolean;
+  onToggleSilentSlacking?: (val: boolean) => void;
   sensorMode: FocusSensorMode;
   onChangeSensorMode: (mode: FocusSensorMode) => void;
   saveStatus?: SaveStatusDto | null;
@@ -39,6 +42,8 @@ export function SidebarNav({
   onToggleCaptureExcluded,
   themeDim,
   onToggleTheme,
+  silentSlacking = false,
+  onToggleSilentSlacking,
   sensorMode,
   onChangeSensorMode,
   saveStatus,
@@ -186,15 +191,17 @@ export function SidebarNav({
 
           {settingsOpen && (
             <div className="hmi-settings-drawer" style={{ marginTop: 6 }}>
-              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
-                <span>防截屏 / 投屏隐形</span>
-                <input
-                  type="checkbox"
-                  checked={captureExcluded}
-                  onChange={(e) => onToggleCaptureExcluded(e.target.checked)}
-                  style={{ accentColor: "var(--sage-600)" }}
-                />
-              </label>
+              {isTauriRuntime() && (
+                <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
+                  <span>防截屏 / 投屏隐形</span>
+                  <input
+                    type="checkbox"
+                    checked={captureExcluded}
+                    onChange={(e) => onToggleCaptureExcluded(e.target.checked)}
+                    style={{ accentColor: "var(--sage-600)" }}
+                  />
+                </label>
+              )}
               <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
                 <span>护眼暗灰主题</span>
                 <input
@@ -204,6 +211,20 @@ export function SidebarNav({
                   style={{ accentColor: "var(--sage-600)" }}
                 />
               </label>
+              {onToggleSilentSlacking && (
+                <label
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}
+                  title="开启后 L1 浮条停用 3 秒轮播与呼吸红点动画，保持静默单行"
+                >
+                  <span>静音摸鱼模式</span>
+                  <input
+                    type="checkbox"
+                    checked={silentSlacking}
+                    onChange={(e) => onToggleSilentSlacking(e.target.checked)}
+                    style={{ accentColor: "var(--sage-600)" }}
+                  />
+                </label>
+              )}
               <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
                 <span>专注采集</span>
                 <select

@@ -498,7 +498,12 @@ impl GameEngine {
                     ok = false;
                     "尚未解锁时代 4".to_string()
                 } else {
-                    match self.era4.focus_bank_time_warp(self.focus_energy) {
+                    let eff_focus = self
+                        .era6
+                        .prestige_timelines
+                        .active_modifiers()
+                        .effective_focus(self.focus_energy);
+                    match self.era4.focus_bank_time_warp(eff_focus) {
                         Ok(()) => "消耗 35 超频商机，商会银行复利与城邦债券推进 4 小时！".to_string(),
                         Err(err) => {
                             ok = false;

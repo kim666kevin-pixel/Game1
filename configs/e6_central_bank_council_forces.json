@@ -5,7 +5,7 @@
     "default_rate_pct": 2.5,
     "step_pct": 0.5,
     "low_rate_build_speed_bonus_per_pct": 0.06,
-    "high_rate_treasury_compound_per_pct": 0.008
+    "high_rate_treasury_compound_per_pct": 0.0005
   },
   "derivatives": [
     {

@@ -1035,6 +1035,7 @@ fn main() {
                                     sell_above_pct: 105.0,
                                     leverage: 5,
                                     margin_per_trade: 50_000.0,
+                                    margin_pct_of_credits: None,
                                 });
                                 let _ = engine.apply_command(GameCommand::OpenEra6Derivative {
                                     derivative_id: "deriv_eur_usd".into(),

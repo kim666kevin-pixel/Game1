@@ -141,30 +141,24 @@ export function UnifiedTopBar({
   onCommand,
   onJumpTab,
 }: UnifiedTopBarProps) {
-  const [energyOpen, setEnergyOpen] = useState(false);
-  const [wfOpen, setWfOpen] = useState(false);
-  const [synergyOpen, setSynergyOpen] = useState(false);
+  const [activePopover, setActivePopover] = useState<"energy" | "wf" | "synergy" | null>(null);
   const energyRef = useRef<HTMLDivElement>(null);
   const wfRef = useRef<HTMLDivElement>(null);
   const synergyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (energyOpen && energyRef.current && !energyRef.current.contains(e.target as Node)) {
-        setEnergyOpen(false);
-      }
-      if (wfOpen && wfRef.current && !wfRef.current.contains(e.target as Node)) {
-        setWfOpen(false);
-      }
-      if (synergyOpen && synergyRef.current && !synergyRef.current.contains(e.target as Node)) {
-        setSynergyOpen(false);
+      if (activePopover === "energy" && energyRef.current && !energyRef.current.contains(e.target as Node)) {
+        setActivePopover(null);
+      } else if (activePopover === "wf" && wfRef.current && !wfRef.current.contains(e.target as Node)) {
+        setActivePopover(null);
+      } else if (activePopover === "synergy" && synergyRef.current && !synergyRef.current.contains(e.target as Node)) {
+        setActivePopover(null);
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setEnergyOpen(false);
-        setWfOpen(false);
-        setSynergyOpen(false);
+        setActivePopover(null);
       }
     };
     document.addEventListener("click", onDocClick);
@@ -173,7 +167,7 @@ export function UnifiedTopBar({
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [energyOpen, wfOpen, synergyOpen]);
+  }, [activePopover]);
 
   const { hud } = drawer;
   const isE2 = eraMode === "era2";
@@ -264,19 +258,45 @@ export function UnifiedTopBar({
           <button
             type="button"
             className={`hmi-era-btn pressable ${!isE2 && !isE3 && !isE4 && !isE5 && !isE6 ? "active" : ""}`}
+            title={era2Unlocked ? "后台托管自动运行中（点击可切回查看）" : undefined}
             onClick={() => onChangeEra("era1")}
           >
             <SproutIcon size={13} />
             时代 1 农耕
+            {era2Unlocked && (
+              <span
+                style={{
+                  width: 5,
+                  height: 5,
+                  borderRadius: "50%",
+                  background: "var(--sage-600)",
+                  display: "inline-block",
+                  marginLeft: 2,
+                }}
+              />
+            )}
           </button>
           {era2Unlocked ? (
             <button
               type="button"
               className={`hmi-era-btn pressable ${isE2 ? "active" : ""}`}
+              title={era3Unlocked ? "后台托管自动运行中（点击可切回查看）" : undefined}
               onClick={() => onChangeEra("era2")}
             >
               <HomeIcon size={13} />
               时代 2 庄园
+              {era3Unlocked && (
+                <span
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: "50%",
+                    background: "var(--sage-600)",
+                    display: "inline-block",
+                    marginLeft: 2,
+                  }}
+                />
+              )}
             </button>
           ) : festivalCompleted ? (
             <button
@@ -293,10 +313,23 @@ export function UnifiedTopBar({
             <button
               type="button"
               className={`hmi-era-btn pressable ${isE3 ? "active" : ""}`}
+              title={era4Unlocked ? "后台托管自动运行中（点击可切回查看）" : undefined}
               onClick={() => onChangeEra("era3")}
             >
               <UsersIcon size={13} />
               时代 3 村庄
+              {era4Unlocked && (
+                <span
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: "50%",
+                    background: "var(--sage-600)",
+                    display: "inline-block",
+                    marginLeft: 2,
+                  }}
+                />
+              )}
             </button>
           ) : expoCompleted ? (
             <button
@@ -313,10 +346,23 @@ export function UnifiedTopBar({
             <button
               type="button"
               className={`hmi-era-btn pressable ${isE4 ? "active" : ""}`}
+              title={era5Unlocked ? "后台托管自动运行中（点击可切回查看）" : undefined}
               onClick={() => onChangeEra("era4")}
             >
               <HomeIcon size={13} />
               时代 4 城镇
+              {era5Unlocked && (
+                <span
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: "50%",
+                    background: "var(--sage-600)",
+                    display: "inline-block",
+                    marginLeft: 2,
+                  }}
+                />
+              )}
             </button>
           ) : townCharterCompleted ? (
             <button
@@ -333,10 +379,23 @@ export function UnifiedTopBar({
             <button
               type="button"
               className={`hmi-era-btn pressable ${isE5 ? "active" : ""}`}
+              title={era6Unlocked ? "后台托管自动运行中（点击可切回查看）" : undefined}
               onClick={() => onChangeEra("era5")}
             >
               <HomeIcon size={13} />
               时代 5 邦国
+              {era6Unlocked && (
+                <span
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: "50%",
+                    background: "var(--sage-600)",
+                    display: "inline-block",
+                    marginLeft: 2,
+                  }}
+                />
+              )}
             </button>
           ) : foundingExpoCompleted ? (
             <button
@@ -408,8 +467,7 @@ export function UnifiedTopBar({
             className={`hmi-top-trigger pressable tabular ${focusPct >= 70 ? "alert" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
-              setEnergyOpen((v) => !v);
-              setWfOpen(false);
+              setActivePopover((v) => (v === "energy" ? null : "energy"));
             }}
           >
             <SparkIcon size={13} style={{ color: "var(--amber-600)" }} />
@@ -422,14 +480,14 @@ export function UnifiedTopBar({
             <span style={{ fontSize: 10, color: "var(--ink-muted)" }}>▾</span>
           </button>
 
-          {energyOpen && (
+          {activePopover === "energy" && (
             <div className="hmi-popover">
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                 <strong>
                   专注槽 {focusPct}%（{hud.focus_tier_label}）
                 </strong>
                 <span className="tabular" style={{ color: "var(--amber-600)", fontWeight: 600 }}>
-                  {isE3 ? "干劲" : isE2 ? "匠心" : "精力"} {energyCur}/{energyMax}
+                  {isE6 ? "奇点脉冲" : isE5 ? "行政执行力" : isE4 ? "超频商机" : isE3 ? "干劲" : isE2 ? "匠心" : "精力"} {energyCur}/{energyMax}
                 </span>
               </div>
               <div
@@ -451,9 +509,17 @@ export function UnifiedTopBar({
                 />
               </div>
               <p className="muted-line" style={{ marginBottom: 10 }}>
-                {isE3
-                  ? "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 3 点。"
-                  : "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 2 点。"}
+                {isE6
+                  ? "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结奇点脉冲。"
+                  : isE5
+                    ? "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结行政执行力。"
+                    : isE4
+                      ? "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结超频商机。"
+                      : isE3
+                        ? "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 3 点干劲。"
+                        : isE2
+                          ? "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 2 点匠心。"
+                          : "键鼠活跃 +12%/min，停手 60s 缓冲后 -15%/min 衰减；≥80% 每分钟自动凝结 2 点精力。"}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {isE6 ? (
@@ -465,7 +531,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 50}
                       onClick={(e) => {
                         void onCommand({ cmd: "era6_focus_synchronous_warp" }, "同步折跃 +3h", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>奇观与时间线同步折跃 (+3h)</span>
@@ -478,7 +544,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 45}
                       onClick={(e) => {
                         void onCommand({ cmd: "era6_focus_quantum_overclock" }, "量子超频 ×3", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>量子算力超频冲榜 (20m ×3 零宕机)</span>
@@ -491,7 +557,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 40}
                       onClick={(e) => {
                         void onCommand({ cmd: "era6_focus_gene_lossless_fusion" }, "基因无损保护", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>基因 100% 无损融合保护</span>
@@ -504,7 +570,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 40}
                       onClick={(e) => {
                         void onCommand({ cmd: "era6_focus_orbital_strike" }, "禁区轨道打击", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>禁区轨道打击 (20m 全攻防 +75%)</span>
@@ -517,7 +583,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 40}
                       onClick={(e) => {
                         void onCommand({ cmd: "era6_focus_decode_signal" }, "异界信号秒译", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>深空异界信号秒译</span>
@@ -533,7 +599,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 40}
                       onClick={(e) => {
                         void onCommand({ cmd: "era5_focus_wonder_rush" }, "奇观督办 +2h", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>奇观与大工程紧急督办 (+2h + 15m×2)</span>
@@ -546,7 +612,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 35}
                       onClick={(e) => {
                         void onCommand({ cmd: "era5_focus_futures_insider_lock" }, "期货内幕锁盘", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>期货内幕精准锁盘 (10m免手续费)</span>
@@ -559,7 +625,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30}
                       onClick={(e) => {
                         void onCommand({ cmd: "era5_focus_spy_lightning" }, "特工闪电行动", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>特工零暴露闪电行动 (瞬间结算)</span>
@@ -572,7 +638,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 35}
                       onClick={(e) => {
                         void onCommand({ cmd: "era5_focus_army_barrage" }, "军团饱和炮击", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>军团饱和炮击 (20m全攻防 +60%)</span>
@@ -588,7 +654,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 35}
                       onClick={(e) => {
                         void onCommand({ cmd: "era4_focus_steam_overclock" }, "蒸汽安全超频 ×2", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>全城蒸汽安全超频（15m ×2 免过压）</span>
@@ -601,7 +667,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30}
                       onClick={(e) => {
                         void onCommand({ cmd: "era4_focus_caravan_warp" }, "八城商队瞬移套利", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>八城商队瞬移套利（即刻结算）</span>
@@ -614,7 +680,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 35}
                       onClick={(e) => {
                         void onCommand({ cmd: "era4_focus_bank_time_warp" }, "银行复利 +4h", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>金融复利时间折跃（金库/债券 +4h）</span>
@@ -627,7 +693,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 25}
                       onClick={(e) => {
                         void onCommand({ cmd: "era4_focus_expedition_volley" }, "远征火力齐射 +50%", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>远征火力齐射（20m 攻防 +50%）</span>
@@ -643,7 +709,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30}
                       onClick={(e) => {
                         void onCommand({ cmd: "era3_focus_overdrive" }, "全村大干快上 ×2", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>全村大干快上（15m 产速 ×2）</span>
@@ -656,7 +722,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 25}
                       onClick={(e) => {
                         void onCommand({ cmd: "era3_focus_science_burst" }, "格物灵感暴击", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>格物灵感暴击（双倍科研爆发）</span>
@@ -669,7 +735,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30}
                       onClick={(e) => {
                         void onCommand({ cmd: "era3_focus_relic_accelerate" }, "圣物加速 +1", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>远古圣物加速修复（+2h 进度）</span>
@@ -682,7 +748,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 20}
                       onClick={(e) => {
                         void onCommand({ cmd: "era3_focus_militia_inspire" }, "战前鼓舞 +40%", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>战前鼓舞（20m 攻防 +40%）</span>
@@ -695,7 +761,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 20}
                       onClick={(e) => {
                         void onCommand({ cmd: "era3_focus_gold_forge" }, "百炼暴击 +1", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>百炼暴击（下件必出金装）</span>
@@ -711,7 +777,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 25}
                       onClick={(e) => {
                         void onCommand({ cmd: "era2_focus_overdrive" }, "工坊超频 ×2", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>工坊超频（15m 产速 ×2）</span>
@@ -724,7 +790,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30}
                       onClick={(e) => {
                         void onCommand({ cmd: "era2_focus_cellar_warp" }, "酒窖 +3h", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>酒窖时间折跃（全桶 +3h）</span>
@@ -737,7 +803,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30}
                       onClick={(e) => {
                         void onCommand({ cmd: "era2_focus_shiny_catalyst" }, "异色催化已激活", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>血统异色催化（突变 ×2）</span>
@@ -750,7 +816,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 20}
                       onClick={(e) => {
                         void onCommand({ cmd: "era2_focus_craft_engrave" }, "工艺铭刻 +1", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>储备工艺双词条铭刻次数</span>
@@ -766,7 +832,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 20}
                       onClick={(e) => {
                         void onCommand({ cmd: "activate_focus_overdrive" }, "农忙狂风 ×2", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>农忙狂风（10m 产速 ×2）</span>
@@ -779,7 +845,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 15}
                       onClick={(e) => {
                         void onCommand({ cmd: "focus_enchant_tools" }, "工具锋利 +25%", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>专注磨刀石（1h 锋利 +25%）</span>
@@ -792,7 +858,7 @@ export function UnifiedTopBar({
                       disabled={energyCur < 30 || drawer.breeding_catalyst_active}
                       onClick={(e) => {
                         void onCommand({ cmd: "catalyze_breeding" }, "育种催化已激活", e);
-                        setEnergyOpen(false);
+                        setActivePopover(null);
                       }}
                     >
                       <span>育种变异催化（紫金 ×2）</span>
@@ -812,8 +878,7 @@ export function UnifiedTopBar({
             className={`hmi-top-trigger pressable tabular ${wfIdle > 0 ? "alert" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
-              setWfOpen((v) => !v);
-              setEnergyOpen(false);
+              setActivePopover((v) => (v === "wf" ? null : "wf"));
             }}
           >
             <UsersIcon size={13} />
@@ -824,7 +889,7 @@ export function UnifiedTopBar({
             <span style={{ fontSize: 10, opacity: 0.65 }}>▾</span>
           </button>
 
-          {wfOpen && (
+          {activePopover === "wf" && (
             <div className="hmi-popover">
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                 <strong>{isE6 ? "全球专家与算力线程分布" : isE5 ? "帝国编制 12 工种分布" : isE4 ? "商业城镇 6 工种分布" : isE3 ? "村落 18 职业分布概览" : isE2 ? "庄园雇工分布概览" : "农田人口分布概览"}</strong>
@@ -934,7 +999,7 @@ export function UnifiedTopBar({
                       onClick={() => {
                         if (targetTab) {
                           onJumpTab(eraMode, targetTab);
-                          setWfOpen(false);
+                          setActivePopover(null);
                         }
                       }}
                     >
@@ -989,16 +1054,15 @@ export function UnifiedTopBar({
             type="button"
             className="hmi-top-trigger pressable"
             title="只读查看跨时代反哺链路（厩肥/蒸汽化肥/石化复合肥/基因作物/博物院与传家宝共鸣）"
-            onClick={() => {
-              setSynergyOpen((v) => !v);
-              setEnergyOpen(false);
-              setWfOpen(false);
+            onClick={(e) => {
+              e.stopPropagation();
+              setActivePopover((v) => (v === "synergy" ? null : "synergy"));
             }}
           >
             <SproutIcon size={13} />
             <span>反哺链路</span>
           </button>
-          {synergyOpen && (
+          {activePopover === "synergy" && (
             <div className="hmi-popover" style={{ width: 320 }}>
               <div className="hmi-pop-title">
                 <span>跨时代反哺链路（只读总览）</span>

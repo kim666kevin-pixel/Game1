@@ -1278,6 +1278,17 @@ impl Era5State {
         focus_energy: f64,
         museum_counts: CrossEraMuseumCounts,
     ) {
+        self.advance_era5_with_modifiers(dt_secs, focus_energy, museum_counts, 1.0, false);
+    }
+
+    pub fn advance_era5_with_modifiers(
+        &mut self,
+        dt_secs: f64,
+        focus_energy: f64,
+        museum_counts: CrossEraMuseumCounts,
+        self_industry_mult: f64,
+        immune_negative_laws: bool,
+    ) {
         if !self.unlocked || dt_secs <= 0.0 || !dt_secs.is_finite() {
             return;
         }
@@ -1288,7 +1299,9 @@ impl Era5State {
         } else {
             1.0
         };
-        let cab_mult = self.cabinet_diplomacy.global_output_multiplier()
+        let cab_mult = self
+            .cabinet_diplomacy
+            .global_output_multiplier_with_immunity(immune_negative_laws)
             * self.progression.tech_output_multiplier()
             * self.progression.compendium_multiplier();
         let logistics_mult = self.industry_railway.logistics_output_multiplier() * cab_mult;
@@ -1303,7 +1316,7 @@ impl Era5State {
         let ind_tick = self.industry_railway.advance(
             dt_secs,
             &self.workforce,
-            focus_mult * cab_mult,
+            focus_mult * cab_mult * self_industry_mult.max(1.0),
             &mut self.goods,
         );
 
@@ -1361,7 +1374,9 @@ impl Era5State {
 
         let fleet_wf = self.workforce.allocated_on("prof_ocean_fleet");
         let army_wf = self.workforce.allocated_on("prof_frontier_army");
-        let regime_mult = self.cabinet_diplomacy.military_power_multiplier();
+        let regime_mult = self
+            .cabinet_diplomacy
+            .military_power_multiplier_with_immunity(immune_negative_laws);
         let boss_debuff = self.cabinet_diplomacy.boss_hp_debuff_active;
         let vf_tick = self.voyage_frontier.advance(
             dt_secs,

@@ -41,6 +41,7 @@ pub struct DerivativeQuantRule {
     pub sell_above_pct: f64,
     pub margin_per_trade: f64,
     pub leverage: u8,
+    pub margin_pct_of_credits: Option<f64>,
 }
 
 impl Default for DerivativeQuantRule {
@@ -52,6 +53,7 @@ impl Default for DerivativeQuantRule {
             sell_above_pct: 106.0,
             margin_per_trade: 2_000.0,
             leverage: 3,
+            margin_pct_of_credits: None,
         }
     }
 }
@@ -248,8 +250,8 @@ impl CentralBankWarehouseState {
         }
         let spec = &central_bank_council_forces_catalog().central_bank_spec;
         let effective_pct = self.base_interest_rate_pct - 2.0;
-        // Anchor compound principal to max(4 hours of real entity production, 10_000) so idle interest never outscales real economy
-        let entity_anchor_cap = (last_credits_rate_per_sec.max(0.0) * 3600.0 * 4.0).max(10_000.0);
+        // Anchor compound principal to max(30 minutes of real entity production, 10_000) so idle interest never outscales real economy
+        let entity_anchor_cap = (last_credits_rate_per_sec.max(0.0) * 1_800.0).max(10_000.0);
         let base_cap = current_credits.min(entity_anchor_cap).min(1e12);
         (base_cap * effective_pct * spec.high_rate_treasury_compound_per_pct) / 60.0
     }
@@ -454,7 +456,7 @@ impl CentralBankWarehouseState {
         Ok((principal_return, net_profit, is_profitable))
     }
 
-    pub fn set_quant_rule(&mut self, rule: DerivativeQuantRule) -> Result<(), String> {
+    pub fn set_quant_rule(&mut self, mut rule: DerivativeQuantRule) -> Result<(), String> {
         let cat = central_bank_council_forces_catalog();
         let def = cat
             .derivatives
@@ -463,6 +465,9 @@ impl CentralBankWarehouseState {
             .ok_or_else(|| format!("未知量化合约：{}", rule.derivative_id))?;
         if rule.leverage == 0 || rule.leverage > def.max_leverage {
             return Err(format!("量化杠杆范围 1x–{}x", def.max_leverage));
+        }
+        if let Some(pct) = rule.margin_pct_of_credits {
+            rule.margin_pct_of_credits = Some(pct.clamp(0.1, 5.0));
         }
         self.quant_rule = rule;
         Ok(())
@@ -525,12 +530,22 @@ impl CentralBankWarehouseState {
                 for (d_idx, def) in cat.derivatives.iter().enumerate() {
                     let cur = self.prices.get(&def.id).copied().unwrap_or(def.base_price);
                     let wave = ((self.quote_epoch as f64) * 0.75 + (d_idx as f64) * 1.1).sin();
+                    // Deterministic pseudo-random noise seeded by quote_epoch & derivative index (breaks pure sine arbitrage)
+                    let mut h = self
+                        .quote_epoch
+                        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                        .wrapping_add((d_idx as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9));
+                    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+                    h ^= h >> 31;
+                    let noise = ((h as f64) / (u64::MAX as f64)) * 2.0 - 1.0;
                     let affinity_boost = if def.cycle_affinity == cycle.id {
                         cycle.drift_pct * 0.35
                     } else {
                         cycle.drift_pct * 0.1
                     };
-                    let pct_change = (wave * def.volatility * 0.25 + affinity_boost * 0.15)
+                    let pct_change = ((wave * 0.65 + noise * 0.35) * def.volatility * 0.25
+                        + affinity_boost * 0.15)
                         .clamp(-0.18, 0.18);
                     let next_p = (cur * (1.0 + pct_change)).clamp(def.base_price * 0.4, def.base_price * 3.0);
                     self.prices.insert(def.id.clone(), next_p);
@@ -572,17 +587,26 @@ impl CentralBankWarehouseState {
                     if let Some(def) = cat.derivatives.iter().find(|d| d.id == rule.derivative_id) {
                         let cur = self.prices.get(&def.id).copied().unwrap_or(def.base_price);
                         let ratio_pct = (cur / def.base_price) * 100.0;
+                        let effective_margin = match rule.margin_pct_of_credits {
+                            Some(pct) => (available_credits * (pct.clamp(0.0, 5.0) / 100.0)).max(1.0),
+                            None => rule.margin_per_trade,
+                        };
+                        let stop_loss_pct = if rule.margin_pct_of_credits.is_some() {
+                            Some(10.0_f64.min(15.0))
+                        } else {
+                            Some(10.0)
+                        };
                         if ratio_pct <= rule.buy_below_pct
                             && self.positions.len() < 4
-                            && available_credits >= rule.margin_per_trade
+                            && available_credits >= effective_margin
                         {
                             if let Ok((_, debit)) = self.open_derivative(
                                 &rule.derivative_id,
                                 true,
                                 rule.leverage,
-                                rule.margin_per_trade,
+                                effective_margin,
                                 Some(12.0),
-                                Some(10.0),
+                                stop_loss_pct,
                                 available_credits,
                                 challenge_no_commerce,
                             ) {
@@ -863,16 +887,27 @@ impl CouncilForcesState {
     }
 
     pub fn covenant_multiplier(&self, bonus_key: &str) -> f64 {
+        self.covenant_multiplier_with_immunity(bonus_key, false)
+    }
+
+    pub fn covenant_multiplier_with_immunity(
+        &self,
+        bonus_key: &str,
+        immune_negative_laws: bool,
+    ) -> f64 {
         let cat = central_bank_council_forces_catalog();
         let mut add = 0.0;
         for cid in &self.active_covenant_ids {
             if let Some(def) = cat.global_covenants.iter().find(|c| &c.id == cid) {
                 if def.bonus_key == bonus_key {
+                    if immune_negative_laws && def.bonus_val < 0.0 {
+                        continue;
+                    }
                     add += def.bonus_val;
                 }
             }
         }
-        1.0 + add
+        (1.0 + add).max(if immune_negative_laws { 1.0 } else { 0.0 })
     }
 
     pub fn recruit_unit(

@@ -16,10 +16,9 @@ import type {
   TechPanelDto,
   WonderPanelDto,
 } from "./tauriBridge";
-import { sendGameCommand } from "./tauriBridge";
 import type { Era1TabId, EraMode } from "./hooks/usePollingEngine";
 import { HelpTip } from "./components/hmi/HelpTip";
-import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { CompendiumShell } from "./components/hmi/CompendiumShell";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
 
@@ -87,6 +86,9 @@ export function Era1Console({
   const [compendiumFilter, setCompendiumFilter] = useState<"all" | "fog" | "hinted" | "discovered">("all");
   const [invFilter, setInvFilter] = useState<"all" | "crop" | "fish" | "forage" | "curio">("all");
   const [techBranch, setTechBranch] = useState<string>("all");
+  const [showAllSeeds, setShowAllSeeds] = useState<boolean>(false);
+  const [showAllMilestones, setShowAllMilestones] = useState<boolean>(false);
+  const [showAllCompendium, setShowAllCompendium] = useState<boolean>(false);
 
   const seedCountMap: Record<string, number> = {};
   for (const s of inventory?.seeds ?? []) {
@@ -127,6 +129,7 @@ export function Era1Console({
               label="农田耕作"
               drawer={drawer}
               onDone={refreshDrawer}
+              onCommand={execCommand}
             />
             <span className="muted" style={{ fontSize: 11 }}>
               照料 {farming.tended_plots_count}/{farming.plots.length} 块 · 自动收割{" "}
@@ -138,7 +141,7 @@ export function Era1Console({
             <button
               className="btn-plain"
               onClick={async () => {
-                await sendGameCommand({ cmd: "irrigate_all" });
+                await execCommand({ cmd: "irrigate_all" });
                 await refreshDrawer();
               }}
             >
@@ -155,7 +158,7 @@ export function Era1Console({
                   <button
                     className="btn-plain"
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "upgrade_irrigation" });
+                      await execCommand({ cmd: "upgrade_irrigation" });
                       await refreshDrawer();
                     }}
                   >
@@ -177,6 +180,7 @@ export function Era1Console({
                   label="开垦作业"
                   drawer={drawer}
                   onDone={refreshDrawer}
+              onCommand={execCommand}
                 />
               </span>
             ) : (
@@ -185,8 +189,9 @@ export function Era1Console({
                   <button
                     className="btn-plain"
                     disabled={!farming.reclaim_gate_met}
+                    title={!farming.reclaim_gate_met ? "未满足开垦前置条件或铜钱不足" : undefined}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "unlock_plot" });
+                      await execCommand({ cmd: "unlock_plot" });
                       await refreshDrawer();
                     }}
                   >
@@ -215,8 +220,9 @@ export function Era1Console({
             <button
               className="btn-plain"
               disabled={farming.weather.reservoir_built}
+              title={farming.weather.reservoir_built ? "蓄水池已建造" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "reservoir" });
+                await execCommand({ cmd: "build_weather_defense", defense_id: "reservoir" });
                 await refreshDrawer();
               }}
             >
@@ -225,8 +231,9 @@ export function Era1Console({
             <button
               className="btn-plain"
               disabled={farming.weather.frost_shed_built}
+              title={farming.weather.frost_shed_built ? "防霜棚已建造" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "frost_shed" });
+                await execCommand({ cmd: "build_weather_defense", defense_id: "frost_shed" });
                 await refreshDrawer();
               }}
             >
@@ -235,15 +242,16 @@ export function Era1Console({
             <button
               className="btn-plain"
               disabled={farming.weather.windbreak_built}
+              title={farming.weather.windbreak_built ? "防风林已建造" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "build_weather_defense", defense_id: "windbreak" });
+                await execCommand({ cmd: "build_weather_defense", defense_id: "windbreak" });
                 await refreshDrawer();
               }}
             >
               {farming.weather.windbreak_built ? "✓ 防风林带" : "建防风林带 (2000)"}
             </button>
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>
@@ -260,7 +268,7 @@ export function Era1Console({
                     className="btn-plain btn-primary"
                     style={{ marginLeft: 4, padding: "2px 6px" }}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "harvest_all", node_group: "farming" });
+                      await execCommand({ cmd: "harvest_all", node_group: "farming" });
                       await refreshDrawer();
                     }}
                   >
@@ -306,7 +314,7 @@ export function Era1Console({
                             className="btn-plain"
                             style={{ marginLeft: 6, padding: "2px 5px" }}
                             onClick={async () => {
-                              await sendGameCommand({
+                              await execCommand({
                                 cmd: "upgrade_plot_tier",
                                 plot_id: p.plot_id,
                               });
@@ -317,7 +325,7 @@ export function Era1Console({
                           </button>
                         )}
                       </div>
-                      <div style={{ fontSize: 10, color: "#57606a", marginTop: 2 }}>
+                      <div style={{ fontSize: 10, color: "var(--ink-secondary)", marginTop: 2 }}>
                         {p.terrain_label}：{p.terrain_desc}
                       </div>
                     </td>
@@ -325,7 +333,7 @@ export function Era1Console({
                       <select
                         value={p.crop_id}
                         onChange={async (e) => {
-                          await sendGameCommand({
+                          await execCommand({
                             cmd: "plant_crop",
                             plot_id: p.plot_id,
                             crop_id: e.target.value,
@@ -352,8 +360,9 @@ export function Era1Console({
                         className="btn-plain"
                         style={{ marginLeft: 6, padding: "2px 6px" }}
                         disabled={p.ready_count === 0}
+                        title={p.ready_count === 0 ? "当前无可收获作物" : undefined}
                         onClick={async () => {
-                          await sendGameCommand({ cmd: "harvest_plot", plot_id: p.plot_id });
+                          await execCommand({ cmd: "harvest_plot", plot_id: p.plot_id });
                           await refreshDrawer();
                         }}
                       >
@@ -368,7 +377,7 @@ export function Era1Console({
                         className="btn-plain"
                         style={{ marginLeft: 6, padding: "2px 5px" }}
                         onClick={async () => {
-                          await sendGameCommand({
+                          await execCommand({
                             cmd: "apply_green_manure",
                             plot_id: p.plot_id,
                           });
@@ -382,7 +391,7 @@ export function Era1Console({
                       <select
                         value={p.intercrop}
                         onChange={async (e) => {
-                          await sendGameCommand({
+                          await execCommand({
                             cmd: "set_intercrop",
                             plot_id: p.plot_id,
                             intercrop: e.target.value,
@@ -407,7 +416,7 @@ export function Era1Console({
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
@@ -434,12 +443,14 @@ export function Era1Console({
               label="垂钓人力"
               drawer={drawer}
               onDone={refreshDrawer}
+              onCommand={execCommand}
             />
             <button
               className="btn-plain"
               disabled={fishing.bottle_count === 0}
+              title={fishing.bottle_count === 0 ? "暂无待拆漂流瓶" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "open_bottle" });
+                await execCommand({ cmd: "open_bottle" });
                 await refreshDrawer();
               }}
             >
@@ -461,7 +472,7 @@ export function Era1Console({
                 className={`btn-plain ${b.active ? "btn-active" : ""}`}
                 title={b.desc}
                 onClick={async () => {
-                  await sendGameCommand({ cmd: "apply_bait", bait_id: b.id });
+                  await execCommand({ cmd: "apply_bait", bait_id: b.id });
                   await refreshDrawer();
                 }}
               >
@@ -469,7 +480,7 @@ export function Era1Console({
               </button>
             ))}
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>钓点</th>
@@ -488,8 +499,9 @@ export function Era1Console({
                     <button
                       className="btn-plain"
                       disabled={s.active}
+                      title={s.active ? "当前正在该钓点垂钓" : undefined}
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "select_fishing_spot", spot_id: s.id });
+                        await execCommand({ cmd: "select_fishing_spot", spot_id: s.id });
                         await refreshDrawer();
                       }}
                     >
@@ -499,7 +511,7 @@ export function Era1Console({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
@@ -519,8 +531,9 @@ export function Era1Console({
             <button
               className="btn-plain btn-primary"
               disabled={inventory.items.every((i) => i.locked || i.quantity === 0)}
+              title={inventory.items.every((i) => i.locked || i.quantity === 0) ? "当前筛选范围内无可出售的未锁定库存" : undefined}
               onClick={async () => {
-                await sendGameCommand({
+                await execCommand({
                   cmd: "sell_all",
                   category: invFilter === "all" ? null : invFilter,
                 });
@@ -532,7 +545,7 @@ export function Era1Console({
             <button
               className="btn-plain"
               onClick={async () => {
-                await sendGameCommand({ cmd: "upgrade_warehouse" });
+                await execCommand({ cmd: "upgrade_warehouse" });
                 await refreshDrawer();
               }}
             >
@@ -542,7 +555,7 @@ export function Era1Console({
             <button
               className="btn-plain"
               onClick={async () => {
-                await sendGameCommand({ cmd: "toggle_auto_sell" });
+                await execCommand({ cmd: "toggle_auto_sell" });
                 await refreshDrawer();
               }}
             >
@@ -570,7 +583,7 @@ export function Era1Console({
               </button>
             ))}
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>物品名称</th>
@@ -619,7 +632,7 @@ export function Era1Console({
                       <button
                         className="btn-plain"
                         onClick={async () => {
-                          await sendGameCommand({
+                          await execCommand({
                             cmd: "toggle_item_lock",
                             item_id: item.item_id,
                           });
@@ -631,8 +644,9 @@ export function Era1Console({
                       <button
                         className="btn-plain"
                         disabled={item.locked || item.quantity === 0}
+                        title={item.locked ? "该物品已锁定，不可出售" : item.quantity === 0 ? "库存为 0" : undefined}
                         onClick={async () => {
-                          await sendGameCommand({
+                          await execCommand({
                             cmd: "sell_item",
                             item_id: item.item_id,
                             amount: 0,
@@ -647,7 +661,7 @@ export function Era1Console({
                 ))
               )}
             </tbody>
-          </table>
+          </table></div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
@@ -656,8 +670,19 @@ export function Era1Console({
               <HelpTip text="小萝卜永久免费兜底（归零自动补 5 颗）。收获时基础 35% 概率留种，也可在此用铜钱直购或从漂流瓶/采集/旅人获得。" />
             </strong>
           </div>
+          {inventory.seeds.length > 18 && (
+            <div style={{ marginBottom: 6 }}>
+              <button
+                type="button"
+                className="btn-plain"
+                onClick={() => setShowAllSeeds((v) => !v)}
+              >
+                {showAllSeeds ? "收起（仅显示前 18 项）" : `展开全部种子 (${inventory.seeds.length})`}
+              </button>
+            </div>
+          )}
           <div className="seed-grid">
-            {inventory.seeds.slice(0, 18).map((s) => (
+            {(showAllSeeds ? inventory.seeds : inventory.seeds.slice(0, 18)).map((s) => (
               <div key={s.crop_id} className="seed-chip">
                 <span>
                   {s.name}：<strong>{s.count}</strong>
@@ -665,7 +690,7 @@ export function Era1Console({
                 <button
                   className="btn-plain"
                   onClick={async () => {
-                    await sendGameCommand({ cmd: "buy_seed", crop_id: s.crop_id, qty: 5 });
+                    await execCommand({ cmd: "buy_seed", crop_id: s.crop_id, qty: 5 });
                     await refreshDrawer();
                   }}
                 >
@@ -690,15 +715,16 @@ export function Era1Console({
             <button
               className="btn-plain btn-primary"
               disabled={tasksPanel.claimable_count === 0}
+              title={tasksPanel.claimable_count === 0 ? "暂无可领取的任务奖励" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "claim_all_tasks" });
+                await execCommand({ cmd: "claim_all_tasks" });
                 await refreshDrawer();
               }}
             >
               一键领取全部 ({tasksPanel.claimable_count})
             </button>
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>任务目标</th>
@@ -719,8 +745,9 @@ export function Era1Console({
                     <button
                       className="btn-plain"
                       disabled={!t.claimable}
+                      title={!t.claimable ? "任务进度尚未达成" : undefined}
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "claim_task", task_id: t.task_id });
+                        await execCommand({ cmd: "claim_task", task_id: t.task_id });
                         await refreshDrawer();
                       }}
                     >
@@ -730,7 +757,7 @@ export function Era1Console({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
@@ -741,8 +768,9 @@ export function Era1Console({
             <button
               className="btn-plain btn-primary"
               disabled={tasksPanel.claimable_milestones === 0}
+              title={tasksPanel.claimable_milestones === 0 ? "暂无可领取的里程碑奖励" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "claim_all_milestones" });
+                await execCommand({ cmd: "claim_all_milestones" });
                 await refreshDrawer();
               }}
             >
@@ -756,12 +784,12 @@ export function Era1Console({
             </button>
             <button
               className={`btn-plain ${milestoneFilter === "all" ? "btn-active" : ""}`}
-              onClick={() => setMilestoneFilter("all")}
+              onClick={() => { setMilestoneFilter("all"); setShowAllMilestones((v) => !v); }}
             >
-              显示全部已见 ({tasksPanel.milestones.length})
+              {milestoneFilter === "all" && showAllMilestones ? `显示全部 (${tasksPanel.milestones.length}) · 再次点击收起` : `显示全部已见 (${tasksPanel.milestones.length})`}
             </button>
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>里程碑</th>
@@ -773,7 +801,7 @@ export function Era1Console({
             <tbody>
               {tasksPanel.milestones
                 .filter((m) => milestoneFilter === "all" || !m.claimed)
-                .slice(0, 24)
+                .slice(0, showAllMilestones ? tasksPanel.milestones.length : 24)
                 .map((m) => (
                   <tr key={m.id}>
                     <td>{m.title}</td>
@@ -785,8 +813,9 @@ export function Era1Console({
                       <button
                         className="btn-plain"
                         disabled={!m.claimable || m.claimed}
+                        title={m.claimed ? "已领取该里程碑奖励" : !m.claimable ? `尚未达成条件（${m.progress}/${m.target}）` : undefined}
                         onClick={async () => {
-                          await sendGameCommand({ cmd: "claim_milestone", milestone_id: m.id });
+                          await execCommand({ cmd: "claim_milestone", milestone_id: m.id });
                           await refreshDrawer();
                         }}
                       >
@@ -796,7 +825,7 @@ export function Era1Console({
                   </tr>
                 ))}
             </tbody>
-          </table>
+          </table></div>
 
           {wonderPanel && (
             <>
@@ -807,7 +836,7 @@ export function Era1Console({
                   <HelpTip text="每隔数分钟会有 8 类旅人之一到访，可二选一获取铜钱或时间沙漏；同时可根据农谚线索竞猜下次气象变化。" />
                 </strong>
               </div>
-              <table className="l3-table">
+              <div className="table-scroll"><table className="l3-table">
                 <tbody>
                   <tr>
                     <td>
@@ -818,7 +847,7 @@ export function Era1Console({
                           {wonderPanel.events.pending_traveler.intro}
                         </div>
                       ) : (
-                        <div style={{ marginTop: 4, color: "#57606a" }}>
+                        <div style={{ marginTop: 4, color: "var(--ink-secondary)" }}>
                           暂无旅人来访（预计 {wonderPanel.events.next_traveler_secs}s 后路过）
                         </div>
                       )}
@@ -829,7 +858,7 @@ export function Era1Console({
                           <button
                             className="btn-plain btn-primary"
                             onClick={async () => {
-                              await sendGameCommand({ cmd: "resolve_traveler", choice: 0 });
+                              await execCommand({ cmd: "resolve_traveler", choice: 0 });
                               await refreshDrawer();
                             }}
                           >
@@ -838,7 +867,7 @@ export function Era1Console({
                           <button
                             className="btn-plain"
                             onClick={async () => {
-                              await sendGameCommand({ cmd: "resolve_traveler", choice: 1 });
+                              await execCommand({ cmd: "resolve_traveler", choice: 1 });
                               await refreshDrawer();
                             }}
                           >
@@ -872,8 +901,9 @@ export function Era1Console({
                             key={wk}
                             className="btn-plain"
                             disabled={Boolean(wonderPanel.events.guessed_weather_name)}
+                            title={wonderPanel.events.guessed_weather_name ? "本轮已竞猜气象，请等待结算" : undefined}
                             onClick={async () => {
-                              await sendGameCommand({ cmd: "place_weather_guess", weather_kind: wk });
+                              await execCommand({ cmd: "place_weather_guess", weather_kind: wk });
                               await refreshDrawer();
                             }}
                           >
@@ -884,7 +914,7 @@ export function Era1Console({
                     </td>
                   </tr>
                 </tbody>
-              </table>
+              </table></div>
             </>
           )}
         </div>
@@ -921,7 +951,7 @@ export function Era1Console({
               ),
             )}
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>科技名称</th>
@@ -942,8 +972,9 @@ export function Era1Console({
                     <button
                       className="btn-plain"
                       disabled={tech.unlocked}
+                      title={tech.unlocked ? "该科技已研发完成" : undefined}
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "unlock_tech", tech_id: tech.id });
+                        await execCommand({ cmd: "unlock_tech", tech_id: tech.id });
                         await refreshDrawer();
                       }}
                     >
@@ -953,7 +984,7 @@ export function Era1Console({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
@@ -983,34 +1014,15 @@ export function Era1Console({
 
       {activeTab === "compendium" && compendiumPanel && (
         <div className="l3-panel">
-          <div className="heirloom-subnav">
-            <button
-              type="button"
-              className={`btn-tiny ${e1CompSubView === "compendium" ? "active" : ""}`}
-              onClick={() => setE1CompSubView("compendium")}
-            >
-              线索图鉴与丰收祭
-            </button>
-            <button
-              type="button"
-              className={`btn-tiny ${e1CompSubView === "heirloom" ? "active" : ""}`}
-              onClick={() => {
-                setE1CompSubView("heirloom");
-                onRefreshHeirloom();
-              }}
-            >
-              传家宝与编年史{readyHeirloomBadge ? ` (${readyHeirloomBadge})` : ""}
-            </button>
-          </div>
-          {e1CompSubView === "heirloom" ? (
-            <HeirloomChronicleView
-              panel={heirloomPanel}
-              onCommand={(cmd) => execCommand(cmd)}
-              onRefresh={() => {
-                onRefreshHeirloom();
-              }}
-            />
-          ) : (
+          <CompendiumShell
+            subView={e1CompSubView}
+            onChangeSubView={setE1CompSubView}
+            heirloomPanel={heirloomPanel}
+            onRefreshHeirloom={onRefreshHeirloom}
+            onCommand={execCommand}
+            compendiumLabel="线索图鉴与丰收祭"
+            readyHeirloomBadge={readyHeirloomBadge}
+          >
             <>
           <div className="l3-toolbar">
             <strong>
@@ -1030,7 +1042,7 @@ export function Era1Console({
                     disabled={cl.count === 0}
                     title={cl.source_desc}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "use_clue", clue_id: cl.id });
+                      await execCommand({ cmd: "use_clue", clue_id: cl.id });
                       await refreshDrawer();
                     }}
                   >
@@ -1038,7 +1050,7 @@ export function Era1Console({
                   </button>
                 ))}
               </div>
-              <table className="l3-table">
+              <div className="table-scroll"><table className="l3-table">
                 <thead>
                   <tr>
                     <th>手账分类</th>
@@ -1057,7 +1069,7 @@ export function Era1Console({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
 
               <div className="l3-toolbar" style={{ marginTop: 14 }}>
                 <span>图鉴状态筛选：</span>
@@ -1079,9 +1091,22 @@ export function Era1Console({
                 ))}
               </div>
               <div className="ecology-grid">
+                {compendiumPanel.compendium.entries.length > 60 && (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <button
+                      type="button"
+                      className="btn-plain"
+                      onClick={() => setShowAllCompendium((v) => !v)}
+                    >
+                      {showAllCompendium
+                        ? "收起图鉴（仅显示前 60 项）"
+                        : `展开全部图鉴 (${compendiumPanel.compendium.entries.length})`}
+                    </button>
+                  </div>
+                )}
                 {compendiumPanel.compendium.entries
                   .filter((e) => compendiumFilter === "all" || e.state === compendiumFilter)
-                  .slice(0, 60)
+                  .slice(0, showAllCompendium ? compendiumPanel.compendium.entries.length : 60)
                   .map((e) => (
                     <div
                       key={e.id}
@@ -1115,8 +1140,9 @@ export function Era1Console({
                   <button
                     className="btn-plain btn-primary"
                     disabled={!compendiumPanel.endgame.can_complete_festival}
+                    title={!compendiumPanel.endgame.can_complete_festival ? "尚未满足十里丰收祭举办条件" : undefined}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "complete_harvest_festival" });
+                      await execCommand({ cmd: "complete_harvest_festival" });
                       await refreshDrawer();
                     }}
                   >
@@ -1127,7 +1153,7 @@ export function Era1Console({
                     <button
                       className="btn-plain btn-primary"
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "toggle_farm_manager" });
+                        await execCommand({ cmd: "toggle_farm_manager" });
                         await refreshDrawer();
                       }}
                     >
@@ -1137,7 +1163,7 @@ export function Era1Console({
                       <button
                         className="btn-plain btn-primary"
                         onClick={async () => {
-                          await sendGameCommand({ cmd: "enter_era2" });
+                          await execCommand({ cmd: "enter_era2" });
                           await refreshDrawer();
                           onSwitchEra("era2");
                         }}
@@ -1148,7 +1174,7 @@ export function Era1Console({
                   </div>
                 )}
               </div>
-              <table className="l3-table">
+              <div className="table-scroll"><table className="l3-table">
                 <thead>
                   <tr>
                     <th>丰收祭考核条件</th>
@@ -1167,7 +1193,7 @@ export function Era1Console({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               <div className="l3-toolbar">
                 <div>
                   <strong>向时代 2【自给家园】继承清单：</strong>
@@ -1179,7 +1205,7 @@ export function Era1Console({
                 </div>
               </div>
             </>
-          )}
+          </CompendiumShell>
         </div>
       )}
 
@@ -1197,9 +1223,10 @@ export function Era1Console({
               label="采集人力"
               drawer={drawer}
               onDone={refreshDrawer}
+              onCommand={execCommand}
             />
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>采集区域</th>
@@ -1220,8 +1247,9 @@ export function Era1Console({
                     <button
                       className="btn-plain"
                       disabled={z.active}
+                      title={z.active ? "当前正在该荒野区域采集" : undefined}
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "select_forage_zone", zone_id: z.id });
+                        await execCommand({ cmd: "select_forage_zone", zone_id: z.id });
                         await refreshDrawer();
                       }}
                     >
@@ -1231,7 +1259,7 @@ export function Era1Console({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
@@ -1243,7 +1271,7 @@ export function Era1Console({
               <span className="badge-warn">{companionsPanel.weather_forecast}</span>
             )}
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>伴侣</th>
@@ -1269,7 +1297,7 @@ export function Era1Console({
                       <button
                         className="btn-plain btn-primary"
                         onClick={async () => {
-                          await sendGameCommand({ cmd: "unlock_companion", companion_id: c.id });
+                          await execCommand({ cmd: "unlock_companion", companion_id: c.id });
                           await refreshDrawer();
                         }}
                       >
@@ -1279,8 +1307,9 @@ export function Era1Console({
                       <button
                         className="btn-plain"
                         disabled={c.level >= c.max_level}
+                        title={c.level >= c.max_level ? "已达最高等级" : undefined}
                         onClick={async () => {
-                          await sendGameCommand({ cmd: "feed_companion", companion_id: c.id });
+                          await execCommand({ cmd: "feed_companion", companion_id: c.id });
                           await refreshDrawer();
                         }}
                       >
@@ -1291,7 +1320,7 @@ export function Era1Console({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
@@ -1308,6 +1337,7 @@ export function Era1Console({
               label="锻造人力"
               drawer={drawer}
               onDone={refreshDrawer}
+              onCommand={execCommand}
             />
             {craftPanel.tools.active_forge && (
               <span className="badge-warn">
@@ -1316,7 +1346,7 @@ export function Era1Console({
               </span>
             )}
           </div>
-          <table className="l3-table">
+          <div className="table-scroll"><table className="l3-table">
             <thead>
               <tr>
                 <th>农具</th>
@@ -1330,7 +1360,7 @@ export function Era1Console({
                 <tr key={t.id}>
                   <td>
                     <strong>{t.name}</strong>
-                    <div style={{ fontSize: 10, color: "#57606a" }}>{t.desc}</div>
+                    <div style={{ fontSize: 10, color: "var(--ink-secondary)" }}>{t.desc}</div>
                   </td>
                   <td>
                     {t.tier_label} · 锋利 {t.sharpness_pct}%
@@ -1348,7 +1378,7 @@ export function Era1Console({
                               title="点击锁定/解锁词条（需 ≥2 槽）"
                               onClick={async () => {
                                 if (!aid) return;
-                                await sendGameCommand({
+                                await execCommand({
                                   cmd: "toggle_lock_affix",
                                   tool_id: t.id,
                                   affix_id: aid,
@@ -1371,7 +1401,7 @@ export function Era1Console({
                       <button
                         className="btn-plain"
                         onClick={async () => {
-                          await sendGameCommand({ cmd: "upgrade_tool", tool_id: t.id });
+                          await execCommand({ cmd: "upgrade_tool", tool_id: t.id });
                           await refreshDrawer();
                         }}
                       >
@@ -1381,7 +1411,7 @@ export function Era1Console({
                     <button
                       className="btn-plain"
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "reforge_tool", tool_id: t.id });
+                        await execCommand({ cmd: "reforge_tool", tool_id: t.id });
                         await refreshDrawer();
                       }}
                     >
@@ -1390,8 +1420,9 @@ export function Era1Console({
                     <button
                       className="btn-plain"
                       disabled={drawer.hud.workflow_energy < 10}
+                      title={drawer.hud.workflow_energy < 10 ? "精力不足（需 10 点精力）" : undefined}
                       onClick={async () => {
-                        await sendGameCommand({ cmd: "focus_reforge_tool", tool_id: t.id });
+                        await execCommand({ cmd: "focus_reforge_tool", tool_id: t.id });
                         await refreshDrawer();
                       }}
                     >
@@ -1401,7 +1432,7 @@ export function Era1Console({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <div className="l3-toolbar" style={{ marginTop: 14 }}>
             <strong>
@@ -1419,7 +1450,7 @@ export function Era1Console({
                 disabled={tm.unlocked}
                 title={tm.desc}
                 onClick={async () => {
-                  await sendGameCommand({ cmd: "unlock_totem", totem_id: tm.id });
+                  await execCommand({ cmd: "unlock_totem", totem_id: tm.id });
                   await refreshDrawer();
                 }}
               >
@@ -1437,7 +1468,7 @@ export function Era1Console({
                   value={slot.totem_id ?? ""}
                   onChange={async (e) => {
                     const val = e.target.value;
-                    await sendGameCommand({
+                    await execCommand({
                       cmd: "place_totem",
                       slot: slot.slot,
                       totem_id: val === "" ? null : val,
@@ -1474,7 +1505,7 @@ export function Era1Console({
             <button
               className="btn-plain"
               onClick={async () => {
-                await sendGameCommand({ cmd: "toggle_tea_auto_refill" });
+                await execCommand({ cmd: "toggle_tea_auto_refill" });
                 await refreshDrawer();
               }}
             >
@@ -1500,7 +1531,7 @@ export function Era1Console({
                   <button
                     className="btn-plain"
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "brew_tea", tea_id: tea.id });
+                      await execCommand({ cmd: "brew_tea", tea_id: tea.id });
                       await refreshDrawer();
                     }}
                   >
@@ -1509,8 +1540,9 @@ export function Era1Console({
                   <button
                     className="btn-plain"
                     disabled={Boolean(craftPanel.tea.drying_tea_name)}
+                    title={craftPanel.tea.drying_tea_name ? `正在晾晒「${craftPanel.tea.drying_tea_name}」` : undefined}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "dry_tea", tea_id: tea.id });
+                      await execCommand({ cmd: "dry_tea", tea_id: tea.id });
                       await refreshDrawer();
                     }}
                   >
@@ -1533,8 +1565,9 @@ export function Era1Console({
                 <button
                   className="btn-plain"
                   disabled={ecologyPanel.trap_lamp_built}
+                  title={ecologyPanel.trap_lamp_built ? "诱虫灯已建造" : undefined}
                   onClick={async () => {
-                    await sendGameCommand({ cmd: "build_insect_trap" });
+                    await execCommand({ cmd: "build_insect_trap" });
                     await refreshDrawer();
                   }}
                 >
@@ -1556,7 +1589,7 @@ export function Era1Console({
                     value={equippedId ?? ""}
                     onChange={async (e) => {
                       const val = e.target.value;
-                      await sendGameCommand({
+                      await execCommand({
                         cmd: "equip_insect_aura",
                         slot: idx,
                         insect_id: val === "" ? null : val,
@@ -1597,6 +1630,15 @@ export function Era1Console({
       )}
 
       {activeTab === "wonder" && wonderPanel && (
+        <>
+          <MicroGuideStrip
+            guideKey="e1_wonder"
+            steps={[
+              { label: "派驻 ≥1 名育种人力", done: e1Alloc("breeding") > 0 || wonderPanel.genetics.unlocked_count > 0 },
+              { label: "发起双亲杂交授粉", done: Boolean(wonderPanel.genetics.active_parent_a) || wonderPanel.genetics.unlocked_count > 0 },
+              { label: "嫁接果树或培育盆景", done: wonderPanel.genetics.grafts.length > 0 || wonderPanel.bonsai.stage > 1 },
+            ]}
+          />
         <div className="l3-panel">
           <div className="l3-toolbar">
             <strong>
@@ -1610,6 +1652,7 @@ export function Era1Console({
               label="育种人力"
               drawer={drawer}
               onDone={refreshDrawer}
+              onCommand={execCommand}
             />
             {wonderPanel.genetics.active_parent_a ? (
               <span>
@@ -1620,8 +1663,9 @@ export function Era1Console({
                     className="btn-plain"
                     style={{ marginLeft: 8 }}
                     disabled={drawer.hud.workflow_energy < 30}
+                    title={drawer.hud.workflow_energy < 30 ? "精力不足（需 30 点精力）" : undefined}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "catalyze_breeding" });
+                      await execCommand({ cmd: "catalyze_breeding" });
                       await refreshDrawer();
                     }}
                   >
@@ -1638,7 +1682,7 @@ export function Era1Console({
                     className="btn-plain btn-primary"
                     style={{ marginLeft: 8 }}
                     onClick={async () => {
-                      await sendGameCommand({ cmd: "claim_breeding" });
+                      await execCommand({ cmd: "claim_breeding" });
                       await refreshDrawer();
                     }}
                   >
@@ -1672,7 +1716,7 @@ export function Era1Console({
                 <button
                   className="btn-plain btn-primary"
                   onClick={async () => {
-                    await sendGameCommand({
+                    await execCommand({
                       cmd: "start_breeding",
                       parent_a: breedParentA,
                       parent_b: breedParentB,
@@ -1728,8 +1772,9 @@ export function Era1Console({
             <button
               className="btn-plain"
               disabled={wonderPanel.genetics.grafts.length >= wonderPanel.genetics.max_grafts}
+              title={wonderPanel.genetics.grafts.length >= wonderPanel.genetics.max_grafts ? "果树嫁接数量已达上限" : undefined}
               onClick={async () => {
-                await sendGameCommand({
+                await execCommand({
                   cmd: "graft_trees",
                   tree_a: graftTreeA,
                   tree_b: graftTreeB,
@@ -1755,8 +1800,9 @@ export function Era1Console({
             <button
               className="btn-plain"
               disabled={wonderPanel.bonsai.stage >= wonderPanel.bonsai.max_stage}
+              title={wonderPanel.bonsai.stage >= wonderPanel.bonsai.max_stage ? "盆景已培育至最高阶" : undefined}
               onClick={async () => {
-                await sendGameCommand({ cmd: "nurture_bonsai" });
+                await execCommand({ cmd: "nurture_bonsai" });
                 await refreshDrawer();
               }}
             >
@@ -1779,6 +1825,7 @@ export function Era1Console({
             ))}
           </div>
         </div>
+        </>
       )}
     </>
   );

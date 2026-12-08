@@ -19,6 +19,7 @@ export function App() {
   const engine = usePollingEngine();
   const {
     route,
+    authError,
     hud,
     drawer,
     saveStatus,
@@ -49,6 +50,13 @@ export function App() {
   } = engine;
 
   const [captureExcluded, setCaptureExcludedState] = useState<boolean>(true);
+  const [silentSlacking, setSilentSlacking] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("game1_silent_slacking") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [themeDim, setThemeDim] = useState<boolean>(() => {
     try {
       return localStorage.getItem("game1_theme_dim") === "1";
@@ -67,6 +75,14 @@ export function App() {
     }
   }, [themeDim, route]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem("game1_silent_slacking", silentSlacking ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+  }, [silentSlacking]);
+
   if (route === "l1") {
     return (
       <L1BarView
@@ -74,6 +90,7 @@ export function App() {
         saveStatus={saveStatus}
         tickerTick={tickerTick}
         sensor={sensor}
+        silentSlacking={silentSlacking}
         onChangeSensorMode={(next) => void changeSensorMode(next)}
         onHoverPausedChange={setL1HoverPaused}
       />
@@ -209,12 +226,20 @@ export function App() {
           }}
           themeDim={themeDim}
           onToggleTheme={setThemeDim}
+          silentSlacking={silentSlacking}
+          onToggleSilentSlacking={setSilentSlacking}
           sensorMode={sensor}
           onChangeSensorMode={(next) => void changeSensorMode(next)}
           saveStatus={saveStatus}
         />
 
         <main className="hmi-workspace">
+          {authError && (
+            <div className="save-error-banner" role="alert" style={{ marginBottom: 12 }}>
+              <strong>会话令牌缺失或已失效</strong>
+              <span>请通过桌面浮条或托盘重新打开控制台以获取会话令牌</span>
+            </div>
+          )}
           {drawer.last_offline_report?.show_digest && (
             <OfflineDigestCard
               report={drawer.last_offline_report}

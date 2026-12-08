@@ -17,7 +17,9 @@ import type {
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
-import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { ConfirmButton } from "./components/hmi/ConfirmButton";
+import { CompendiumShell } from "./components/hmi/CompendiumShell";
+import { UnifiedTechFilterBar } from "./components/hmi/UnifiedTechFilterBar";
 
 export type Era5TabId =
   | "provinces"
@@ -84,6 +86,7 @@ export function Era5Console({
   const [selectedSpyTarget, setSelectedSpyTarget] = useState("nei_maritime");
   const [selectedSeaId, setSelectedSeaId] = useState("sea_emerald");
   const [techBranch, setTechBranch] = useState("all");
+  const [techHideUnlocked, setTechHideUnlocked] = useState(false);
   const [compSubView, setCompSubView] = useState<"compendium" | "heirloom">("compendium");
 
   if (!overview?.unlocked) {
@@ -165,7 +168,7 @@ export function Era5Console({
                     />
                     <div className="row-actions">
                       {p.next_upgrade_cost != null && (
-                        <button
+                        <button className="btn-secondary"
                           onClick={(e) =>
                             onCommand(
                               { cmd: "upgrade_era5_province", province_id: p.id },
@@ -178,7 +181,7 @@ export function Era5Console({
                         </button>
                       )}
                       {!p.counter_facility_built && (
-                        <button
+                        <button className="btn-secondary"
                           onClick={(e) =>
                             onCommand(
                               { cmd: "build_era5_province_facility", province_id: p.id },
@@ -195,8 +198,9 @@ export function Era5Console({
                 ) : (
                   <div className="row-actions">
                     <span className="muted">能力锁：{p.unlock_gate_desc}</span>
-                    <button
+                    <button className="btn-secondary"
                       disabled={!p.can_open}
+                      title={!p.can_open ? `未解锁：${p.unlock_gate_desc}` : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "open_era5_province", province_id: p.id }, "开拓", e)
                       }
@@ -283,7 +287,7 @@ export function Era5Console({
                 <HelpTip text="保证金返还不计入时代 5 新增收入，仅净盈利计入。消耗 35 点行政执行力可开启 10 分钟内幕精准锁盘（免手续费且免疫爆仓）。" />
               </h3>
               <div className="row-actions">
-                <button
+                <button className="btn-secondary"
                   onClick={(e) =>
                     onCommand({ cmd: "era5_focus_futures_insider_lock" }, "锁盘10m", e)
                   }
@@ -333,8 +337,9 @@ export function Era5Console({
                     </span>
                   </div>
                   <div className="row-actions">
-                    <button
+                    <button className="btn-secondary"
                       disabled={!c.unlocked}
+                      title={!c.unlocked ? "需先开拓对应行省或解锁该合约" : undefined}
                       onClick={(e) =>
                         onCommand(
                           {
@@ -353,8 +358,9 @@ export function Era5Console({
                     >
                       做多
                     </button>
-                    <button
+                    <button className="btn-secondary"
                       disabled={!c.unlocked}
+                      title={!c.unlocked ? "需先开拓对应行省或解锁该合约" : undefined}
                       onClick={(e) =>
                         onCommand(
                           {
@@ -382,15 +388,17 @@ export function Era5Console({
                 <strong>当前持仓（{futuresWarehouse.positions.length} 笔）</strong>
                 <div className="row-actions" style={{ flexWrap: "wrap", marginTop: 6 }}>
                   {futuresWarehouse.positions.map((pos) => (
-                    <button
+                    <ConfirmButton
+                      className="btn-secondary"
                       key={pos.id}
-                      onClick={(e) =>
+                      confirmText={`确认平仓 #${pos.id}？`}
+                      onConfirm={(e) =>
                         onCommand({ cmd: "close_era5_futures", position_id: pos.id }, "平仓", e)
                       }
                     >
                       平仓 #{pos.id} {pos.contract_name} ({pos.is_long ? "多" : "空"} {pos.leverage}x · 浮盈{" "}
                       {pos.unrealized_pnl.toFixed(0)})
-                    </button>
+                    </ConfirmButton>
                   ))}
                 </div>
               </div>
@@ -430,7 +438,7 @@ export function Era5Console({
                     />
                   </label>
                   <button
-                    className={futuresWarehouse.quant_rule.enabled ? "" : "btn-primary"}
+                    className={futuresWarehouse.quant_rule.enabled ? "btn-secondary" : "btn-primary"}
                     onClick={() =>
                       onCommand({
                         cmd: "set_era5_quant_grid",
@@ -478,7 +486,7 @@ export function Era5Console({
                     {line.line_name}（队列 {line.queues}/{line.max_queues} · 累计 {line.total_batches} 批）
                   </strong>
                   {line.next_queue_cost != null && (
-                    <button
+                    <button className="btn-secondary"
                       onClick={(e) =>
                         onCommand(
                           { cmd: "upgrade_era5_industry_queues", line_id: line.line_id },
@@ -548,7 +556,7 @@ export function Era5Console({
                     {r.built ? (
                       <span className="pill">已贯通 +{r.throughput_bonus_pct}%</span>
                     ) : (
-                      <button
+                      <button className="btn-secondary"
                         onClick={(e) =>
                           onCommand({ cmd: "build_era5_railway", railway_id: r.id }, "贯通", e)
                         }
@@ -563,9 +571,10 @@ export function Era5Console({
             <h4 style={{ marginTop: 12 }}>8 种专列编组（{railwaysGovernors.owned_trains_count}/8）</h4>
             <div className="row-actions" style={{ flexWrap: "wrap" }}>
               {railwaysGovernors.trains.map((t) => (
-                <button
+                <button className="btn-secondary"
                   key={t.id}
                   disabled={t.owned}
+                  title={t.owned ? "已购置该专列" : undefined}
                   onClick={(e) => onCommand({ cmd: "buy_era5_train", train_id: t.id }, "购置专列", e)}
                 >
                   {t.name} {t.owned ? "✓" : `(${t.cost_pounds.toLocaleString()})`}
@@ -618,7 +627,7 @@ export function Era5Console({
               </h3>
               <div className="row-actions">
                 {[0, 1, 2].map((slot) => (
-                  <button
+                  <button className="btn-secondary"
                     key={slot}
                     onClick={() =>
                       onCommand({
@@ -647,8 +656,9 @@ export function Era5Console({
                 <div key={r.id} className="sub-card">
                   <div className="panel-header-row">
                     <strong>{r.name}</strong>
-                    <button
+                    <button className="btn-secondary"
                       disabled={r.active}
+                      title={r.active ? "当前已处于该政体" : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "switch_era5_regime", regime_id: r.id }, r.name, e)
                       }
@@ -678,7 +688,7 @@ export function Era5Console({
               {cabinetPolicy.policies
                 .filter((pol) => policyCategory === "all" || pol.category === policyCategory)
                 .map((pol) => (
-                <button
+                <button className="btn-secondary"
                   key={pol.id}
                   onClick={(e) => {
                     if (!pol.unlocked) {
@@ -710,7 +720,7 @@ export function Era5Console({
                       {n.name} ({n.ministry})
                     </strong>
                     {!n.hired ? (
-                      <button
+                      <button className="btn-secondary"
                         onClick={(e) =>
                           onCommand({ cmd: "hire_era5_notable", notable_id: n.id }, "招募", e)
                         }
@@ -718,8 +728,9 @@ export function Era5Console({
                         招募（{n.hire_cost_pounds.toLocaleString()}）
                       </button>
                     ) : (
-                      <button
+                      <button className="btn-secondary"
                         disabled={n.appointed}
+                        title={n.appointed ? "该名士已委任内阁职位" : undefined}
                         onClick={(e) =>
                           onCommand(
                             {
@@ -745,6 +756,14 @@ export function Era5Console({
 
       {activeTab === "diplomacy_museum" && diplomacyMuseum && (
         <div className="era-console-stack">
+          <MicroGuideStrip
+            guideKey="e5_diplomacy"
+            steps={[
+              { label: "派遣使节或签署关税/留学协议", done: diplomacyMuseum.neighbors.some((n) => n.tariff_pact || n.student_exchange) },
+              { label: "完成至少 1 次暗战任务", done: diplomacyMuseum.completed_spy_missions > 0 },
+              { label: "和平同化邻邦或策展博物院", done: diplomacyMuseum.assimilated_neighbors_count > 0 },
+            ]}
+          />
           <div className="panel-card">
             <div className="panel-header-row">
               <h3>
@@ -774,7 +793,7 @@ export function Era5Console({
                     同化软实力门槛 {nei.assimilation_soft_power} · 朝贡 +{nei.tribute_pounds_per_sec}/s
                   </div>
                   <div className="row-actions">
-                    <button
+                    <button className="btn-secondary"
                       onClick={(e) =>
                         onCommand({
                           cmd: "era5_diplomacy_action",
@@ -785,8 +804,9 @@ export function Era5Console({
                     >
                       派使节
                     </button>
-                    <button
+                    <button className="btn-secondary"
                       disabled={nei.tariff_pact}
+                      title={nei.tariff_pact ? "已签署关税互惠协议" : undefined}
                       onClick={() =>
                         onCommand({
                           cmd: "era5_diplomacy_action",
@@ -797,8 +817,9 @@ export function Era5Console({
                     >
                       {nei.tariff_pact ? "关税✓" : "关税同盟"}
                     </button>
-                    <button
+                    <button className="btn-secondary"
                       disabled={nei.student_exchange}
+                      title={nei.student_exchange ? "已派遣留学生" : undefined}
                       onClick={() =>
                         onCommand({
                           cmd: "era5_diplomacy_action",
@@ -809,8 +830,9 @@ export function Era5Console({
                     >
                       {nei.student_exchange ? "留学✓" : "留学互换"}
                     </button>
-                    <button
+                    <button className="btn-secondary"
                       disabled={nei.assimilated}
+                      title={nei.assimilated ? "该邻邦已完成文化同化" : undefined}
                       onClick={(e) =>
                         onCommand(
                           {
@@ -832,7 +854,7 @@ export function Era5Console({
             <div className="sub-card" style={{ marginTop: 10 }}>
               <div className="panel-header-row">
                 <strong>情报间谍网（在潜 {diplomacyMuseum.active_spy_missions.length} 组）</strong>
-                <button
+                <button className="btn-secondary"
                   onClick={(e) => onCommand({ cmd: "era5_focus_spy_lightning" }, "闪电行动", e)}
                 >
                   特工闪电行动（30 执行力 · 零暴露秒结）
@@ -859,7 +881,7 @@ export function Era5Console({
                     </option>
                   ))}
                 </select>
-                <button
+                <button className="btn-secondary"
                   onClick={(e) =>
                     onCommand(
                       {
@@ -887,8 +909,9 @@ export function Era5Console({
                 <div key={w.id} className="sub-card">
                   <div className="panel-header-row">
                     <strong>{w.name}</strong>
-                    <button
+                    <button className="btn-secondary"
                       disabled={w.displayed}
+                      title={w.displayed ? "该展馆已策展陈列" : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "display_era5_museum_wing", wing_id: w.id }, "策展", e)
                       }
@@ -908,12 +931,20 @@ export function Era5Console({
 
       {activeTab === "ocean_voyage" && oceanVoyage && (
         <div className="panel-card">
+          <MicroGuideStrip
+            guideKey="e5_voyage"
+            steps={[
+              { label: "建造至少 1 艘远洋舰船", done: oceanVoyage.ships.some((s) => s.owned_count > 0) },
+              { label: "派遣舰队远洋探索", done: oceanVoyage.active_fleets_count > 0 || oceanVoyage.discovered_islands_count > 0 },
+              { label: "发现首座奇遇岛屿", done: oceanVoyage.discovered_islands_count > 0 },
+            ]}
+          />
           <div className="panel-header-row">
             <h3>
               大航海远洋舰队（奇遇岛 {oceanVoyage.discovered_islands_count}/{oceanVoyage.total_islands_count} · 在航 {oceanVoyage.active_fleets_count}/{oceanVoyage.max_fleets}）
             </h3>
             <div className="row-actions">
-              <button onClick={(e) => onCommand({ cmd: "era5_focus_fleet_surge" }, "急航减半", e)}>
+              <button className="btn-secondary" onClick={(e) => onCommand({ cmd: "era5_focus_fleet_surge" }, "急航减半", e)}>
                 远洋急航（35 执行力）
               </button>
               <button
@@ -953,15 +984,16 @@ export function Era5Console({
                   <span>战力 {s.power} · 航速 {s.speed}x</span>
                 </div>
                 <div className="row-actions">
-                  <button
+                  <button className="btn-secondary"
                     onClick={(e) =>
                       onCommand({ cmd: "build_era5_ship", ship_id: s.id }, "下水", e)
                     }
                   >
                     建造（{s.cost_pounds.toLocaleString()}）
                   </button>
-                  <button
+                  <button className="btn-secondary"
                     disabled={s.owned_count === 0}
+                    title={s.owned_count === 0 ? "尚未建造该型舰船" : undefined}
                     onClick={(e) =>
                       onCommand(
                         { cmd: "dispatch_era5_fleet", ship_id: s.id, sea_id: selectedSeaId },
@@ -981,13 +1013,21 @@ export function Era5Console({
 
       {activeTab === "frontier" && frontier && (
         <div className="panel-card">
+          <MicroGuideStrip
+            guideKey="e5_frontier"
+            steps={[
+              { label: "编组边疆军团兵种", done: frontier.current_army_power > 0 },
+              { label: "通关边疆第 1 关", done: frontier.max_stage_cleared >= 1 },
+              { label: "冲刺百关获取统一徽章", done: frontier.max_stage_cleared >= 100 },
+            ]}
+          />
           <div className="panel-header-row">
             <h3>
               百关铁血边疆（第 {frontier.current_stage}/100 关 · 最高 {frontier.max_stage_cleared} 关）
               <HelpTip text="战败由野战医疗纵队无损瞬回，绝不损毁装备。第 100 关首通掉落【帝国统一徽章】。" />
             </h3>
             <div className="row-actions">
-              <button
+              <button className="btn-secondary"
                 onClick={() =>
                   onCommand({
                     cmd: "toggle_era5_frontier_push",
@@ -997,7 +1037,7 @@ export function Era5Console({
               >
                 {frontier.frontier_auto_push ? "暂停推关" : "开启自动推关"}
               </button>
-              <button
+              <button className="btn-secondary"
                 onClick={(e) => onCommand({ cmd: "era5_focus_army_barrage" }, "饱和炮击", e)}
               >
                 饱和炮击（35 执行力 · +60%）
@@ -1030,7 +1070,7 @@ export function Era5Console({
                   <strong>
                     {u.name} ×{u.owned_count}
                   </strong>
-                  <button
+                  <button className="btn-secondary"
                     onClick={(e) =>
                       onCommand({ cmd: "recruit_era5_army_unit", unit_id: u.id }, "+1团", e)
                     }
@@ -1053,7 +1093,7 @@ export function Era5Console({
             <h3>
               跨省大工程（{wonders.completed_megaprojects_count}/6）与世界奇观（{wonders.completed_wonders_count}/2）
             </h3>
-            <button onClick={(e) => onCommand({ cmd: "era5_focus_wonder_rush" }, "紧急督办", e)}>
+            <button className="btn-secondary" onClick={(e) => onCommand({ cmd: "era5_focus_wonder_rush" }, "紧急督办", e)}>
               紧急督办（40 执行力 · 推2h + 15m ×2）
             </button>
           </div>
@@ -1075,7 +1115,7 @@ export function Era5Console({
                   {m.in_progress ? (
                     <span className="pill">施工中 {m.stage_progress_pct.toFixed(0)}%</span>
                   ) : m.next_stage_cost != null ? (
-                    <button
+                    <button className="btn-secondary"
                       onClick={(e) =>
                         onCommand(
                           { cmd: "start_era5_megaproject_stage", project_id: m.id },
@@ -1105,8 +1145,9 @@ export function Era5Console({
                   {w.in_progress ? (
                     <span className="pill">施工中 {w.stage_progress_pct.toFixed(0)}%</span>
                   ) : w.next_stage_cost != null ? (
-                    <button
+                    <button className="btn-secondary"
                       disabled={!wonders.world_wonders_ready}
+                      title={!wonders.world_wonders_ready ? "需先完成前置跨省大工程后开启世界奇观" : undefined}
                       onClick={(e) =>
                         onCommand(
                           { cmd: "start_era5_wonder_stage", wonder_id: w.id },
@@ -1139,19 +1180,25 @@ export function Era5Console({
               <div className="row-actions">
                 <span className="pill">科研 {tech.research_points.toFixed(0)}</span>
                 <span className="pill">文化 {tech.culture_points.toFixed(0)}</span>
-                <select value={techBranch} onChange={(e) => setTechBranch(e.target.value)}>
-                  <option value="all">全部分支</option>
-                  <option value="provinces_rail">多省治理与铁路</option>
-                  <option value="petro_metallurgy">石油化工与稀金属</option>
-                  <option value="futures_diplomacy">期货金融与谍战外交</option>
-                  <option value="voyage_frontier">大航海与现代军团</option>
-                  <option value="cabinet_wonders">内阁国策与奇观工程</option>
-                </select>
               </div>
             </div>
-            <div className="grid-2">
+            <UnifiedTechFilterBar
+              branches={[
+                { key: "all", label: "全部分支" },
+                { key: "provinces_rail", label: "多省治理与铁路" },
+                { key: "petro_metallurgy", label: "石油化工与稀金属" },
+                { key: "futures_diplomacy", label: "期货金融与谍战外交" },
+                { key: "voyage_frontier", label: "大航海与现代军团" },
+                { key: "cabinet_wonders", label: "内阁国策与奇观工程" },
+              ]}
+              activeBranch={techBranch}
+              onChangeBranch={setTechBranch}
+              hideUnlocked={techHideUnlocked}
+              onToggleHideUnlocked={setTechHideUnlocked}
+            />
+            <div className="grid-2" style={{ marginTop: 8 }}>
               {tech.techs
-                .filter((t) => techBranch === "all" || t.branch === techBranch)
+                .filter((t) => (techBranch === "all" || t.branch === techBranch) && (!techHideUnlocked || !t.unlocked))
                 .map((t) => (
                   <div key={t.id} className="sub-card">
                     <div className="panel-header-row">
@@ -1161,7 +1208,7 @@ export function Era5Console({
                       {t.unlocked ? (
                         <span className="pill">已研发 ✓</span>
                       ) : (
-                        <button
+                        <button className="btn-secondary"
                           onClick={(e) =>
                             onCommand({ cmd: "unlock_era5_tech", tech_id: t.id }, "研发", e)
                           }
@@ -1187,8 +1234,9 @@ export function Era5Console({
                     {m.claimed ? (
                       <span className="pill">已领 ✓</span>
                     ) : (
-                      <button
+                      <button className="btn-secondary"
                         disabled={!m.claimable}
+                        title={!m.claimable ? `尚未达成条件（${m.current_value.toFixed(0)}/${m.target_value.toFixed(0)}）` : undefined}
                         onClick={(e) =>
                           onCommand(
                             { cmd: "claim_era5_milestone", milestone_id: m.id },
@@ -1216,36 +1264,25 @@ export function Era5Console({
             <h3>
               时代 5 线索图鉴与电气化大考（{compendium.discovered_count}/{compendium.total_count} · ×{compendium.compendium_mult.toFixed(2)}）
             </h3>
-            <div className="row-actions">
-              <button
-                className={compSubView === "compendium" ? "btn-primary" : ""}
-                onClick={() => setCompSubView("compendium")}
-              >
-                图鉴与大考
-              </button>
-              <button
-                className={compSubView === "heirloom" ? "btn-primary" : ""}
-                onClick={() => {
-                  setCompSubView("heirloom");
-                  onRefreshHeirloom();
-                }}
-              >
-                传家宝与编年史
-              </button>
-            </div>
           </div>
 
-          {compSubView === "heirloom" ? (
-            <HeirloomChronicleView panel={heirloomPanel} onRefresh={onRefreshHeirloom} onCommand={onCommand} />
-          ) : (
+          <CompendiumShell
+            subView={compSubView}
+            onChangeSubView={setCompSubView}
+            heirloomPanel={heirloomPanel}
+            onRefreshHeirloom={onRefreshHeirloom}
+            onCommand={onCommand}
+            compendiumLabel="图鉴与大考"
+          >
             <div className="era-console-stack">
               <div className="sub-card">
                 <strong>5 类线索道具（优先揭示未知条目）</strong>
                 <div className="row-actions" style={{ marginTop: 6 }}>
                   {compendium.clues.map((c) => (
-                    <button
+                    <button className="btn-secondary"
                       key={c.id}
                       disabled={c.qty === 0}
+                      title={c.qty === 0 ? "线索库存为 0" : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "use_era5_clue", clue_id: c.id }, "揭示线索", e)
                       }
@@ -1260,9 +1297,10 @@ export function Era5Console({
                 <strong>3 大时代 5 专属试炼</strong>
                 <div className="row-actions" style={{ marginTop: 6 }}>
                   {compendium.trials.map((tr) => (
-                    <button
+                    <button className="btn-secondary"
                       key={tr.id}
                       disabled={tr.completed}
+                      title={tr.completed ? "该试炼已通关" : undefined}
                       onClick={(e) =>
                         onCommand({ cmd: "complete_era5_trial", trial_id: tr.id }, "试炼通关", e)
                       }
@@ -1279,6 +1317,7 @@ export function Era5Console({
                   <button
                     className="btn-primary"
                     disabled={compendium.electrification_charter_completed}
+                    title={compendium.electrification_charter_completed ? "已完成万国工业博览会与电气化跃迁" : undefined}
                     onClick={(e) =>
                       onCommand({ cmd: "complete_era5_electrification_expo" }, "电气化跃迁", e)
                     }
@@ -1288,10 +1327,27 @@ export function Era5Console({
                       : "签署电气化宪章（5,000,000 金镑）"}
                   </button>
                 </div>
-                <ul className="muted" style={{ marginTop: 6 }}>
-                  {compendium.electrification_requirements.map((req, idx) => (
-                    <li key={idx}>{req}</li>
-                  ))}
+                <ul style={{ marginTop: 8, paddingLeft: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
+                  {compendium.electrification_requirements.map((req, idx) => {
+                    const ratioMatch = req.match(/(\d+)\s*\/\s*(\d+)/);
+                    const met =
+                      compendium.electrification_charter_completed ||
+                      req.includes("✓") ||
+                      (ratioMatch ? Number(ratioMatch[1]) >= Number(ratioMatch[2]) : false) ||
+                      (req.includes("金镑") && (overview?.treasury_pounds_raw ?? 0) >= 5_000_000);
+                    return (
+                      <li
+                        key={idx}
+                        style={{
+                          fontSize: 12,
+                          color: met ? "var(--sage-600)" : "var(--ink-muted)",
+                          fontWeight: met ? 600 : 400,
+                        }}
+                      >
+                        {met ? "✓" : "○"} {req.replace(/\s*[✓✗]$/, "")}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 
@@ -1328,7 +1384,7 @@ export function Era5Console({
                 </div>
               </div>
             </div>
-          )}
+          </CompendiumShell>
         </div>
       )}
     </div>

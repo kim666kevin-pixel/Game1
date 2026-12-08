@@ -72,6 +72,9 @@ pub struct ActiveChallengeModifiers {
     pub speedrun_24h: bool,
     pub winter_boost_pct: f64,
     pub self_industry_mult: f64,
+    pub script_speed: f64,
+    pub offline_flux_mult: f64,
+    pub immune_negative_laws: bool,
     pub storage_reward_stars: u8,
 }
 
@@ -192,10 +195,10 @@ impl PrestigeTimelinesState {
         if era6_earned_credits < threshold {
             return 0;
         }
-        let base = (era6_earned_credits / 25_000.0).sqrt();
+        let base = (era6_earned_credits / 1_000.0).powf(0.42).max(25.0);
         let prog = 1.0 + (expedition_stage as f64) * 0.02 + (completed_wonders as f64) * 0.25;
         let challenge_bonus = 1.0 + (self.locked_run_challenges.len() as f64) * 0.35;
-        (base * prog * challenge_bonus).floor().max(12.0) as u64
+        (base * prog * challenge_bonus).floor() as u64
     }
 
     pub fn doctrine_multiplier(&self, bonus_key: &str) -> f64 {
@@ -242,6 +245,14 @@ impl PrestigeTimelinesState {
             speedrun_24h: self.has_active_rule("speedrun_24h"),
             winter_boost_pct: (self.challenge_reward_multiplier("winter_boost_pct") - 1.0).max(0.0),
             self_industry_mult: self.challenge_reward_multiplier("self_industry_mult"),
+            script_speed: self.challenge_reward_multiplier("script_speed_and_storage"),
+            offline_flux_mult: self.challenge_reward_multiplier("offline_flux_mult"),
+            immune_negative_laws: self
+                .challenge_stars
+                .get("ch_harsh_rule")
+                .copied()
+                .unwrap_or(0)
+                >= 1,
             storage_reward_stars: self
                 .challenge_stars
                 .get("ch_minimal_workshop")
@@ -353,7 +364,7 @@ impl PrestigeTimelinesState {
     pub fn advance_speedrun_clock(&mut self, dt_secs: f64, era4_unlocked: bool) {
         if self.has_active_rule("speedrun_24h") && !era4_unlocked && !self.speedrun_failed {
             self.speedrun_elapsed_secs += dt_secs;
-            if self.speedrun_elapsed_secs > 24.0 * 3600.0 {
+            if self.speedrun_elapsed_secs > 259_200.0 {
                 self.speedrun_failed = true;
             }
         }
@@ -437,8 +448,57 @@ impl PrestigeTimelinesState {
         warp_secs: f64,
         flops_reserve: &mut f64,
         timeline_wf: u32,
+        peak_credits_rate: f64,
     ) -> TimelinesTickResult {
-        self.advance(warp_secs, flops_reserve, timeline_wf)
+        if warp_secs <= 0.0 || !warp_secs.is_finite() {
+            return TimelinesTickResult::default();
+        }
+        self.ensure_initialized();
+        let cat = prestige_challenges_timelines_catalog();
+        let wf_mult = 1.0 + (timeline_wf as f64) * 0.03;
+        let mut out = TimelinesTickResult::default();
+
+        for slot_state in &mut self.timelines {
+            if !slot_state.active {
+                continue;
+            }
+            let Some(spec) = cat.timelines_spec.iter().find(|s| s.slot == slot_state.slot) else {
+                continue;
+            };
+            // Synchronous warp consumes 20% of normal FLOPS; if reserve is insufficient, advance proportionally
+            let flop_need = spec.flops_cost_per_sec * warp_secs * 0.2;
+            if *flops_reserve <= 0.0 {
+                continue;
+            }
+            let effective_dt = if flop_need <= 0.0 || *flops_reserve >= flop_need {
+                *flops_reserve = (*flops_reserve - flop_need).max(0.0);
+                warp_secs
+            } else {
+                let ratio = (*flops_reserve / flop_need).clamp(0.0, 1.0);
+                *flops_reserve = 0.0;
+                warp_secs * ratio
+            };
+            if effective_dt <= 0.0 {
+                continue;
+            }
+            slot_state.elapsed_secs += effective_dt;
+            out.active_count += 1;
+
+            let base_c = (15_000.0 + peak_credits_rate.max(0.0) * 0.08)
+                * spec.essence_return_ratio
+                * wf_mult
+                * effective_dt;
+            let base_f = 2_000.0 * spec.essence_return_ratio * wf_mult * effective_dt;
+            let base_r = 25.0 * spec.essence_return_ratio * wf_mult * effective_dt;
+            slot_state.accumulated_credits_essence += base_c;
+            slot_state.accumulated_flops_essence += base_f;
+            slot_state.accumulated_research_essence += base_r;
+
+            out.credits_essence_gained += base_c;
+            out.flops_essence_gained += base_f;
+            out.research_essence_gained += base_r;
+        }
+        out
     }
 
     pub fn advance(
@@ -446,6 +506,7 @@ impl PrestigeTimelinesState {
         dt_secs: f64,
         flops_reserve: &mut f64,
         timeline_wf: u32,
+        peak_credits_rate: f64,
     ) -> TimelinesTickResult {
         if dt_secs <= 0.0 || !dt_secs.is_finite() {
             return TimelinesTickResult::default();
@@ -470,7 +531,10 @@ impl PrestigeTimelinesState {
             slot_state.elapsed_secs += dt_secs;
             out.active_count += 1;
 
-            let base_c = 15_000.0 * spec.essence_return_ratio * wf_mult * dt_secs;
+            let base_c = (15_000.0 + peak_credits_rate.max(0.0) * 0.08)
+                * spec.essence_return_ratio
+                * wf_mult
+                * dt_secs;
             let base_f = 2_000.0 * spec.essence_return_ratio * wf_mult * dt_secs;
             let base_r = 25.0 * spec.essence_return_ratio * wf_mult * dt_secs;
             slot_state.accumulated_credits_essence += base_c;

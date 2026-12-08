@@ -16,6 +16,10 @@ pub struct WondersSparkState {
     pub multiverse_gateway_active: bool,
     pub radio_signal_timer_secs: f64,
     pub captured_signals: u32,
+    #[serde(default)]
+    pub blueprint_unlocked_wonders: Vec<String>,
+    #[serde(default)]
+    pub auto_continue_wonders: bool,
 }
 
 impl Default for WondersSparkState {
@@ -33,6 +37,8 @@ impl Default for WondersSparkState {
             multiverse_gateway_active: false,
             radio_signal_timer_secs: 0.0,
             captured_signals: 0,
+            blueprint_unlocked_wonders: Vec::new(),
+            auto_continue_wonders: false,
         }
     }
 }
@@ -87,6 +93,8 @@ pub struct Era6WondersSparkPanelDto {
     pub multiverse_gateway_active: bool,
     pub coordinates: Vec<Era6MultiverseCoordViewDto>,
     pub eng_workforce: u32,
+    #[serde(default)]
+    pub auto_continue_wonders: bool,
 }
 
 impl WondersSparkState {
@@ -104,6 +112,21 @@ impl WondersSparkState {
         }
         if self.spark_tower.id.is_empty() {
             self.spark_tower.id = cat.spark_tower.id.clone();
+        }
+    }
+
+    pub fn has_blueprint(&self, wonder_id: &str) -> bool {
+        self.blueprint_unlocked_wonders
+            .iter()
+            .any(|id| id == wonder_id)
+    }
+
+    pub fn sync_blueprints(&mut self) {
+        let cat = wonders_gateway_catalog();
+        for w in &cat.wonders {
+            if self.is_wonder_completed(&w.id) && !self.has_blueprint(&w.id) {
+                self.blueprint_unlocked_wonders.push(w.id.clone());
+            }
         }
     }
 
@@ -305,9 +328,10 @@ impl WondersSparkState {
         let mut out = WondersSparkTickResult::default();
 
         for w in &cat.wonders {
+            let blueprint_mult = if self.has_blueprint(&w.id) { 2.0 } else { 1.0 };
             if let Some(rt) = self.wonders.get_mut(&w.id) {
                 if rt.in_progress && rt.completed_stages < w.stages {
-                    rt.stage_elapsed_secs += dt_secs * speed;
+                    rt.stage_elapsed_secs += dt_secs * speed * blueprint_mult;
                     let dur = w.stage_duration_secs as f64;
                     if rt.stage_elapsed_secs + 1e-6 >= dur {
                         rt.stage_elapsed_secs = 0.0;
@@ -315,6 +339,11 @@ impl WondersSparkState {
                         rt.completed_stages += 1;
                         out.completed_stages += 1;
                     }
+                }
+                if rt.completed_stages >= w.stages
+                    && !self.blueprint_unlocked_wonders.iter().any(|id| id == &w.id)
+                {
+                    self.blueprint_unlocked_wonders.push(w.id.clone());
                 }
             }
         }
@@ -432,6 +461,7 @@ impl WondersSparkState {
             multiverse_gateway_active: self.multiverse_gateway_active,
             coordinates,
             eng_workforce: eng_wf,
+            auto_continue_wonders: self.auto_continue_wonders,
         }
     }
 }

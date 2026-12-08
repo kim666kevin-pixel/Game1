@@ -11,20 +11,43 @@ interface MicroGuideStripProps {
   steps: MicroGuideStep[];
 }
 
-export function MicroGuideStrip({ guideKey: _guideKey, title = "上手微引导", steps }: MicroGuideStripProps) {
+export function MicroGuideStrip({ guideKey, title = "上手微引导", steps }: MicroGuideStripProps) {
+  const storageKey = `game1_guide_dismissed_${guideKey}`;
   const allDone = useMemo(() => steps.length > 0 && steps.every((s) => s.done), [steps]);
-  const [hidden, setHidden] = useState<boolean>(() => allDone);
+  const [hidden, setHidden] = useState<boolean>(() => {
+    try {
+      if (localStorage.getItem(storageKey) === "1") return true;
+    } catch {
+      // ignore storage errors
+    }
+    return allDone;
+  });
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem(storageKey) === "1") {
+        setHidden(true);
+        return;
+      }
+    } catch {
+      // ignore
+    }
     if (!allDone) {
       setHidden(false);
       return;
     }
     if (!hidden) {
-      const timer = window.setTimeout(() => setHidden(true), 1800);
+      const timer = window.setTimeout(() => {
+        setHidden(true);
+        try {
+          localStorage.setItem(storageKey, "1");
+        } catch {
+          // ignore
+        }
+      }, 1800);
       return () => window.clearTimeout(timer);
     }
-  }, [allDone, hidden]);
+  }, [allDone, hidden, storageKey]);
 
   if (hidden) return null;
 
@@ -38,6 +61,22 @@ export function MicroGuideStrip({ guideKey: _guideKey, title = "上手微引导"
           </span>
         ))}
       </div>
+      <button
+        type="button"
+        className="btn-tiny"
+        style={{ marginLeft: "auto", padding: "1px 6px", fontSize: 10 }}
+        title="不再显示此引导"
+        onClick={() => {
+          setHidden(true);
+          try {
+            localStorage.setItem(storageKey, "1");
+          } catch {
+            // ignore
+          }
+        }}
+      >
+        ×
+      </button>
     </div>
   );
 }

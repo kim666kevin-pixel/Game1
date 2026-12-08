@@ -261,7 +261,6 @@ fn handle_http_request(
             }
                     (Method::Get, "/api/panel/farming") => with_engine_readonly(engine, |g| g.farming_panel()),
                     (Method::Get, "/api/panel/fishing") => with_engine_readonly(engine, |g| g.fishing_panel()),
-                    (Method::Get, "/api/panel/progression") => with_engine_readonly(engine, |g| g.progression_panel()),
                     (Method::Get, "/api/panel/inventory") => with_engine_readonly(engine, |g| g.inventory_panel()),
                     (Method::Get, "/api/panel/tasks") => with_engine_readonly(engine, |g| g.tasks_panel()),
                     (Method::Get, "/api/panel/tech") => with_engine_readonly(engine, |g| g.tech_panel()),

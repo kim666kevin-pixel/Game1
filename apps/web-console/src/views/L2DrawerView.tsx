@@ -192,6 +192,24 @@ export function L2DrawerView({
         <OfflineDigestCard
           report={drawer.last_offline_report}
           compact
+          summaryLine={(() => {
+            const parts: string[] = [];
+            if (
+              !isEra2 &&
+              !isEra3 &&
+              !isEra4 &&
+              !isEra5 &&
+              !isEra6 &&
+              drawer.hud.warehouse_capacity > 0 &&
+              drawer.hud.warehouse_used >= drawer.hud.warehouse_capacity
+            ) {
+              parts.push("仓库已满");
+            }
+            if (wfIdle > 0) {
+              parts.push(`闲置编制 ${wfIdle} 人`);
+            }
+            return parts.length > 0 ? parts.join(" · ") : null;
+          })()}
           onNavigate={(era, tab) => void openL3Console(era, tab)}
           onDismiss={() => void onExecCommand({ cmd: "dismiss_offline_digest" })}
         />
@@ -208,6 +226,13 @@ export function L2DrawerView({
               type="button"
               className={`l2-act-btn pressable ${isPrimary ? "primary" : ""}`}
               disabled={!act.enabled}
+              title={
+                !act.enabled
+                  ? sub
+                    ? `暂不可用：${sub}`
+                    : "当前条件未满足，暂不可用"
+                  : undefined
+              }
               onClick={() => void onRunQuickAction(act.id)}
             >
               <span className="l2-act-label">{act.label}</span>
@@ -240,13 +265,29 @@ export function L2DrawerView({
       {/* 5. Footer */}
       <div className="l2-footer">
         <span className="l2-hint">
-          {isEra2
-            ? drawer.era2_next_unlock_hint
-              ? `下项：${drawer.era2_next_unlock_hint}`
-              : drawer.hud.era2_highlight_hint ?? "点击动态可直达庄园对应页签"
-            : drawer.next_unlock_hint
-              ? `下项：${drawer.next_unlock_hint}`
-              : "全板块已解锁，挂机稳步增值中"}
+          {isEra6
+            ? drawer.era6_next_unlock_hint
+              ? `下项：${drawer.era6_next_unlock_hint}`
+              : "奇点文明全板块运转中，点击动态直达控制台"
+            : isEra5
+              ? drawer.era5_next_unlock_hint
+                ? `下项：${drawer.era5_next_unlock_hint}`
+                : "邦国全板块运转中，点击动态直达控制台"
+              : isEra4
+                ? drawer.era4_next_unlock_hint
+                  ? `下项：${drawer.era4_next_unlock_hint}`
+                  : "城镇全板块运转中，点击动态直达控制台"
+                : isEra3
+                  ? drawer.era3_next_unlock_hint
+                    ? `下项：${drawer.era3_next_unlock_hint}`
+                    : "村庄全板块运转中，点击动态直达控制台"
+                  : isEra2
+                    ? drawer.era2_next_unlock_hint
+                      ? `下项：${drawer.era2_next_unlock_hint}`
+                      : drawer.hud.era2_highlight_hint ?? "点击动态可直达庄园对应页签"
+                    : drawer.next_unlock_hint
+                      ? `下项：${drawer.next_unlock_hint}`
+                      : "全板块已解锁，挂机稳步增值中"}
         </span>
         <button
           type="button"

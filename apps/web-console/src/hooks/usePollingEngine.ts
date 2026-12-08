@@ -136,6 +136,7 @@ import {
   ForagingPanelDto,
   GameCommand,
   GreenhousePanelDto,
+  hasAuthError,
   HeirloomChroniclePanelDto,
   hideL2Drawer,
   HudSummary,
@@ -146,6 +147,7 @@ import {
   SaveStatusDto,
   sendGameCommand,
   setSensorMode,
+  subscribeAuthError,
   TasksPanelDto,
   TechPanelDto,
   TrusteeshipPanelDto,
@@ -270,6 +272,12 @@ const QUICK_ACTION_CMD_MAP: Record<string, Record<string, unknown>> = {
   e3_overdrive: { cmd: "era3_focus_overdrive" },
   e3_open_box: { cmd: "open_era3_mystery_box", box_id: "mbox_01" },
   e3_claim_loot: { cmd: "claim_era3_battle_loot" },
+  e4_collect_steam: { cmd: "collect_era4_steam_outputs" },
+  e4_sell_overflow: { cmd: "sell_all_era4_overflow" },
+  e4_collect_caravans: { cmd: "collect_era4_caravan_profits" },
+  e4_steam_overclock: { cmd: "era4_focus_steam_overclock" },
+  e4_collect_expedition: { cmd: "collect_era4_expedition_rewards" },
+  e4_flux_boost: { cmd: "consume_offline_flux", secs: 300 },
   e5_harvest_provinces: { cmd: "harvest_era5_provinces" },
   e5_sell_overflow: { cmd: "sell_all_era5_overflow" },
   e5_futures_lock: { cmd: "era5_focus_futures_insider_lock" },
@@ -292,6 +300,7 @@ export function usePollingEngine() {
   const [tickerTick, setTickerTick] = useState<number>(0);
   const [l1HoverPaused, setL1HoverPaused] = useState<boolean>(false);
   const [sensor, setSensor] = useState<FocusSensorMode>("activity_poll");
+  const [authError, setAuthError] = useState<boolean>(hasAuthError);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -390,6 +399,7 @@ export function usePollingEngine() {
   const [era6Compendium, setEra6Compendium] = useState<Era6CompendiumPanelDto | null>(null);
 
   const [heirloomPanel, setHeirloomPanel] = useState<HeirloomChroniclePanelDto | null>(null);
+  const refreshSeqRef = useRef<number>(0);
 
   const refreshHeirloom = useCallback(() => {
     void fetchHeirloomChroniclePanel().then((hc) => {
@@ -398,7 +408,9 @@ export function usePollingEngine() {
   }, []);
 
   const refreshDrawer = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
     const [next, st] = await Promise.all([fetchDrawerQuick(), fetchSaveStatus()]);
+    if (seq !== refreshSeqRef.current) return;
     if (st) setSaveStatus(st);
     let effectiveEraMode = eraMode;
     if (next) {
@@ -725,9 +737,14 @@ export function usePollingEngine() {
       const ta = await fetchTasksPanel();
       if (ta) setTasksPanel(ta);
     } else if (l3Tab === "wonder") {
-      const [wo, inv] = await Promise.all([fetchWonderPanel(), fetchInventoryPanel()]);
+      const [wo, inv, fa] = await Promise.all([
+        fetchWonderPanel(),
+        fetchInventoryPanel(),
+        !farming ? fetchFarmingPanel() : Promise.resolve(null),
+      ]);
       if (wo) setWonderPanel(wo);
       if (inv) setInventory(inv);
+      if (fa) setFarming(fa);
     } else if (l3Tab === "tech") {
       const te = await fetchTechPanel();
       if (te) setTechPanel(te);
@@ -736,18 +753,46 @@ export function usePollingEngine() {
       if (cmp) setCompendiumPanel(cmp);
       if (hc) setHeirloomPanel(hc);
     }
-  }, [route, eraMode, era2Tab, era3Tab, era4Tab, era5Tab, era6Tab, l3Tab]);
+  }, [route, eraMode, era2Tab, era3Tab, era4Tab, era5Tab, era6Tab, l3Tab, farming]);
+
+  useEffect(() => {
+    setAuthError(hasAuthError());
+    return subscribeAuthError(() => setAuthError(true));
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qEra = params.get("era");
     const qTab = params.get("tab");
-    if (qEra === "era1" || qEra === "era2") {
+    if (
+      qEra === "era1" ||
+      qEra === "era2" ||
+      qEra === "era3" ||
+      qEra === "era4" ||
+      qEra === "era5" ||
+      qEra === "era6"
+    ) {
       era2AutoSwitchedRef.current = true;
+      era3AutoSwitchedRef.current = true;
+      era4AutoSwitchedRef.current = true;
+      era5AutoSwitchedRef.current = true;
+      era6AutoSwitchedRef.current = true;
       setEraMode(qEra);
     }
     if (qTab) {
-      if (qEra === "era2") {
+      if (qEra === "era6") {
+        const mapped = qTab === "tech" ? "e6_tech" : qTab === "compendium" ? "e6_compendium" : qTab;
+        setEra6Tab(mapped as Era6TabId);
+      } else if (qEra === "era5") {
+        const mapped = qTab === "tech" ? "e5_tech" : qTab === "compendium" ? "e5_compendium" : qTab;
+        setEra5Tab(mapped as Era5TabId);
+      } else if (qEra === "era4") {
+        const mapped = qTab === "tech" ? "e4_tech" : qTab === "compendium" ? "e4_compendium" : qTab;
+        setEra4Tab(mapped as Era4TabId);
+      } else if (qEra === "era3") {
+        const mapped = qTab === "tech" ? "e3_tech" : qTab === "compendium" ? "e3_compendium" : qTab;
+        setEra3Tab(mapped as Era3Tab);
+      } else if (qEra === "era2") {
         const mapped = qTab === "tech" ? "e2_tech" : qTab === "compendium" ? "e2_compendium" : qTab;
         setEra2Tab(mapped as Era2Tab);
       } else {
@@ -763,7 +808,10 @@ export function usePollingEngine() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(async () => {
+    let cancelled = false;
+    let timerId: number | null = null;
+    const loop = async () => {
+      if (cancelled) return;
       if (!l1HoverPaused) {
         setTickerTick((t) => t + 1);
       }
@@ -771,11 +819,20 @@ export function usePollingEngine() {
         await refreshDrawer();
       } else {
         const [next, st] = await Promise.all([fetchHudSummary(), fetchSaveStatus()]);
-        if (next) setHud(next);
-        if (st) setSaveStatus(st);
+        if (!cancelled) {
+          if (next) setHud(next);
+          if (st) setSaveStatus(st);
+        }
       }
-    }, 1000);
-    return () => window.clearInterval(timer);
+      if (!cancelled) {
+        timerId = window.setTimeout(() => void loop(), 1000);
+      }
+    };
+    timerId = window.setTimeout(() => void loop(), 1000);
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
   }, [route, l1HoverPaused, refreshDrawer]);
 
   useEffect(() => {
@@ -804,13 +861,23 @@ export function usePollingEngine() {
 
   const execCommand = useCallback(
     async (cmd: GameCommand | Record<string, unknown>, floatText?: string, evt?: React.MouseEvent) => {
-      const res = await sendGameCommand(cmd as GameCommand);
-      if (res) showToast(res.message, res.ok);
-      if (res?.ok && floatText && evt) {
-        spawnFloatGain(floatText, evt.clientX, evt.clientY);
+      try {
+        const res = await sendGameCommand(cmd as GameCommand);
+        if (res) {
+          if (res.hud) setHud(res.hud);
+          showToast(res.message, res.ok);
+          if (res.ok && floatText && evt) {
+            spawnFloatGain(floatText, evt.clientX, evt.clientY);
+          }
+        }
+        await refreshDrawer();
+        return res;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showToast(msg || "指令执行异常", false);
+        await refreshDrawer();
+        return null;
       }
-      await refreshDrawer();
-      return res;
     },
     [refreshDrawer, showToast],
   );
@@ -819,24 +886,30 @@ export function usePollingEngine() {
     async (actionId: string) => {
       const cmd = QUICK_ACTION_CMD_MAP[actionId];
       if (!cmd) return;
-      await sendGameCommand(cmd as GameCommand);
-      await refreshDrawer();
+      await execCommand(cmd);
     },
-    [refreshDrawer],
+    [execCommand],
   );
 
   const changeSensorMode = useCallback(
     async (next: FocusSensorMode) => {
-      setSensor(next);
-      await setSensorMode(next);
-      await refreshDrawer();
-      showToast(next === "pomodoro" ? "已切换至番茄钟稳态（75% 心流）" : "已更新专注采集模式");
+      try {
+        setSensor(next);
+        await setSensorMode(next);
+        showToast(next === "pomodoro" ? "已切换至番茄钟稳态（75% 心流）" : "已更新专注采集模式");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showToast(`切换专注模式失败：${msg || "未知错误"}`, false);
+      } finally {
+        await refreshDrawer();
+      }
     },
     [refreshDrawer, showToast],
   );
 
   return {
     route,
+    authError,
     hud,
     drawer,
     saveStatus,

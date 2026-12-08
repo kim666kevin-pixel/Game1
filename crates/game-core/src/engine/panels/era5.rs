@@ -23,7 +23,12 @@ impl GameEngine {
     }
 
     pub fn era5_futures_warehouse_panel(&self) -> Era5FuturesWarehousePanelDto {
-        self.era5.futures_warehouse_panel(self.focus_energy)
+        let eff_focus = self
+            .era6
+            .prestige_timelines
+            .active_modifiers()
+            .effective_focus(self.focus_energy);
+        self.era5.futures_warehouse_panel(eff_focus)
     }
 
     pub fn era5_heavy_industry_panel(&self) -> Era5HeavyIndustryPanelDto {
@@ -60,7 +65,12 @@ impl GameEngine {
     }
 
     pub fn era5_frontier_panel(&self) -> Era5FrontierPanelDto {
-        self.era5.frontier_panel(self.focus_energy)
+        let eff_focus = self
+            .era6
+            .prestige_timelines
+            .active_modifiers()
+            .effective_focus(self.focus_energy);
+        self.era5.frontier_panel(eff_focus)
     }
 
     pub fn era5_wonders_panel(&self) -> Era5WondersPanelDto {

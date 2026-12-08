@@ -280,7 +280,11 @@ pub fn default_era2_milestones() -> Vec<Era2MilestoneDef> {
                 metric: (*metric).to_string(),
                 target,
                 reward_silver: 120 * (step as u64) * (step as u64),
-                reward_rep: 10 + (step as u64) * 5,
+                reward_rep: if step <= 10 {
+                    10 + (step as u64) * 5
+                } else {
+                    0
+                },
             });
         }
     }

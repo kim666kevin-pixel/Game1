@@ -20,7 +20,8 @@ import {
 import { HelpTip } from "./components/hmi/HelpTip";
 import { InPlaceWorkforceBar } from "./components/hmi/InPlaceWorkforceBar";
 import { MicroGuideStrip } from "./components/hmi/MicroGuideStrip";
-import { HeirloomChronicleView } from "./components/hmi/HeirloomChronicleView";
+import { CompendiumShell } from "./components/hmi/CompendiumShell";
+import { UnifiedTechFilterBar } from "./components/hmi/UnifiedTechFilterBar";
 
 export type Era2Tab =
   | "trusteeship"
@@ -86,6 +87,7 @@ export function Era2Console({
   const [manorRoomFilter, setManorRoomFilter] = useState<string>("all");
   const [ruleMasterFilter, setRuleMasterFilter] = useState<string>("all");
   const [warehouseCatFilter, setWarehouseCatFilter] = useState<string>("all");
+  const [showAllMilestones, setShowAllMilestones] = useState<boolean>(false);
 
   const exec = async (cmd: GameCommand) => {
     await onCommand(cmd);
@@ -118,7 +120,16 @@ export function Era2Console({
     <div className="era2-wrap">
 
       {activeTab === "trusteeship" && trusteeship && (
-        <div className="panel-grid">
+        <>
+          <MicroGuideStrip
+            guideKey="e2_trusteeship"
+            steps={[
+              { label: "农田管家已接管时代 1 地块", done: trusteeship.era1_plots_count > 0 },
+              { label: "调整饲料/酒窖/集市配比", done: trusteeship.feed_ratio_pct !== 34 || trusteeship.market_sell_ratio_pct !== 33 },
+              { label: "解锁任意庄园进阶产线", done: unlockedTabs.length > 3 },
+            ]}
+          />
+          <div className="panel-grid">
           <div className="panel-card">
             <h3>
               农田托管中枢
@@ -135,8 +146,7 @@ export function Era2Console({
               <span className="wf-delta-preview pos" style={{ marginLeft: 8 }}>
                 实时试算：集市直卖约 +
                 {(
-                  (trusteeship.silver_from_trusteeship_rate * trusteeship.market_sell_ratio_pct) /
-                  Math.max(1, trusteeship.market_sell_ratio_pct || 1)
+                  ((trusteeship.silver_from_trusteeship_rate * trusteeship.market_sell_ratio_pct) / 100)
                 ).toFixed(2)}{" "}
                 银/s（每 +5% 集市配比约多变现 5% 产速）
               </span>
@@ -256,6 +266,7 @@ export function Era2Console({
             </p>
           </div>
         </div>
+        </>
       )}
 
       {activeTab === "livestock" && livestock && (
@@ -370,6 +381,7 @@ export function Era2Console({
                 <button
                   className="btn-tiny"
                   disabled={barn.ready_count === 0}
+                  title={barn.ready_count === 0 ? "暂无可收获畜牧产出" : undefined}
                   onClick={() => onCommand({ cmd: "harvest_barn", barn_id: barn.barn_id })}
                 >
                   收获 ({barn.ready_count})
@@ -431,6 +443,7 @@ export function Era2Console({
                 <button
                   className="btn-tiny"
                   disabled={livestock.active_breeding_pct < 100}
+                  title={livestock.active_breeding_pct < 100 ? `育种进度 ${livestock.active_breeding_pct}%，尚未完成` : undefined}
                   onClick={() => onCommand({ cmd: "claim_animal_breeding" })}
                 >
                   领取幼崽
@@ -551,7 +564,7 @@ export function Era2Console({
                 )}
               </div>
               {b.queues.map((q) => (
-                <div key={q.queue_idx} style={{ marginTop: 8, paddingTop: 6, borderTop: "1px dashed #ccc" }}>
+                <div key={q.queue_idx} style={{ marginTop: 8, paddingTop: 6, borderTop: "1px dashed var(--border-strong)" }}>
                   <div className="action-row" style={{ justifyContent: "space-between" }}>
                     <span>
                       队列 #{q.queue_idx} · {q.progress_pct}% · {q.powered ? "运转中" : "缺雇工"}
@@ -674,6 +687,11 @@ export function Era2Console({
                 <button
                   className="btn-tiny"
                   disabled={silver < cellar.next_expand_cost || rep < (cellar.next_expand_rep ?? 0)}
+                  title={
+                    silver < cellar.next_expand_cost || rep < (cellar.next_expand_rep ?? 0)
+                      ? `需要银币 ${cellar.next_expand_cost} 与口碑 ≥ ${cellar.next_expand_rep ?? 0}`
+                      : undefined
+                  }
                   onClick={() => void exec({ cmd: "expand_cellar_slots" })}
                 >
                   扩建 +6 槽 ({cellar.next_expand_cost} 银币 · 口碑≥{cellar.next_expand_rep})
@@ -792,7 +810,7 @@ export function Era2Console({
                 👥 灶台雇工：<strong>{kitchenNode?.allocated ?? 0}/{kitchenNode?.cap ?? 4}</strong> · 已研发图鉴{" "}
                 {kitchen.discovered_count}/68 · 当前产速加成 ×{kitchen.combined_speed_mult}
                 {kitchen.active_combo_name && (
-                  <strong style={{ marginLeft: 8, color: "#c60" }}>
+                  <strong style={{ marginLeft: 8, color: "var(--amber-600)" }}>
                     🔥 羁绊【{kitchen.active_combo_name}】×{kitchen.active_combo_mult}
                   </strong>
                 )}
@@ -978,6 +996,7 @@ export function Era2Console({
                     key={d.id}
                     className="btn-tiny"
                     disabled={unlocked}
+                    title={unlocked ? "该天然染料已解锁" : undefined}
                     onClick={() => onCommand({ cmd: "unlock_natural_dye", dye_id: d.id })}
                   >
                     {d.name} {unlocked ? "✓" : `(${d.silver_cost})`}
@@ -1007,6 +1026,7 @@ export function Era2Console({
                       <button
                         className="btn-tiny"
                         disabled={crafts.engrave_charges === 0}
+                        title={crafts.engrave_charges === 0 ? "匠心铭刻次数为 0" : undefined}
                         onClick={() => onCommand({ cmd: "engrave_craft_good", item_id: s.item_id })}
                       >
                         铭刻
@@ -1066,6 +1086,7 @@ export function Era2Console({
               <button
                 className="btn-tiny"
                 disabled={greenhouse.coffee_bean_count === 0}
+                title={greenhouse.coffee_bean_count === 0 ? "手冲咖啡豆库存为 0" : undefined}
                 onClick={() => void exec({ cmd: "drink_greenhouse_coffee" })}
               >
                 ☕ 饮用手冲咖啡 (豆×{greenhouse.coffee_bean_count})
@@ -1087,6 +1108,11 @@ export function Era2Console({
                   className="btn-tiny"
                   style={{ marginTop: 8 }}
                   disabled={silver < z.unlock_cost || rep < z.unlock_rep}
+                  title={
+                    silver < z.unlock_cost || rep < z.unlock_rep
+                      ? `需要银币 ${z.unlock_cost} 与口碑 ≥ ${z.unlock_rep}`
+                      : undefined
+                  }
                   onClick={() => void exec({ cmd: "unlock_greenhouse_zone", zone_id: z.zone_id })}
                 >
                   建造 ({z.unlock_cost} 银币 · 口碑≥{z.unlock_rep})
@@ -1177,6 +1203,7 @@ export function Era2Console({
                     key={l.id}
                     className="btn-tiny"
                     disabled={built || silver < l.silver_cost}
+                    title={built ? "该物流设施已建造" : silver < l.silver_cost ? `银币不足（需 ${l.silver_cost} 银币）` : undefined}
                     onClick={() => void exec({ cmd: "build_logistics_facility", facility_id: l.id })}
                   >
                     {l.name} {built ? "✓" : `(${l.silver_cost})`}
@@ -1216,6 +1243,7 @@ export function Era2Console({
                   <button
                     className="btn-tiny"
                     disabled={silver < warehouse.next_cold_storage_cost}
+                    title={silver < warehouse.next_cold_storage_cost ? `银币不足（需 ${warehouse.next_cold_storage_cost} 银币）` : undefined}
                     onClick={() => void exec({ cmd: "upgrade_cold_storage" })}
                   >
                     升级 {warehouse.next_cold_storage_name} ({warehouse.next_cold_storage_cost} 银币)
@@ -1235,6 +1263,7 @@ export function Era2Console({
                 <button
                   className="btn-primary-hmi pressable tabular"
                   disabled={warehouse.overflow_sell_silver <= 0}
+                  title={warehouse.overflow_sell_silver <= 0 ? "当前无非滞销溢出品可出售" : undefined}
                   onClick={() => void exec({ cmd: "sell_all_era2_overflow" })}
                 >
                   一键出售非滞销溢出品（约 +{warehouse.overflow_sell_silver} 银）
@@ -1335,6 +1364,7 @@ export function Era2Console({
                   <button
                     className="btn-tiny"
                     disabled={silver < commerce.master_accountant_cost}
+                    title={silver < commerce.master_accountant_cost ? `银币不足（需 ${commerce.master_accountant_cost} 银币）` : undefined}
                     onClick={() => void exec({ cmd: "unlock_master_accountant" })}
                   >
                     聘请【账房先生】({commerce.master_accountant_cost} 银币 · 0占用)
@@ -1351,7 +1381,7 @@ export function Era2Console({
               {commerce.total_orders_completed} · 贵族大单 {commerce.total_noble_orders_completed} · VIP 满好感{" "}
               {commerce.vip_maxed_count}/12
               {commerce.fame_buff_secs > 0 && (
-                <strong style={{ marginLeft: 8, color: "#0a7" }}>
+                <strong style={{ marginLeft: 8, color: "var(--sage-600)" }}>
                   🌟 名声大噪中（订单银币 ×2 · 剩 {Math.ceil(commerce.fame_buff_secs / 60)}m）
                 </strong>
               )}
@@ -1402,6 +1432,7 @@ export function Era2Console({
             <button
               className="btn-tiny"
               disabled={!commerce.salon_ready}
+              title={!commerce.salon_ready ? "品鉴沙龙冷却中或条件未满足" : undefined}
               onClick={() => void exec({ cmd: "start_tasting_salon" })}
             >
               {commerce.salon_ready
@@ -1421,6 +1452,7 @@ export function Era2Console({
             <button
               className="btn-tiny"
               disabled={!commerce.auction_ready}
+              title={!commerce.auction_ready ? "私人拍卖冷却中或条件未满足" : undefined}
               onClick={() => void exec({ cmd: "start_private_auction" })}
             >
               {commerce.auction_ready
@@ -1476,6 +1508,7 @@ export function Era2Console({
                     key={r.id}
                     className="btn-tiny"
                     disabled={unlocked || silver < r.silver_cost}
+                    title={unlocked ? "该庄园房间已解锁" : silver < r.silver_cost ? `银币不足（需 ${r.silver_cost} 银币）` : undefined}
                     onClick={() => void exec({ cmd: "unlock_manor_room", room_id: r.id })}
                   >
                     {r.name} {unlocked ? "✓" : `(${r.silver_cost})`}
@@ -1512,6 +1545,15 @@ export function Era2Console({
                       key={f.id}
                       className="btn-tiny"
                       disabled={owned || !roomUnlocked || silver < f.silver_cost}
+                      title={
+                        owned
+                          ? "该家具已购置"
+                          : !roomUnlocked
+                            ? "需先解锁对应庄园房间"
+                            : silver < f.silver_cost
+                              ? `银币不足（需 ${f.silver_cost} 银币）`
+                              : undefined
+                      }
                       onClick={() => void exec({ cmd: "buy_furniture", furniture_id: f.id })}
                     >
                       {f.name} {owned ? "✓" : `(${f.silver_cost})`}
@@ -1532,6 +1574,7 @@ export function Era2Console({
                   <button
                     className="btn-tiny"
                     disabled={silver < m.next_promote_cost}
+                    title={silver < m.next_promote_cost ? `银币不足（需 ${m.next_promote_cost} 银币）` : undefined}
                     onClick={() => void exec({ cmd: "promote_master", master_id: m.master_id })}
                   >
                     晋升 ({m.next_promote_cost} 银币)
@@ -1626,30 +1669,20 @@ export function Era2Console({
 
           <div className="panel-card">
             <h3>工艺科技研发 (5 大分支 · 共 180 项)</h3>
-            <div className="filter-bar">
-              {[
-                { id: "all", label: "全部分支" },
-                { id: "livestock", label: "畜牧育种" },
-                { id: "workshops", label: "加工陈酿" },
-                { id: "crafts", label: "料理工艺" },
-                { id: "logistics", label: "温室冷链" },
-                { id: "commerce", label: "订单拍卖" },
-              ].map((b) => (
-                <button
-                  key={b.id}
-                  className={`btn-tiny ${techBranchFilter === b.id ? "active" : ""}`}
-                  onClick={() => setTechBranchFilter(b.id)}
-                >
-                  {b.label}
-                </button>
-              ))}
-              <button
-                className={`btn-tiny ${techHideUnlocked ? "active" : ""}`}
-                onClick={() => setTechHideUnlocked((v) => !v)}
-              >
-                {techHideUnlocked ? "仅看未研发" : "显示全部"}
-              </button>
-            </div>
+            <UnifiedTechFilterBar
+              branches={[
+                { key: "all", label: "全部分支" },
+                { key: "livestock", label: "畜牧育种" },
+                { key: "workshops", label: "加工陈酿" },
+                { key: "crafts", label: "料理工艺" },
+                { key: "logistics", label: "温室冷链" },
+                { key: "commerce", label: "订单拍卖" },
+              ]}
+              activeBranch={techBranchFilter}
+              onChangeBranch={setTechBranchFilter}
+              hideUnlocked={techHideUnlocked}
+              onToggleHideUnlocked={setTechHideUnlocked}
+            />
             <div className="action-row" style={{ flexWrap: "wrap", gap: 4, maxHeight: 260, overflowY: "auto" }}>
               {techPanel.techs
                 .filter((t) => techBranchFilter === "all" || t.branch === techBranchFilter)
@@ -1659,6 +1692,7 @@ export function Era2Console({
                     key={t.id}
                     className="btn-tiny"
                     disabled={t.unlocked || silver < t.silver_cost}
+                    title={t.unlocked ? "该庄园科技已研发" : silver < t.silver_cost ? `银币不足（需 ${t.silver_cost} 银币）` : undefined}
                     onClick={() => void exec({ cmd: "unlock_era2_tech", tech_id: t.id })}
                   >
                     {t.name} {t.unlocked ? "✓" : `(${t.silver_cost})`}
@@ -1668,11 +1702,24 @@ export function Era2Console({
           </div>
 
           <div className="panel-card">
-            <h3>可领取里程碑 (未领取)</h3>
+            <div className="panel-head">
+              <h3>可领取里程碑 (未领取)</h3>
+              {techPanel.milestones.filter((m) => !m.claimed).length > 20 && (
+                <button
+                  type="button"
+                  className="btn-tiny"
+                  onClick={() => setShowAllMilestones((v) => !v)}
+                >
+                  {showAllMilestones
+                    ? "收起（仅显示前 20 项）"
+                    : `展开全部 (${techPanel.milestones.filter((m) => !m.claimed).length})`}
+                </button>
+              )}
+            </div>
             <div style={{ maxHeight: 260, overflowY: "auto" }}>
               {techPanel.milestones
                 .filter((m) => !m.claimed)
-                .slice(0, 20)
+                .slice(0, showAllMilestones ? techPanel.milestones.length : 20)
                 .map((m) => (
                   <div key={m.id} className="action-row" style={{ justifyContent: "space-between", marginTop: 4 }}>
                     <span>
@@ -1681,6 +1728,7 @@ export function Era2Console({
                     <button
                       className="btn-tiny"
                       disabled={!m.claimable}
+                      title={!m.claimable ? `尚未达成条件（${m.progress}/${m.target}）` : undefined}
                       onClick={() => void exec({ cmd: "claim_era2_milestone", milestone_id: m.id })}
                     >
                       领 {m.reward_silver}银币
@@ -1711,32 +1759,15 @@ export function Era2Console({
 
       {activeTab === "e2_compendium" && compendiumPanel && (
         <div>
-          <div className="heirloom-subnav">
-            <button
-              type="button"
-              className={`btn-tiny ${e2CompSubView === "compendium" ? "active" : ""}`}
-              onClick={() => setE2CompSubView("compendium")}
-            >
-              线索图鉴与博览会
-            </button>
-            <button
-              type="button"
-              className={`btn-tiny ${e2CompSubView === "heirloom" ? "active" : ""}`}
-              onClick={() => {
-                setE2CompSubView("heirloom");
-                onRefreshHeirloom?.();
-              }}
-            >
-              传家宝与编年史{heirloomPanel?.ready_to_seal_count ? ` (待封存 ${heirloomPanel.ready_to_seal_count})` : ""}
-            </button>
-          </div>
-          {e2CompSubView === "heirloom" ? (
-            <HeirloomChronicleView
-              panel={heirloomPanel ?? null}
-              onCommand={(cmd) => exec(cmd)}
-              onRefresh={() => onRefreshHeirloom?.()}
-            />
-          ) : (
+          <CompendiumShell
+            subView={e2CompSubView}
+            onChangeSubView={setE2CompSubView}
+            heirloomPanel={heirloomPanel}
+            onRefreshHeirloom={onRefreshHeirloom}
+            onCommand={(cmd) => exec(cmd as GameCommand)}
+            compendiumLabel="线索图鉴与博览会"
+            readyHeirloomBadge={heirloomPanel?.ready_to_seal_count ? `待封存 ${heirloomPanel.ready_to_seal_count}` : null}
+          >
             <div className="panel-grid">
           <div className="panel-card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-head-row">
@@ -1747,6 +1778,13 @@ export function Era2Console({
               <button
                 className="btn-tiny"
                 disabled={!compendiumPanel.can_complete_expo || compendiumPanel.expo_completed}
+                title={
+                  compendiumPanel.expo_completed
+                    ? "已获颁「大领主」· 时代 3 已就绪"
+                    : !compendiumPanel.can_complete_expo
+                      ? "尚未满足庄园博览会全部前置条件"
+                      : undefined
+                }
                 onClick={() => void exec({ cmd: "complete_manor_expo" })}
               >
                 {compendiumPanel.expo_completed
@@ -1784,6 +1822,7 @@ export function Era2Console({
                 <button
                   className="btn-tiny"
                   disabled={c.count === 0}
+                  title={c.count === 0 ? "线索库存为 0" : undefined}
                   onClick={() => void exec({ cmd: "use_era2_clue", clue_id: c.id })}
                 >
                   揭示线索
@@ -1802,13 +1841,20 @@ export function Era2Console({
                 <button
                   className="btn-tiny"
                   disabled={tr.completed || !tr.can_complete}
+                  title={
+                    tr.completed
+                      ? "该试炼已通关"
+                      : !tr.can_complete
+                        ? "尚未满足该试炼的挑战条件"
+                        : undefined
+                  }
                   onClick={() => void exec({ cmd: "complete_era2_trial", trial_id: tr.id })}
                 >
                   {tr.completed ? "✓ 已通关" : "挑战"}
                 </button>
               </div>
             ))}
-            <div style={{ marginTop: 8, paddingTop: 6, borderTop: "1px dashed #ccc" }}>
+            <div style={{ marginTop: 8, paddingTop: 6, borderTop: "1px dashed var(--border-strong)" }}>
               {compendiumPanel.requirements.map((r) => (
                 <div key={r.label} className="muted-line">
                   {r.met ? "✓" : "○"} {r.label}：{r.current} / {r.target}
@@ -1817,7 +1863,7 @@ export function Era2Console({
             </div>
           </div>
         </div>
-          )}
+          </CompendiumShell>
         </div>
       )}
     </div>

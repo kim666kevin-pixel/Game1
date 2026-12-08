@@ -525,6 +525,94 @@ impl GameEngine {
                     sub_label: Some("-40 执行力".to_string()),
                 });
             }
+        } else if self.era4.unlocked {
+            let e4_tabs = self.era4.unlocked_tabs();
+            let steam_panel = self.era4_steam_panel();
+            let pending_steam: u64 = steam_panel.factories.iter().map(|f| f.pending_output).sum();
+            let trade_panel = self.era4_trade_panel();
+            let pending_caravan_gold = trade_panel.pending_caravan_gold;
+            let overflow_gold = trade_panel.overflow_sell_preview_gold;
+            let loot_gold = self.era4.military_council.pending_loot_gold;
+
+            quick_actions = vec![
+                QuickActionItemDto {
+                    id: "e4_collect_steam".to_string(),
+                    label: "收蒸汽产出".to_string(),
+                    badge: (pending_steam > 0).then(|| pending_steam.to_string()),
+                    enabled: pending_steam > 0,
+                    priority: Some(if pending_steam > 0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("{pending_steam} 件待收")),
+                },
+                QuickActionItemDto {
+                    id: "e4_sell_overflow".to_string(),
+                    label: "卖溢出品".to_string(),
+                    badge: (overflow_gold > 0.0)
+                        .then(|| BigNumber::from_f64(overflow_gold).format_short()),
+                    enabled: overflow_gold > 0.0,
+                    priority: Some(
+                        if overflow_gold > 0.0 && pending_steam == 0 {
+                            "primary"
+                        } else {
+                            "normal"
+                        }
+                        .to_string(),
+                    ),
+                    sub_label: Some("跳过滞销/锁留".to_string()),
+                },
+                QuickActionItemDto {
+                    id: "e4_collect_caravans".to_string(),
+                    label: "结算商队利润".to_string(),
+                    badge: (pending_caravan_gold > 0.0)
+                        .then(|| BigNumber::from_f64(pending_caravan_gold).format_short()),
+                    enabled: pending_caravan_gold > 0.0,
+                    priority: Some(
+                        if pending_caravan_gold > 0.0 {
+                            "primary"
+                        } else {
+                            "normal"
+                        }
+                        .to_string(),
+                    ),
+                    sub_label: Some("商队套利结算".to_string()),
+                },
+            ];
+            if e4_tabs.iter().any(|t| t == "steam_factories") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e4_steam_overclock".to_string(),
+                    label: "蒸汽超频".to_string(),
+                    badge: (self.era4.steam_overclock_secs > 0.0).then(|| {
+                        format!(
+                            "{}m",
+                            (self.era4.steam_overclock_secs / 60.0).ceil() as u64
+                        )
+                    }),
+                    enabled: self.era4.overclock_energy >= 35.0,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some("-35 超频能".to_string()),
+                });
+            }
+            if e4_tabs.iter().any(|t| t == "army_council") {
+                quick_actions.push(QuickActionItemDto {
+                    id: "e4_collect_expedition".to_string(),
+                    label: "领远征战利".to_string(),
+                    badge: (loot_gold > 0.0)
+                        .then(|| BigNumber::from_f64(loot_gold).format_short()),
+                    enabled: loot_gold > 0.0,
+                    priority: Some(if loot_gold > 0.0 { "primary" } else { "normal" }.to_string()),
+                    sub_label: Some(format!("第 {} 关", self.era4.military_council.max_stage_cleared)),
+                });
+            }
+            if self.offline_flux_secs >= 60.0 {
+                let mins = (self.offline_flux_secs / 60.0).floor() as u64;
+                quick_actions.push(QuickActionItemDto {
+                    id: "e4_flux_boost".to_string(),
+                    label: "沙漏加速".to_string(),
+                    badge: Some(format!("{mins}m")),
+                    enabled: true,
+                    priority: Some("normal".to_string()),
+                    sub_label: Some(format!("推进 5m ({mins}m)")),
+                });
+            }
         } else if self.era3.unlocked {
             let w_panel = self.era3_wilderness_panel();
             let m_panel = self.era3_metallurgy_panel();

@@ -5,7 +5,7 @@
     "cost_growth": 1.18,
     "milestone_interval": 10,
     "base_credits_per_layer_sec": 120,
-    "tier_exponential_mult_per_10_layers": 2.2
+    "tier_exponential_mult_per_10_layers": 1.45
   },
   "super_crops": [
     {

@@ -409,6 +409,7 @@ impl GameEngine {
                 sell_above_pct,
                 margin_per_trade,
                 leverage,
+                margin_pct_of_credits,
             } => {
                 if !self.era6.unlocked {
                     ok = false;
@@ -421,6 +422,7 @@ impl GameEngine {
                         sell_above_pct,
                         margin_per_trade,
                         leverage,
+                        margin_pct_of_credits,
                     }) {
                         Ok(()) => format!(
                             "高频衍生品量化策略已{}",
@@ -738,6 +740,18 @@ impl GameEngine {
                             err
                         }
                     }
+                }
+            }
+            GameCommand::ToggleEra6AutoContinueWonders { enabled } => {
+                if !self.era6.unlocked {
+                    ok = false;
+                    "尚未解锁时代 6".to_string()
+                } else {
+                    self.era6.wonders_spark.auto_continue_wonders = enabled;
+                    format!(
+                        "奇观与火种塔自动续建已{}",
+                        if enabled { "开启" } else { "关闭" }
+                    )
                 }
             }
             GameCommand::StartEra6SparkTowerStage => {

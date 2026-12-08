@@ -30,6 +30,27 @@ function initSessionToken(): string | null {
 
 const SESSION_TOKEN = initSessionToken();
 
+let authErrorFlag = !isTauriRuntime() && !SESSION_TOKEN;
+const authErrorListeners = new Set<() => void>();
+
+function notifyAuthError() {
+  if (!authErrorFlag) {
+    authErrorFlag = true;
+    authErrorListeners.forEach((fn) => fn());
+  }
+}
+
+export function hasAuthError(): boolean {
+  return !isTauriRuntime() && (authErrorFlag || !SESSION_TOKEN);
+}
+
+export function subscribeAuthError(listener: () => void): () => void {
+  authErrorListeners.add(listener);
+  return () => {
+    authErrorListeners.delete(listener);
+  };
+}
+
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -42,7 +63,10 @@ export async function invokeCommand<T>(
 }
 
 export async function httpJson<T>(path: string, init?: RequestInit): Promise<T | null> {
-  if (!SESSION_TOKEN) return null;
+  if (!SESSION_TOKEN) {
+    notifyAuthError();
+    return null;
+  }
   const res = await fetch(path, {
     ...init,
     headers: {
@@ -51,7 +75,26 @@ export async function httpJson<T>(path: string, init?: RequestInit): Promise<T |
       ...(init?.headers ?? {}),
     },
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    if (res.status === 401) {
+      notifyAuthError();
+    }
+    let detailMsg = `HTTP ${res.status}`;
+    try {
+      const errBody = (await res.json()) as {
+        error?: string;
+        detail?: string;
+        message?: string;
+      };
+      const parts = [errBody?.error, errBody?.detail, errBody?.message].filter(Boolean);
+      if (parts.length > 0) {
+        detailMsg = parts.join("：");
+      }
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(detailMsg);
+  }
   return (await res.json()) as T;
 }
 
@@ -59,8 +102,12 @@ export async function fetchPanel<T>(
   tauriCmd: string,
   httpPath: string,
 ): Promise<T | null> {
-  if (isTauriRuntime()) return invokeCommand<T>(tauriCmd);
-  return httpJson<T>(httpPath);
+  try {
+    if (isTauriRuntime()) return await invokeCommand<T>(tauriCmd);
+    return await httpJson<T>(httpPath);
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchHudSummary(): Promise<HudSummary | null> {
@@ -82,18 +129,43 @@ export async function fetchHeirloomChroniclePanel(): Promise<HeirloomChroniclePa
   );
 }
 
-export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult | null> {
-  if (isTauriRuntime()) return invokeCommand<CommandResult>("dispatch_command", { cmd });
-  return httpJson<CommandResult>("/api/command", {
-    method: "POST",
-    body: JSON.stringify(cmd),
-  });
+export async function sendGameCommand(cmd: GameCommand): Promise<CommandResult> {
+  try {
+    if (isTauriRuntime()) {
+      return await invokeCommand<CommandResult>("dispatch_command", { cmd });
+    }
+    if (!SESSION_TOKEN) {
+      notifyAuthError();
+      return {
+        ok: false,
+        message: "缺少会话令牌，请通过桌面浮条或托盘重新打开控制台",
+      } as CommandResult;
+    }
+    const res = await httpJson<CommandResult>("/api/command", {
+      method: "POST",
+      body: JSON.stringify(cmd),
+    });
+    if (!res) {
+      return { ok: false, message: "指令未收到响应" } as CommandResult;
+    }
+    return res;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      message: message || "指令执行失败",
+    } as CommandResult;
+  }
 }
 
 export async function fetchSensorMode(): Promise<FocusSensorMode | null> {
-  if (isTauriRuntime()) return invokeCommand<FocusSensorMode>("get_sensor_mode");
-  const res = await httpJson<{ mode: FocusSensorMode }>("/api/sensor");
-  return res?.mode ?? null;
+  try {
+    if (isTauriRuntime()) return await invokeCommand<FocusSensorMode>("get_sensor_mode");
+    const res = await httpJson<{ mode: FocusSensorMode }>("/api/sensor");
+    return res?.mode ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function setSensorMode(mode: FocusSensorMode): Promise<FocusSensorMode | null> {

@@ -1112,6 +1112,17 @@ impl Era3State {
         season: &str,
         era2_dish_variety: usize,
     ) -> u64 {
+        self.step_era3_with_industry_mult(dt_secs, focus_mult, season, era2_dish_variety, 1.0)
+    }
+
+    pub fn step_era3_with_industry_mult(
+        &mut self,
+        dt_secs: f64,
+        focus_mult: f64,
+        season: &str,
+        era2_dish_variety: usize,
+        self_industry_mult: f64,
+    ) -> u64 {
         if !self.unlocked || dt_secs <= 0.0 {
             return 0;
         }
@@ -1177,7 +1188,7 @@ impl Era3State {
         let ceramic_jars = self.metallurgy.step(
             dt_secs,
             &workers_by_workshop,
-            speed_mult,
+            speed_mult * self_industry_mult.max(1.0),
             &mut self.guaranteed_gold_forge_charges,
         );
 

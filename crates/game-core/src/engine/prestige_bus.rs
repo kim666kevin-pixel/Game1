@@ -140,6 +140,8 @@ impl GameEngine {
         let e5_comp_states = self.era5.progression.compendium_states.clone();
 
         // Whitelist snapshots from Era 6
+        self.era6.wonders_spark.sync_blueprints();
+        let preserved_wonder_blueprints = self.era6.wonders_spark.blueprint_unlocked_wonders.clone();
         let preserved_prestige_timelines = self.era6.prestige_timelines.clone();
         let preserved_genes = self.era6.civilization_genes;
         let preserved_total_wonders = self.era6.unlock_metrics.completed_total_wonders_count;
@@ -157,9 +159,10 @@ impl GameEngine {
         self.era5.cabinet_diplomacy.hired_notables = e5_notables;
         self.era5.progression.compendium_states = e5_comp_states;
 
-        // 4. Reset Era 6 run state & restore Tier-2 whitelist
+        // 4. Reset Era 6 run state & restore Tier-2 whitelist (blueprints & counts preserved; entity wonder yields reset)
         self.era6 = Era6State::default();
         self.era6.unlocked = true;
+        self.era6.wonders_spark.blueprint_unlocked_wonders = preserved_wonder_blueprints;
         self.era6.prestige_timelines = preserved_prestige_timelines;
         self.era6.civilization_genes = preserved_genes;
         self.era6.unlock_metrics.completed_total_wonders_count = preserved_total_wonders;

@@ -1443,7 +1443,74 @@ export type GameCommand =
   | { cmd: "dismiss_offline_digest" }
   | { cmd: "seal_heirloom"; slot_id: string; custom_name: string }
   | { cmd: "rename_companion_lineage"; companion_id: string; family_name: string }
-  | { cmd: "set_focus_sensor_mode"; mode: FocusSensorMode };
+  | { cmd: "set_focus_sensor_mode"; mode: FocusSensorMode }
+  // Era 3
+  | { cmd: "enter_era3" }
+  | { cmd: "allocate_era3_workforce"; node_id: string; delta: number }
+  | { cmd: "fill_era3_workforce"; node_id: string }
+  | { cmd: "reclaim_era3_idle_workforce" }
+  | { cmd: "upgrade_era3_housing" }
+  | { cmd: "collect_era3_all_outputs" }
+  | { cmd: "sell_all_era3_overflow" }
+  | { cmd: "era3_focus_overdrive" }
+  | { cmd: "open_era3_mystery_box"; box_id: string }
+  | { cmd: "claim_era3_battle_loot" }
+  | { cmd: "station_era3_elder"; elder_id: string; stationed: boolean }
+  // Era 4
+  | { cmd: "enter_era4" }
+  | { cmd: "allocate_era4_workforce"; node_id: string; delta: number }
+  | { cmd: "fill_era4_workforce"; node_id: string }
+  | { cmd: "reclaim_era4_idle_workforce" }
+  | { cmd: "collect_era4_steam_outputs" }
+  | { cmd: "sell_all_era4_overflow" }
+  | { cmd: "collect_era4_caravan_profits" }
+  | { cmd: "era4_focus_steam_overclock" }
+  | { cmd: "collect_era4_expedition_rewards" }
+  | { cmd: "build_era4_building"; x: number; y: number; building_id: string }
+  | { cmd: "upgrade_era4_building"; x: number; y: number }
+  | { cmd: "demolish_era4_building"; x: number; y: number }
+  | { cmd: "execute_era4_reincarnation"; terrain_id: string }
+  | { cmd: "unlock_era4_tech"; tech_id: string }
+  | { cmd: "set_era4_council_law"; slot: number; law_id: string | null }
+  // Era 5
+  | { cmd: "enter_era5" }
+  | { cmd: "allocate_era5_workforce"; node_id: string; delta: number }
+  | { cmd: "fill_era5_workforce"; node_id: string }
+  | { cmd: "reclaim_era5_idle_workforce" }
+  | { cmd: "harvest_era5_provinces" }
+  | { cmd: "sell_all_era5_overflow" }
+  | { cmd: "era5_focus_futures_insider_lock" }
+  | { cmd: "era5_focus_spy_lightning" }
+  | { cmd: "collect_era5_frontier_rewards" }
+  | { cmd: "era5_focus_wonder_rush" }
+  | { cmd: "era5_focus_fleet_surge" }
+  | { cmd: "open_era5_futures"; contract_id: string; is_long: boolean; leverage: number; margin_pounds: number; take_profit_pct: number; stop_loss_pct: number }
+  | { cmd: "close_era5_futures"; position_id: number }
+  | { cmd: "unlock_era5_tech"; tech_id: string }
+  | { cmd: "claim_era5_milestone"; milestone_id: string }
+  | { cmd: "complete_era5_electrification_expo" }
+  // Era 6
+  | { cmd: "enter_era6" }
+  | { cmd: "allocate_era6_workforce"; node_id: string; delta: number }
+  | { cmd: "fill_era6_workforce"; node_id: string }
+  | { cmd: "reclaim_era6_idle_workforce" }
+  | { cmd: "apply_era6_workforce_preset"; preset_id: string }
+  | { cmd: "sell_all_era6_overflow" }
+  | { cmd: "era6_focus_synchronous_warp" }
+  | { cmd: "era6_focus_quantum_overclock" }
+  | { cmd: "era6_focus_gene_lossless_fusion" }
+  | { cmd: "collect_era6_expedition_rewards" }
+  | { cmd: "era6_focus_orbital_strike" }
+  | { cmd: "open_era6_derivative"; derivative_id: string; is_long: boolean; leverage: number; margin_credits: number; take_profit_pct: number; stop_loss_pct: number }
+  | { cmd: "close_era6_derivative"; position_id: number }
+  | { cmd: "set_era6_quant_rule"; enabled: boolean; derivative_id: string; buy_below_pct: number; sell_above_pct: number; margin_per_trade: number; leverage: number; margin_pct_of_credits?: number | null }
+  | { cmd: "toggle_era6_auto_continue_wonders"; enabled: boolean }
+  | { cmd: "reincarnate_era6"; doctrine_id: string }
+  | { cmd: "unlock_era6_gene_node"; node_id: string }
+  | { cmd: "unlock_era6_tech"; tech_id: string }
+  | { cmd: "claim_era6_milestone"; milestone_id: string }
+  | { cmd: "use_era6_clue"; clue_id: string }
+  | { cmd: "configure_era6_script_slot"; slot_idx: number; enabled: boolean; condition: string; action: string; subroutine_id: string | null };
 
 export interface CommandResult {
   ok: boolean;
@@ -2958,6 +3025,7 @@ export interface DerivativeQuantRule {
   sell_above_pct: number;
   margin_per_trade: number;
   leverage: number;
+  margin_pct_of_credits?: number | null;
 }
 
 export interface Era6CentralBankWarehousePanelDto {
@@ -3166,6 +3234,7 @@ export interface Era6WondersSparkPanelDto {
   multiverse_gateway_active: boolean;
   coordinates: Era6MultiverseCoordViewDto[];
   eng_workforce: number;
+  auto_continue_wonders?: boolean;
 }
 
 export interface Era6TechViewDto {

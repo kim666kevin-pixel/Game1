@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FocusSensorMode, HudSummary, SaveStatusDto } from "../tauriBridge";
 import {
   getL1Position,
@@ -111,6 +111,7 @@ export interface L1BarViewProps {
   saveStatus: SaveStatusDto | null;
   tickerTick: number;
   sensor: FocusSensorMode;
+  silentSlacking?: boolean;
   onChangeSensorMode: (next: FocusSensorMode) => void;
   onHoverPausedChange: (paused: boolean) => void;
 }
@@ -120,10 +121,28 @@ export function L1BarView({
   saveStatus,
   tickerTick,
   sensor,
+  silentSlacking,
   onChangeSensorMode,
   onHoverPausedChange,
 }: L1BarViewProps) {
   const [opacityIdx, setOpacityIdx] = useState<number>(0);
+  const [localSilent, setLocalSilent] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("game1_silent_slacking") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "game1_silent_slacking") {
+        setLocalSilent(e.newValue === "1");
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  const isSilent = silentSlacking ?? localSilent;
   const l1ClickTimerRef = useRef<number | null>(null);
   const dragRef = useRef<{
     pointerId: number;
@@ -134,7 +153,7 @@ export function L1BarView({
     didDrag: boolean;
   } | null>(null);
 
-  const frame = Math.floor(tickerTick / 3) % 4;
+  const frame = isSilent ? 0 : Math.floor(tickerTick / 3) % 4;
   const saveError = saveStatus && !saveStatus.last_save_ok;
   const rightText =
     saveError && frame % 2 === 1
@@ -145,16 +164,24 @@ export function L1BarView({
     Boolean(saveError) ||
     Boolean(hud.offline_digest_pending_label) ||
     (hud.ready_heirloom_count ?? 0) > 0 ||
-    (hud.era2_unlocked
-      ? Boolean(
-          (hud.era2_pending_count ?? 0) > 0 ||
-            (hud.era2_workforce_idle ?? 0) > 0 ||
-            (hud.era2_highlight_hint ?? "").includes("可"),
-        )
-      : hud.pending_count > 0 ||
-        hud.bottle_count > 0 ||
-        hud.workforce_idle > 0 ||
-        hud.has_traveler);
+    (hud.era6_unlocked
+      ? (hud.era6_workforce_idle ?? 0) > 0
+      : hud.era5_unlocked
+        ? (hud.era5_workforce_idle ?? 0) > 0
+        : hud.era4_unlocked
+          ? (hud.era4_workforce_idle ?? 0) > 0
+          : hud.era3_unlocked
+            ? (hud.era3_workforce_idle ?? 0) > 0
+            : hud.era2_unlocked
+              ? Boolean(
+                  (hud.era2_pending_count ?? 0) > 0 ||
+                    (hud.era2_workforce_idle ?? 0) > 0 ||
+                    (hud.era2_highlight_hint ?? "").includes("可"),
+                )
+              : hud.pending_count > 0 ||
+                hud.bottle_count > 0 ||
+                hud.workforce_idle > 0 ||
+                hud.has_traveler);
 
   // Three-stage focus hairline visual sync:
   // - buffer / gentle_decay / pomodoro -> solid sage or amber with gentle breathing
@@ -175,7 +202,7 @@ export function L1BarView({
 
   return (
     <div
-      className={`l1-bar ${hasAlert ? "alert-state" : ""} ${saveError ? "save-error-state" : ""}`}
+      className={`l1-bar ${hasAlert && !isSilent ? "alert-state" : ""} ${saveError ? "save-error-state" : ""}`}
       style={{ opacity: OPACITIES[opacityIdx] }}
       title={
         saveError

@@ -8,7 +8,6 @@ import type {
   FishingPanelDto,
   ForagingPanelDto,
   InventoryPanelDto,
-  ProgressionPanelDto,
   TasksPanelDto,
   TechPanelDto,
   WonderPanelDto,
@@ -20,10 +19,6 @@ export async function fetchFarmingPanel(): Promise<FarmingPanelDto | null> {
 
 export async function fetchFishingPanel(): Promise<FishingPanelDto | null> {
   return fetchPanel<FishingPanelDto>("get_fishing_panel", "/api/panel/fishing");
-}
-
-export async function fetchProgressionPanel(): Promise<ProgressionPanelDto | null> {
-  return fetchPanel<ProgressionPanelDto>("get_progression_panel", "/api/panel/progression");
 }
 
 export async function fetchInventoryPanel(): Promise<InventoryPanelDto | null> {

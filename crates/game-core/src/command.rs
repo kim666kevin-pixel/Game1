@@ -3,9 +3,12 @@ use serde::{Deserialize, Serialize};
 use crate::workforce::WorkforceOverviewDto;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
 pub enum FocusSensorMode {
     #[default]
+    #[serde(alias = "Standard", alias = "activity_poll", alias = "pure_time")]
     Standard,
+    #[serde(alias = "Pomodoro")]
     Pomodoro,
 }
 
@@ -412,6 +415,8 @@ pub enum GameCommand {
         sell_above_pct: f64,
         margin_per_trade: f64,
         leverage: u8,
+        #[serde(default)]
+        margin_pct_of_credits: Option<f64>,
     },
     ExpandEra6VerticalFarm,
     StartEra6GeneFusion { crop_id: String, affix_ids: Vec<String> },
@@ -431,6 +436,7 @@ pub enum GameCommand {
     CollectEra6ExpeditionRewards,
     // Era 6 (M5)
     StartEra6WonderStage { wonder_id: String },
+    ToggleEra6AutoContinueWonders { enabled: bool },
     StartEra6SparkTowerStage,
     DecodeEra6MultiverseCoord { coord_id: String },
     UnlockEra6Tech { tech_id: String },
@@ -746,4 +752,38 @@ pub struct CommandResult {
     pub ok: bool,
     pub message: String,
     pub hud: HudSummaryDto,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FocusSensorMode;
+
+    #[test]
+    fn focus_sensor_mode_serde_aliases_and_snake_case() {
+        for raw in [
+            "\"standard\"",
+            "\"Standard\"",
+            "\"activity_poll\"",
+            "\"pure_time\"",
+        ] {
+            let parsed: FocusSensorMode =
+                serde_json::from_str(raw).expect("Standard alias should deserialize");
+            assert_eq!(parsed, FocusSensorMode::Standard, "raw={raw}");
+        }
+
+        for raw in ["\"pomodoro\"", "\"Pomodoro\""] {
+            let parsed: FocusSensorMode =
+                serde_json::from_str(raw).expect("Pomodoro alias should deserialize");
+            assert_eq!(parsed, FocusSensorMode::Pomodoro, "raw={raw}");
+        }
+
+        assert_eq!(
+            serde_json::to_string(&FocusSensorMode::Standard).unwrap(),
+            "\"standard\""
+        );
+        assert_eq!(
+            serde_json::to_string(&FocusSensorMode::Pomodoro).unwrap(),
+            "\"pomodoro\""
+        );
+    }
 }
